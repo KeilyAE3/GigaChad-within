@@ -41,3 +41,5 @@ DesktopMate/codex-*.diff
 
 WindowPet_backup/
 WindowPet_backup*/
+
+event-bridge/*.jsonl

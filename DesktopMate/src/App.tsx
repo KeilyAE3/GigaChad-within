@@ -1,6 +1,7 @@
 import { FormEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DesktopMate } from "./components/DesktopMate";
 import { SpeechBubble } from "./components/SpeechBubble";
+import { emitMateEvent } from "./engine/mateEvents";
 import { useMateEvents } from "./hooks/useMateEvents";
 import { useMateController } from "./hooks/useMateController";
 import {
@@ -16,7 +17,7 @@ import {
   secondsUntilSchedule,
   toneLabels,
 } from "./reminders";
-import type { MateSnapshot, MateState, ReminderType, RoutineReminder, ScheduleItem, Tone, UserSettings } from "./types";
+import type { MateEventPayload, MateSnapshot, MateState, ReminderType, RoutineReminder, ScheduleItem, Tone, UserSettings } from "./types";
 
 const routines: ReminderType[] = ["water", "stretch", "eye"];
 
@@ -35,6 +36,7 @@ declare global {
       setFocusMode?: (enabled: boolean) => void;
       setInteraction?: (payload: { state: Extract<MateState, "talk">; durationMs: number }) => void;
       onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
+      onMateEvent?: (callback: (payload: MateEventPayload) => void) => () => void;
     };
   }
 }
@@ -150,6 +152,12 @@ function MateWindow() {
     say,
     setMateState: setState,
   });
+
+  useEffect(() => {
+    return window.desktopMate?.onMateEvent?.((payload) => {
+      emitMateEvent(payload);
+    });
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {

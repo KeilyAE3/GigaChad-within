@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, screen } = require("electron");
+const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
@@ -10,6 +11,7 @@ const gravity = 2.4;
 let mateWindow;
 let settingsWindow;
 let behaviorTimer;
+let fileEventAdapter;
 let dragOffset = null;
 let interactionTimer = null;
 let mateVisualRect = {
@@ -36,6 +38,112 @@ function rendererUrl(windowName) {
 
   const indexPath = path.join(app.getAppPath(), "dist", "index.html");
   return `${pathToFileURL(indexPath).toString()}?window=${windowName}`;
+}
+
+function resolveEventBridgePath() {
+  const appRoot = app.getAppPath();
+  const bridgeDirCandidates = [
+    path.join(path.dirname(appRoot), "event-bridge"),
+    path.resolve(process.cwd(), "..", "event-bridge"),
+  ];
+  const existingBridgeDir = bridgeDirCandidates.find((candidate) => fs.existsSync(candidate));
+  const bridgeDir = existingBridgeDir ?? bridgeDirCandidates[0];
+
+  return path.join(bridgeDir, "mate-events.jsonl");
+}
+
+function isMateEventPayload(payload) {
+  return Boolean(
+    payload &&
+      typeof payload === "object" &&
+      !Array.isArray(payload) &&
+      typeof payload.eventType === "string" &&
+      payload.eventType.trim(),
+  );
+}
+
+class FileEventAdapter {
+  constructor(filePath, onPayload) {
+    this.filePath = filePath;
+    this.onPayload = onPayload;
+    this.offset = 0;
+    this.pending = "";
+    this.timer = null;
+    this.pollMs = 500;
+    this.isReading = false;
+  }
+
+  start() {
+    this.ensureFile();
+    this.offset = fs.statSync(this.filePath).size;
+    this.timer = setInterval(() => this.readNewLines(), this.pollMs);
+    this.timer.unref?.();
+  }
+
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  ensureFile() {
+    fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+    if (!fs.existsSync(this.filePath)) fs.writeFileSync(this.filePath, "");
+  }
+
+  readNewLines() {
+    if (this.isReading) return;
+    this.isReading = true;
+
+    try {
+      this.ensureFile();
+      const { size } = fs.statSync(this.filePath);
+      if (size < this.offset) {
+        this.offset = 0;
+        this.pending = "";
+      }
+      if (size === this.offset) return;
+
+      const chunk = fs.readFileSync(this.filePath).subarray(this.offset, size).toString("utf8");
+      this.offset = size;
+      this.consume(chunk);
+    } catch (error) {
+      console.warn("[FileEventAdapter] Failed to read mate event file.", error);
+    } finally {
+      this.isReading = false;
+    }
+  }
+
+  consume(chunk) {
+    const lines = `${this.pending}${chunk}`.split(/\r?\n/);
+    this.pending = lines.pop() ?? "";
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+
+      try {
+        const payload = JSON.parse(trimmed);
+        if (isMateEventPayload(payload)) {
+          this.onPayload(payload);
+        } else {
+          console.warn("[FileEventAdapter] Skipped invalid mate event payload.", payload);
+        }
+      } catch (error) {
+        console.warn("[FileEventAdapter] Failed to parse JSONL event.", error);
+      }
+    }
+  }
+}
+
+function sendMateEvent(payload) {
+  if (!mateWindow || mateWindow.isDestroyed()) return;
+  mateWindow.webContents.send("mate:event", payload);
+}
+
+function startFileEventAdapter() {
+  if (fileEventAdapter) fileEventAdapter.stop();
+  fileEventAdapter = new FileEventAdapter(resolveEventBridgePath(), sendMateEvent);
+  fileEventAdapter.start();
 }
 
 function visualBottomOffset() {
@@ -360,6 +468,7 @@ ipcMain.on("settings:open", () => createSettingsWindow());
 app.whenReady().then(() => {
   createMateWindow();
   createSettingsWindow();
+  startFileEventAdapter();
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -372,5 +481,6 @@ app.whenReady().then(() => {
 app.on("window-all-closed", () => {
   if (behaviorTimer) clearInterval(behaviorTimer);
   if (interactionTimer) clearTimeout(interactionTimer);
+  if (fileEventAdapter) fileEventAdapter.stop();
   if (process.platform !== "darwin") app.quit();
 });

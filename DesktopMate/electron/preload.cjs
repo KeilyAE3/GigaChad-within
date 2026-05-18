@@ -27,4 +27,9 @@ contextBridge.exposeInMainWorld("desktopMate", {
     ipcRenderer.on("mate:snapshot", listener);
     return () => ipcRenderer.removeListener("mate:snapshot", listener);
   },
+  onMateEvent(callback) {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("mate:event", listener);
+    return () => ipcRenderer.removeListener("mate:event", listener);
+  },
 });
