@@ -1,0 +1,30 @@
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("desktopMate", {
+  startDrag(point) {
+    ipcRenderer.send("mate:start-drag", point);
+  },
+  dragTo(point) {
+    ipcRenderer.send("mate:drag-to", point);
+  },
+  endDrag() {
+    ipcRenderer.send("mate:end-drag");
+  },
+  openSettings() {
+    ipcRenderer.send("settings:open");
+  },
+  updateLayout(rect) {
+    ipcRenderer.send("mate:update-layout", rect);
+  },
+  setFocusMode(enabled) {
+    ipcRenderer.send("mate:set-focus", enabled);
+  },
+  setInteraction(payload) {
+    ipcRenderer.send("mate:set-interaction", payload);
+  },
+  onSnapshot(callback) {
+    const listener = (_event, snapshot) => callback(snapshot);
+    ipcRenderer.on("mate:snapshot", listener);
+    return () => ipcRenderer.removeListener("mate:snapshot", listener);
+  },
+});

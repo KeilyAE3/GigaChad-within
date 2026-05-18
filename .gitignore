@@ -32,3 +32,9 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+WindowPet_backup*/
+DesktopMate/node_modules/
+DesktopMate/dist/
+DesktopMate/.vite/
+DesktopMate/codex-*.txt
+DesktopMate/codex-*.diff
