@@ -38,3 +38,6 @@ DesktopMate/dist/
 DesktopMate/.vite/
 DesktopMate/codex-*.txt
 DesktopMate/codex-*.diff
+
+WindowPet_backup/
+WindowPet_backup*/
