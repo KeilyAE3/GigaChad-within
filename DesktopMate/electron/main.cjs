@@ -7,6 +7,7 @@ const mateWindowSize = { width: 260, height: 240 };
 const floorGap = 18;
 const tickMs = 45;
 const gravity = 2.4;
+const debugLogIntervalMs = 1000;
 
 let mateWindow;
 let settingsWindow;
@@ -14,6 +15,8 @@ let behaviorTimer;
 let fileEventAdapter;
 let dragOffset = null;
 let interactionTimer = null;
+let displayMetricsTimer = null;
+let lastDebugLogAt = 0;
 let mateVisualRect = {
   left: 124,
   top: 114,
@@ -146,38 +149,153 @@ function startFileEventAdapter() {
   fileEventAdapter.start();
 }
 
-function visualBottomOffset() {
-  return mateVisualRect.top + mateVisualRect.height;
-}
-
 function floorY(display) {
-  return display.workArea.y + display.workArea.height - visualBottomOffset() - floorGap;
+  return Math.round(
+    display.workArea.y +
+      display.workArea.height -
+      floorGap -
+      mateVisualRect.top -
+      mateVisualRect.height,
+  );
 }
 
-function boundsForCurrentDisplay(bounds) {
-  const display = screen.getDisplayNearestPoint({
-    x: bounds.x + mateVisualRect.left,
-    y: bounds.y + mateVisualRect.top,
+function roundBoundsPosition(bounds) {
+  return {
+    ...bounds,
+    x: Math.round(bounds.x),
+    y: Math.round(bounds.y),
+  };
+}
+
+function setMateBounds(bounds) {
+  if (!mateWindow || mateWindow.isDestroyed()) return;
+  mateWindow.setBounds(roundBoundsPosition(bounds));
+}
+
+function setMateBoundsAtFixedSize(bounds) {
+  setMateBounds({
+    ...bounds,
+    ...mateWindowSize,
   });
+}
+
+function getVisualDisplay(windowX, windowY) {
+  return screen.getDisplayNearestPoint({
+    x: Math.round(windowX + mateVisualRect.left),
+    y: Math.round(windowY + mateVisualRect.top),
+  });
+}
+
+function getPointDisplay(point) {
+  return screen.getDisplayNearestPoint({
+    x: Math.round(point.x),
+    y: Math.round(point.y),
+  });
+}
+
+function updateMateVisualRect(rect) {
+  mateVisualRect = {
+    left: Math.round(rect.left),
+    top: Math.round(rect.top),
+    width: Math.max(1, Math.round(rect.width)),
+    height: Math.max(1, Math.round(rect.height)),
+  };
+}
+
+function getVisualEdges(windowX, windowY) {
+  return {
+    visualLeft: Math.round(windowX + mateVisualRect.left),
+    visualRight: Math.round(windowX + mateVisualRect.left + mateVisualRect.width),
+    visualTop: Math.round(windowY + mateVisualRect.top),
+    visualBottom: Math.round(windowY + mateVisualRect.top + mateVisualRect.height),
+  };
+}
+
+function getPointerDipPoint() {
+  const point = screen.getCursorScreenPoint();
+  return {
+    x: Math.round(point.x),
+    y: Math.round(point.y),
+  };
+}
+
+function boundsForDisplay(display) {
   return {
     display,
-    minX: display.workArea.x - mateVisualRect.left,
-    maxX: display.workArea.x + display.workArea.width - mateVisualRect.left - mateVisualRect.width,
-    minY: display.workArea.y,
+    minX: Math.round(display.workArea.x - mateVisualRect.left),
+    maxX: Math.round(display.workArea.x + display.workArea.width - mateVisualRect.left - mateVisualRect.width),
+    minY: Math.round(display.workArea.y - mateVisualRect.top),
     floorY: floorY(display),
   };
 }
 
-function clampToDisplay(x, y) {
-  const display = screen.getDisplayNearestPoint({
-    x: x + mateVisualRect.left,
-    y: y + mateVisualRect.top,
-  });
+function boundsForCurrentDisplay(bounds) {
+  return boundsForDisplay(getVisualDisplay(bounds.x, bounds.y));
+}
+
+function clampToDisplay(x, y, display = getVisualDisplay(x, y)) {
   const { workArea } = display;
+  const minWindowX = Math.round(workArea.x - mateVisualRect.left);
+  const maxWindowX = Math.round(workArea.x + workArea.width - mateVisualRect.left - mateVisualRect.width);
+  const minWindowY = Math.round(workArea.y - mateVisualRect.top);
+  const maxWindowY = floorY(display);
+  const workAreaRight = Math.round(workArea.x + workArea.width);
+  const workAreaBottom = Math.round(workArea.y + workArea.height - floorGap);
+
+  let clampedX = Math.round(Math.min(Math.max(x, minWindowX), maxWindowX));
+  let clampedY = Math.round(Math.min(Math.max(y, minWindowY), maxWindowY));
+  let edges = getVisualEdges(clampedX, clampedY);
+
+  if (edges.visualRight > workAreaRight) {
+    clampedX = Math.round(clampedX - (edges.visualRight - workAreaRight));
+  }
+  if (edges.visualLeft < workArea.x) {
+    clampedX = Math.round(clampedX + (workArea.x - edges.visualLeft));
+  }
+  if (edges.visualBottom > workAreaBottom) {
+    clampedY = Math.round(clampedY - (edges.visualBottom - workAreaBottom));
+  }
+  if (edges.visualTop < workArea.y) {
+    clampedY = Math.round(clampedY + (workArea.y - edges.visualTop));
+  }
+
+  clampedX = Math.round(Math.min(Math.max(clampedX, minWindowX), maxWindowX));
+  clampedY = Math.round(Math.min(Math.max(clampedY, minWindowY), maxWindowY));
+  edges = getVisualEdges(clampedX, clampedY);
+
   return {
-    x: Math.min(Math.max(x, workArea.x - mateVisualRect.left), workArea.x + workArea.width - mateVisualRect.left - mateVisualRect.width),
-    y: Math.min(Math.max(y, workArea.y), floorY(display)),
+    x: clampedX,
+    y: clampedY,
+    display,
+    edges,
+    workAreaRight,
+    workAreaBottom,
   };
+}
+
+function normalizeMateWindowAfterDisplayMetricsChange(changedMetrics) {
+  if (!mateWindow || mateWindow.isDestroyed()) return;
+
+  const bounds = mateWindow.getBounds();
+  const display = getVisualDisplay(bounds.x, bounds.y);
+  const clamped = clampToDisplay(bounds.x, bounds.y, display);
+
+  dragOffset = null;
+  mate.velocityY = 0;
+  setMateBoundsAtFixedSize({ ...bounds, x: clamped.x, y: clamped.y });
+  logDebugBounds(
+    { ...bounds, x: clamped.x, y: clamped.y, ...mateWindowSize },
+    boundsForDisplay(display),
+    { clamped, force: true, reason: `display-metrics-changed:${changedMetrics.join(",")}` },
+  );
+}
+
+function scheduleDisplayMetricsNormalization(changedMetrics) {
+  if (displayMetricsTimer) clearTimeout(displayMetricsTimer);
+  displayMetricsTimer = setTimeout(() => {
+    displayMetricsTimer = null;
+    normalizeMateWindowAfterDisplayMetricsChange(changedMetrics);
+  }, 120);
 }
 
 function randomBetween(min, max) {
@@ -189,6 +307,44 @@ function chooseFloorState() {
   if (roll < 0.18) return "sit";
   if (roll < 0.28) return "idle";
   return "walk";
+}
+
+function chooseLandingState() {
+  return Math.random() < 0.5 ? "idle" : "sit";
+}
+
+function logDebugBounds(bounds, limits, debug = {}) {
+  if (!process.env.VITE_DEV_SERVER_URL) return;
+  if (!debug.force && Date.now() - lastDebugLogAt < debugLogIntervalMs) return;
+  lastDebugLogAt = Date.now();
+  const clamped = debug.clamped ?? { x: bounds.x, y: bounds.y };
+  const pointer = debug.pointer
+    ? { screenX: debug.pointer.screenX, screenY: debug.pointer.screenY }
+    : undefined;
+  const pointerDip = debug.pointerDip
+    ? { x: debug.pointerDip.x, y: debug.pointerDip.y }
+    : undefined;
+  console.debug("[DesktopMate bounds]", {
+    scaleFactor: limits.display.scaleFactor,
+    pointer,
+    pointerDip,
+    calculated: debug.calculated,
+    reason: debug.reason,
+    workArea: limits.display.workArea,
+    bounds,
+    mateVisualRect,
+    ...(clamped.edges ?? getVisualEdges(clamped.x, clamped.y)),
+    clamped: { x: clamped.x, y: clamped.y },
+    workAreaRight:
+      clamped.workAreaRight ??
+      Math.round(limits.display.workArea.x + limits.display.workArea.width),
+    workAreaBottom:
+      clamped.workAreaBottom ??
+      Math.round(limits.display.workArea.y + limits.display.workArea.height - floorGap),
+    floorY: limits.floorY,
+    state: mate.state,
+    velocityY: mate.velocityY,
+  });
 }
 
 function enterState(state, durationMs) {
@@ -239,7 +395,7 @@ function broadcastSnapshot() {
 
 function createMateWindow() {
   const display = screen.getPrimaryDisplay();
-  const startX = display.workArea.x + 80;
+  const startX = Math.round(display.workArea.x + 80);
   const startY = floorY(display);
 
   mateWindow = new BrowserWindow({
@@ -263,7 +419,11 @@ function createMateWindow() {
 
   mateWindow.setAlwaysOnTop(true, "screen-saver");
   mateWindow.loadURL(rendererUrl("mate"));
-  mateWindow.webContents.once("did-finish-load", broadcastSnapshot);
+  mateWindow.webContents.once("did-finish-load", () => {
+    broadcastSnapshot();
+    const bounds = mateWindow.getBounds();
+    logDebugBounds(bounds, boundsForCurrentDisplay(bounds), { force: true, reason: "mate-window-load" });
+  });
   startBehaviorLoop();
 }
 
@@ -294,7 +454,8 @@ function createSettingsWindow() {
 }
 
 function tickWalk(bounds, limits) {
-  let x = bounds.x + mate.direction * 2;
+  mate.velocityY = 0;
+  let x = Math.round(bounds.x + mate.direction * 2);
   const y = limits.floorY;
   const previousDirection = mate.direction;
 
@@ -311,13 +472,13 @@ function tickWalk(bounds, limits) {
   }
 
   if (previousDirection !== mate.direction) broadcastSnapshot();
-  mateWindow.setBounds({ ...bounds, x, y });
+  setMateBounds({ ...bounds, x, y });
 }
 
 function tickWall(bounds, limits) {
   const onLeft = mate.state === "crawl-wall-left";
   const x = onLeft ? limits.minX : limits.maxX;
-  let y = bounds.y + mate.wallDirection * 1.6;
+  let y = Math.round(bounds.y + mate.wallDirection * 1.6);
 
   if (y <= limits.minY + 24) {
     y = limits.minY + 24;
@@ -329,18 +490,21 @@ function tickWall(bounds, limits) {
     mate.wallDirection = -1;
   }
 
-  mateWindow.setBounds({ ...bounds, x, y });
+  setMateBounds({ ...bounds, x, y });
 }
 
 function tickFall(bounds, limits) {
   mate.velocityY = Math.min(mate.velocityY + gravity, 30);
-  const y = Math.min(bounds.y + mate.velocityY, limits.floorY);
-  mateWindow.setBounds({ ...bounds, y });
+  const nextY = Math.round(bounds.y + mate.velocityY);
 
-  if (y >= limits.floorY) {
+  if (nextY >= limits.floorY) {
     mate.velocityY = 0;
-    enterState(chooseFloorState(), randomBetween(1800, 7000));
+    setMateBounds({ ...bounds, y: limits.floorY });
+    enterState(chooseLandingState(), randomBetween(1800, 7000));
+    return;
   }
+
+  setMateBounds({ ...bounds, y: nextY });
 }
 
 function advanceTimedState(bounds, limits) {
@@ -372,7 +536,8 @@ function advanceTimedState(bounds, limits) {
   }
 
   if (mate.state === "focus") {
-    mateWindow.setBounds({ ...bounds, y: Math.min(bounds.y, limits.floorY) });
+    mate.velocityY = 0;
+    setMateBounds({ ...bounds, y: Math.min(bounds.y, limits.floorY) });
   }
 }
 
@@ -383,6 +548,7 @@ function startBehaviorLoop() {
 
     const bounds = mateWindow.getBounds();
     const limits = boundsForCurrentDisplay(bounds);
+    logDebugBounds(bounds, limits);
 
     advanceTimedState(bounds, limits);
 
@@ -391,7 +557,8 @@ function startBehaviorLoop() {
 
     if (mate.state === "walk") tickWalk(nextBounds, nextLimits);
     if (mate.state === "idle" || mate.state === "sit" || mate.state === "talk" || mate.state === "focus") {
-      mateWindow.setBounds({ ...nextBounds, y: nextLimits.floorY });
+      mate.velocityY = 0;
+      setMateBounds({ ...nextBounds, y: nextLimits.floorY });
     }
     if (mate.state === "crawl-wall-left" || mate.state === "crawl-wall-right") tickWall(nextBounds, nextLimits);
     if (mate.state === "fall") tickFall(nextBounds, nextLimits);
@@ -401,32 +568,47 @@ function startBehaviorLoop() {
 ipcMain.on("mate:start-drag", (event, point) => {
   if (!mateWindow || event.sender !== mateWindow.webContents) return;
   const bounds = mateWindow.getBounds();
+  const pointerDip = getPointerDipPoint();
   if (point.mateRect) {
-    mateVisualRect = {
-      left: point.mateRect.left,
-      top: point.mateRect.top,
-      width: point.mateRect.width,
-      height: point.mateRect.height,
-    };
+    updateMateVisualRect(point.mateRect);
   }
   dragOffset = {
-    x: point.screenX - bounds.x - mateVisualRect.left,
-    y: point.screenY - bounds.y - mateVisualRect.top,
+    x: pointerDip.x - bounds.x - mateVisualRect.left,
+    y: pointerDip.y - bounds.y - mateVisualRect.top,
+    display: getPointDisplay(pointerDip),
   };
   enterState("drag", 60 * 60 * 1000);
 });
 
 ipcMain.on("mate:drag-to", (event, point) => {
   if (!mateWindow || event.sender !== mateWindow.webContents || !dragOffset) return;
-  const next = clampToDisplay(
-    point.screenX - dragOffset.x - mateVisualRect.left,
-    point.screenY - dragOffset.y - mateVisualRect.top,
+  const bounds = mateWindow.getBounds();
+  const pointerDip = getPointerDipPoint();
+  const nextX = pointerDip.x - dragOffset.x - mateVisualRect.left;
+  const nextY = pointerDip.y - dragOffset.y - mateVisualRect.top;
+  const display = dragOffset.display ?? getPointDisplay(pointerDip);
+  const clamped = clampToDisplay(nextX, nextY, display);
+
+  setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
+  logDebugBounds(
+    { ...bounds, x: clamped.x, y: clamped.y },
+    boundsForDisplay(display),
+    { clamped, calculated: { nextX, nextY }, pointer: point, pointerDip },
   );
-  mateWindow.setBounds({ ...mateWindow.getBounds(), ...next });
 });
 
 ipcMain.on("mate:end-drag", (event) => {
   if (!mateWindow || event.sender !== mateWindow.webContents) return;
+  const bounds = mateWindow.getBounds();
+  const display = dragOffset?.display ?? getVisualDisplay(bounds.x, bounds.y);
+  const clamped = clampToDisplay(bounds.x, bounds.y, display);
+
+  setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
+  logDebugBounds(
+    { ...bounds, x: clamped.x, y: clamped.y },
+    boundsForDisplay(clamped.display),
+    { clamped },
+  );
   dragOffset = null;
   mate.velocityY = 0;
   enterState("fall", 10000);
@@ -434,16 +616,12 @@ ipcMain.on("mate:end-drag", (event) => {
 
 ipcMain.on("mate:update-layout", (event, rect) => {
   if (!mateWindow || event.sender !== mateWindow.webContents) return;
-  mateVisualRect = {
-    left: rect.left,
-    top: rect.top,
-    width: rect.width,
-    height: rect.height,
-  };
+  updateMateVisualRect(rect);
   if (mate.state === "walk" || mate.state === "idle" || mate.state === "sit" || mate.state === "talk" || mate.state === "focus") {
     const bounds = mateWindow.getBounds();
     const limits = boundsForCurrentDisplay(bounds);
-    mateWindow.setBounds({ ...bounds, y: limits.floorY });
+    mate.velocityY = 0;
+    setMateBounds({ ...bounds, y: limits.floorY });
   }
 });
 
@@ -469,6 +647,12 @@ app.whenReady().then(() => {
   createMateWindow();
   createSettingsWindow();
   startFileEventAdapter();
+  screen.on("display-metrics-changed", (_event, _display, changedMetrics) => {
+    if (!changedMetrics.some((metric) => metric === "bounds" || metric === "workArea" || metric === "scaleFactor")) {
+      return;
+    }
+    scheduleDisplayMetricsNormalization(changedMetrics);
+  });
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -481,6 +665,7 @@ app.whenReady().then(() => {
 app.on("window-all-closed", () => {
   if (behaviorTimer) clearInterval(behaviorTimer);
   if (interactionTimer) clearTimeout(interactionTimer);
+  if (displayMetricsTimer) clearTimeout(displayMetricsTimer);
   if (fileEventAdapter) fileEventAdapter.stop();
   if (process.platform !== "darwin") app.quit();
 });
