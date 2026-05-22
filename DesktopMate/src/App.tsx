@@ -63,6 +63,15 @@ function loadSettings(): UserSettings {
   };
 }
 
+function getMateLayoutRect(element: HTMLButtonElement) {
+  return {
+    left: element.offsetLeft,
+    top: element.offsetTop,
+    width: element.offsetWidth,
+    height: element.offsetHeight,
+  };
+}
+
 function createReminder(type: ReminderType, tone: Tone): RoutineReminder {
   return {
     id: `${type}-${Date.now()}`,
@@ -203,7 +212,7 @@ function MateWindow() {
   useEffect(() => {
     const mateElement = document.querySelector<HTMLButtonElement>(".mate");
     if (!mateElement) return;
-    const rect = mateElement.getBoundingClientRect();
+    const rect = getMateLayoutRect(mateElement);
     window.desktopMate?.updateLayout?.({
       left: rect.left,
       top: rect.top,
@@ -226,7 +235,7 @@ function MateWindow() {
     dragStartRef.current = { screenX: event.screenX, screenY: event.screenY };
     didDragRef.current = false;
     suppressClickRef.current = false;
-    const rect = event.currentTarget.getBoundingClientRect();
+    const rect = getMateLayoutRect(event.currentTarget);
     drag(true);
     window.desktopMate?.startDrag({
       screenX: event.screenX,
