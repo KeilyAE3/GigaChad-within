@@ -1,0 +1,282 @@
+[
+  {
+    "dialogue_code": "idle_default_01",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 40,
+    "condition_description": "분노도가 낮을 때 자연스러운 대기 반응"
+  },
+  {
+    "dialogue_code": "idle_default_02",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 40,
+    "condition_description": "분노도가 낮을 때 자연스러운 대기 반응"
+  },
+  {
+    "dialogue_code": "idle_default_03",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 40,
+    "condition_description": "분노도가 낮을 때 자연스러운 대기 반응"
+  },
+  {
+    "dialogue_code": "idle_default_04",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 40,
+    "condition_description": "분노도가 낮을 때 자연스러운 대기 반응"
+  },
+  {
+    "dialogue_code": "idle_default_05",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 40,
+    "condition_description": "분노도가 낮을 때 자연스러운 대기 반응"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_01",
+    "score_code": "fatigue",
+    "min_score": 30,
+    "max_score": 100,
+    "condition_description": "피로도 또는 졸림 가능성이 있을 때 자연스러운 반응"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_02",
+    "score_code": "fatigue",
+    "min_score": 30,
+    "max_score": 100,
+    "condition_description": "피로도 또는 졸림 가능성이 있을 때 자연스러운 반응"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_03",
+    "score_code": "fatigue",
+    "min_score": 30,
+    "max_score": 100,
+    "condition_description": "피로도 또는 졸림 가능성이 있을 때 자연스러운 반응"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_04",
+    "score_code": "fatigue",
+    "min_score": 30,
+    "max_score": 100,
+    "condition_description": "피로도 또는 졸림 가능성이 있을 때 자연스러운 반응"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_05",
+    "score_code": "fatigue",
+    "min_score": 30,
+    "max_score": 100,
+    "condition_description": "피로도 또는 졸림 가능성이 있을 때 자연스러운 반응"
+  },
+  {
+    "dialogue_code": "focus_low_motion_01",
+    "score_code": "focus",
+    "min_score": 60,
+    "max_score": 100,
+    "condition_description": "집중도가 높을 때 출력되는 몰입 응원 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_01",
+    "score_code": "fatigue",
+    "min_score": 0,
+    "max_score": 70,
+    "condition_description": "피로도가 과도하지 않을 때의 집중 유지 반응"
+  },
+  {
+    "dialogue_code": "focus_low_motion_02",
+    "score_code": "focus",
+    "min_score": 60,
+    "max_score": 100,
+    "condition_description": "집중도가 높을 때 출력되는 몰입 응원 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_02",
+    "score_code": "fatigue",
+    "min_score": 0,
+    "max_score": 70,
+    "condition_description": "피로도가 과도하지 않을 때의 집중 유지 반응"
+  },
+  {
+    "dialogue_code": "focus_low_motion_03",
+    "score_code": "focus",
+    "min_score": 60,
+    "max_score": 100,
+    "condition_description": "집중도가 높을 때 출력되는 몰입 응원 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_03",
+    "score_code": "fatigue",
+    "min_score": 0,
+    "max_score": 70,
+    "condition_description": "피로도가 과도하지 않을 때의 집중 유지 반응"
+  },
+  {
+    "dialogue_code": "focus_low_motion_04",
+    "score_code": "focus",
+    "min_score": 60,
+    "max_score": 100,
+    "condition_description": "집중도가 높을 때 출력되는 몰입 응원 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_04",
+    "score_code": "fatigue",
+    "min_score": 0,
+    "max_score": 70,
+    "condition_description": "피로도가 과도하지 않을 때의 집중 유지 반응"
+  },
+  {
+    "dialogue_code": "focus_low_motion_05",
+    "score_code": "focus",
+    "min_score": 60,
+    "max_score": 100,
+    "condition_description": "집중도가 높을 때 출력되는 몰입 응원 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_05",
+    "score_code": "fatigue",
+    "min_score": 0,
+    "max_score": 70,
+    "condition_description": "피로도가 과도하지 않을 때의 집중 유지 반응"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_01",
+    "score_code": "anger",
+    "min_score": 40,
+    "max_score": 100,
+    "condition_description": "자세 경고로 인해 분노도 또는 불만도가 높을 때 자연스러운 반응"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_02",
+    "score_code": "anger",
+    "min_score": 40,
+    "max_score": 100,
+    "condition_description": "자세 경고로 인해 분노도 또는 불만도가 높을 때 자연스러운 반응"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_03",
+    "score_code": "anger",
+    "min_score": 40,
+    "max_score": 100,
+    "condition_description": "자세 경고로 인해 분노도 또는 불만도가 높을 때 자연스러운 반응"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_04",
+    "score_code": "anger",
+    "min_score": 40,
+    "max_score": 100,
+    "condition_description": "자세 경고로 인해 분노도 또는 불만도가 높을 때 자연스러운 반응"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_05",
+    "score_code": "anger",
+    "min_score": 40,
+    "max_score": 100,
+    "condition_description": "자세 경고로 인해 분노도 또는 불만도가 높을 때 자연스러운 반응"
+  },
+  {
+    "dialogue_code": "greeting_wave_01",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 60,
+    "condition_description": "분노도가 너무 높지 않을 때 밝은 인사 반응"
+  },
+  {
+    "dialogue_code": "greeting_wave_02",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 60,
+    "condition_description": "분노도가 너무 높지 않을 때 밝은 인사 반응"
+  },
+  {
+    "dialogue_code": "greeting_wave_03",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 60,
+    "condition_description": "분노도가 너무 높지 않을 때 밝은 인사 반응"
+  },
+  {
+    "dialogue_code": "greeting_wave_04",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 60,
+    "condition_description": "분노도가 너무 높지 않을 때 밝은 인사 반응"
+  },
+  {
+    "dialogue_code": "greeting_wave_05",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 60,
+    "condition_description": "분노도가 너무 높지 않을 때 밝은 인사 반응"
+  },
+  {
+    "dialogue_code": "jump_hand_up_01",
+    "score_code": "focus",
+    "min_score": 0,
+    "max_score": 100,
+    "condition_description": "집중도와 무관하게 큰 동작에 반응 가능"
+  },
+  {
+    "dialogue_code": "jump_hand_up_02",
+    "score_code": "focus",
+    "min_score": 0,
+    "max_score": 100,
+    "condition_description": "집중도와 무관하게 큰 동작에 반응 가능"
+  },
+  {
+    "dialogue_code": "jump_hand_up_03",
+    "score_code": "focus",
+    "min_score": 0,
+    "max_score": 100,
+    "condition_description": "집중도와 무관하게 큰 동작에 반응 가능"
+  },
+  {
+    "dialogue_code": "jump_hand_up_04",
+    "score_code": "focus",
+    "min_score": 0,
+    "max_score": 100,
+    "condition_description": "집중도와 무관하게 큰 동작에 반응 가능"
+  },
+  {
+    "dialogue_code": "jump_hand_up_05",
+    "score_code": "focus",
+    "min_score": 0,
+    "max_score": 100,
+    "condition_description": "집중도와 무관하게 큰 동작에 반응 가능"
+  },
+  {
+    "dialogue_code": "surprised_face_close_01",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 70,
+    "condition_description": "분노도가 지나치게 높지 않을 때 놀람 위주로 반응"
+  },
+  {
+    "dialogue_code": "surprised_face_close_02",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 70,
+    "condition_description": "분노도가 지나치게 높지 않을 때 놀람 위주로 반응"
+  },
+  {
+    "dialogue_code": "surprised_face_close_03",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 70,
+    "condition_description": "분노도가 지나치게 높지 않을 때 놀람 위주로 반응"
+  },
+  {
+    "dialogue_code": "surprised_face_close_04",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 70,
+    "condition_description": "분노도가 지나치게 높지 않을 때 놀람 위주로 반응"
+  },
+  {
+    "dialogue_code": "surprised_face_close_05",
+    "score_code": "anger",
+    "min_score": 0,
+    "max_score": 70,
+    "condition_description": "분노도가 지나치게 높지 않을 때 놀람 위주로 반응"
+  }
+]

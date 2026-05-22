@@ -1,0 +1,30 @@
+[
+  {
+    "score_code": "affection",
+    "score_name": "호감도",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "캐릭터가 사용자에게 느끼는 친밀도 또는 호감도"
+  },
+  {
+    "score_code": "anger",
+    "score_name": "분노도",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "직전 상호작용이나 상태 감지로 인해 누적된 불만 또는 짜증 정도"
+  },
+  {
+    "score_code": "fatigue",
+    "score_name": "피로도",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "졸림, 장시간 사용, 얼굴 미검출 등으로 추정되는 피로 정도"
+  },
+  {
+    "score_code": "focus",
+    "score_name": "집중도",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "사용자가 현재 작업 또는 학습에 집중하고 있는 정도"
+  }
+]
