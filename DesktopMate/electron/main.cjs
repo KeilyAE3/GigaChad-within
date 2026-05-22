@@ -164,19 +164,13 @@ function roundBoundsPosition(bounds) {
     ...bounds,
     x: Math.round(bounds.x),
     y: Math.round(bounds.y),
+    ...mateWindowSize,
   };
 }
 
 function setMateBounds(bounds) {
   if (!mateWindow || mateWindow.isDestroyed()) return;
   mateWindow.setBounds(roundBoundsPosition(bounds));
-}
-
-function setMateBoundsAtFixedSize(bounds) {
-  setMateBounds({
-    ...bounds,
-    ...mateWindowSize,
-  });
 }
 
 function getVisualDisplay(windowX, windowY) {
@@ -282,7 +276,7 @@ function normalizeMateWindowAfterDisplayMetricsChange(changedMetrics) {
 
   dragOffset = null;
   mate.velocityY = 0;
-  setMateBoundsAtFixedSize({ ...bounds, x: clamped.x, y: clamped.y });
+  setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
   logDebugBounds(
     { ...bounds, x: clamped.x, y: clamped.y, ...mateWindowSize },
     boundsForDisplay(display),
@@ -317,6 +311,10 @@ function logDebugBounds(bounds, limits, debug = {}) {
   if (!process.env.VITE_DEV_SERVER_URL) return;
   if (!debug.force && Date.now() - lastDebugLogAt < debugLogIntervalMs) return;
   lastDebugLogAt = Date.now();
+  const loggedBounds =
+    mateWindow && !mateWindow.isDestroyed()
+      ? mateWindow.getBounds()
+      : roundBoundsPosition(bounds);
   const clamped = debug.clamped ?? { x: bounds.x, y: bounds.y };
   const pointer = debug.pointer
     ? { screenX: debug.pointer.screenX, screenY: debug.pointer.screenY }
@@ -331,7 +329,9 @@ function logDebugBounds(bounds, limits, debug = {}) {
     calculated: debug.calculated,
     reason: debug.reason,
     workArea: limits.display.workArea,
-    bounds,
+    bounds: loggedBounds,
+    boundsWidth: loggedBounds.width,
+    boundsHeight: loggedBounds.height,
     mateVisualRect,
     ...(clamped.edges ?? getVisualEdges(clamped.x, clamped.y)),
     clamped: { x: clamped.x, y: clamped.y },
