@@ -91,7 +91,9 @@ button {
 }
 
 .mate.state-fall {
-  animation: fall-squash 620ms ease-in-out;
+  animation: none;
+  translate: 0 0;
+  scale: 1;
 }
 
 .mate.state-sit {
@@ -533,20 +535,6 @@ button {
   50% {
     translate: 0 1px;
     scale: 1.02 0.98;
-  }
-}
-
-@keyframes fall-squash {
-  0% {
-    translate: 0 -20px;
-  }
-  70% {
-    translate: 0 0;
-    scale: 1.08 0.9;
-  }
-  100% {
-    translate: 0 0;
-    scale: 1;
   }
 }
 
