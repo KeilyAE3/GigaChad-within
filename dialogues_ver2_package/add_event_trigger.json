@@ -1,0 +1,37 @@
+[
+  {
+    "event_code": "idle_default",
+    "event_name": "대기 기본 상태",
+    "description": "특별한 감지 이벤트가 없는 기본 대기 상태"
+  },
+  {
+    "event_code": "sleepy_no_face",
+    "event_name": "졸기 얼굴 미검출",
+    "description": "사용자 얼굴이 카메라에서 감지되지 않거나 졸림으로 추정될 때"
+  },
+  {
+    "event_code": "focus_low_motion",
+    "event_name": "집중 움직임 적음",
+    "description": "사용자의 움직임이 적어 집중 상태로 추정될 때"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "event_name": "화내기 거북목 감지",
+    "description": "목이 앞으로 나온 자세가 감지되어 교정 반응이 필요할 때"
+  },
+  {
+    "event_code": "greeting_wave",
+    "event_name": "인사 손 흔들기 감지",
+    "description": "사용자가 손을 흔들어 인사하는 동작이 감지될 때"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "event_name": "점프 손 들기 감지",
+    "description": "사용자가 손을 들거나 크게 반응하는 동작이 감지될 때"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "event_name": "놀람 얼굴 접근",
+    "description": "사용자의 얼굴이 카메라에 가까이 접근했을 때"
+  }
+]
