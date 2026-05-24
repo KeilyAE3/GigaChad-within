@@ -13,6 +13,12 @@ export type MateState =
 export type MateEventAction = "emit" | "reset";
 export type MateEventPriority = "low" | "normal" | "high";
 export type MateTouchZone = "head" | "body" | "legs";
+export type MateEventScores = {
+  anger?: number;
+  fatigue?: number;
+  focus?: number;
+  affection?: number;
+};
 
 export type MateEventPayload = {
   eventType: string;
@@ -27,6 +33,10 @@ export type MateEventPayload = {
   zone?: MateTouchZone;
   priority?: MateEventPriority;
   data?: Record<string, unknown>;
+  scores?: MateEventScores;
+  dialogueCode?: string;
+  emotion?: string;
+  tone?: string;
   metadata?: Record<string, unknown>;
 };
 
@@ -46,6 +56,13 @@ export type MateEventResult = {
   resolvedState?: MateState;
   resolvedMessage?: string;
   resolvedDurationMs?: number;
+  resolvedDialogue?: {
+    dialogueCode: string;
+    emotion?: string;
+    tone?: string;
+    eventCode: string;
+    source: "dialogue_db";
+  };
 };
 
 export type MateMood = MateState;

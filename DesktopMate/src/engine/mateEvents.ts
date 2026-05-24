@@ -1,5 +1,7 @@
 ﻿import type { MateEventPayload, MateEventRecord, MateEventResult, MateState } from "../types";
 
+import { lookupDialogue, type DialogueLookupResult } from "./dialogueDatabase";
+
 type MateEventDefaults = {
   targetState?: MateState;
   message?: string;
@@ -75,6 +77,23 @@ function getOrCreateRecord(key: string): MateEventRecord {
   return record;
 }
 
+function resolveMessage(
+  payload: MateEventPayload,
+  defaults: MateEventDefaults,
+): { message?: string; dialogue?: DialogueLookupResult } {
+  if (payload.message) return { message: payload.message };
+
+  const dialogue = lookupDialogue(payload);
+  if (dialogue) {
+    return {
+      message: dialogue.message,
+      dialogue,
+    };
+  }
+
+  return { message: defaults.message };
+}
+
 function createResult(payload: MateEventPayload): MateEventResult {
   const now = Date.now();
   const key = getEventKey(payload);
@@ -97,6 +116,7 @@ function createResult(payload: MateEventPayload): MateEventResult {
   }
 
   const defaults = getDefaults(payload);
+  const resolvedMessage = resolveMessage(payload, defaults);
   const cooldownMs = payload.cooldownMs ?? defaults.cooldownMs ?? defaultCooldownMs;
 
   if (record.lastAcceptedAt > 0 && now - record.lastAcceptedAt < cooldownMs) {
@@ -108,8 +128,9 @@ function createResult(payload: MateEventPayload): MateEventResult {
       payload,
       record: { ...record },
       resolvedState: payload.targetState ?? defaults.targetState,
-      resolvedMessage: payload.message ?? defaults.message,
+      resolvedMessage: resolvedMessage.message,
       resolvedDurationMs: payload.durationMs ?? defaults.durationMs,
+      resolvedDialogue: resolvedMessage.dialogue,
     };
   }
 
@@ -123,8 +144,9 @@ function createResult(payload: MateEventPayload): MateEventResult {
     payload,
     record: { ...record },
     resolvedState: payload.targetState ?? defaults.targetState,
-    resolvedMessage: payload.message ?? defaults.message,
+    resolvedMessage: resolvedMessage.message,
     resolvedDurationMs: payload.durationMs ?? defaults.durationMs,
+    resolvedDialogue: resolvedMessage.dialogue,
   };
 }
 
