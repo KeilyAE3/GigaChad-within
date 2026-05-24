@@ -614,6 +614,18 @@ ipcMain.on("mate:end-drag", (event) => {
   enterState("fall", 10000);
 });
 
+ipcMain.on("mate:cancel-drag", (event) => {
+  if (!mateWindow || event.sender !== mateWindow.webContents) return;
+  const bounds = mateWindow.getBounds();
+  const display = dragOffset?.display ?? getVisualDisplay(bounds.x, bounds.y);
+  const clamped = clampToDisplay(bounds.x, bounds.y, display);
+
+  setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
+  dragOffset = null;
+  mate.velocityY = 0;
+  enterState(mate.previousState || "walk", randomBetween(1800, 7000));
+});
+
 ipcMain.on("mate:update-layout", (event, rect) => {
   if (!mateWindow || event.sender !== mateWindow.webContents) return;
   updateMateVisualRect(rect);

@@ -3,7 +3,7 @@ import { subscribeMateEvents } from "../engine/mateEvents";
 import type { MateEventResult, MateState } from "../types";
 
 type UseMateEventsOptions = {
-  say: (message: string) => void;
+  say: (message: string, source: "event" | "touch") => void;
   setMateState: (state: MateState, durationMs?: number) => void;
 };
 
@@ -13,11 +13,11 @@ export function useMateEvents({ say, setMateState }: UseMateEventsOptions) {
       if (!result.accepted || result.reason === "reset") return;
 
       if (result.resolvedState) {
-        setMateState(result.resolvedState, result.payload.durationMs);
+        setMateState(result.resolvedState, result.resolvedDurationMs);
       }
 
       if (result.resolvedMessage) {
-        say(result.resolvedMessage);
+        say(result.resolvedMessage, result.payload.eventType === "character_touch" ? "touch" : "event");
       }
     });
   }, [say, setMateState]);

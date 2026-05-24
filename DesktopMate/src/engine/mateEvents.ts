@@ -3,6 +3,7 @@
 type MateEventDefaults = {
   targetState?: MateState;
   message?: string;
+  durationMs?: number;
   cooldownMs?: number;
 };
 
@@ -34,6 +35,12 @@ const eventDefaults: Record<string, MateEventDefaults> = {
   },
 };
 
+const touchZoneMessages: Record<NonNullable<MateEventPayload["zone"]>, string> = {
+  head: "헤헤...",
+  body: "불렀어?",
+  legs: "앗, 간지러워!",
+};
+
 const records = new Map<string, MateEventRecord>();
 const eventTarget = new EventTarget();
 
@@ -42,6 +49,15 @@ function getEventKey(payload: MateEventPayload) {
 }
 
 function getDefaults(payload: MateEventPayload) {
+  if (payload.eventType === "character_touch") {
+    return {
+      targetState: "talk" as const,
+      message: payload.zone ? touchZoneMessages[payload.zone] : touchZoneMessages.body,
+      durationMs: 2000,
+      cooldownMs: 800,
+    };
+  }
+
   return eventDefaults[payload.eventType] ?? {};
 }
 
@@ -93,6 +109,7 @@ function createResult(payload: MateEventPayload): MateEventResult {
       record: { ...record },
       resolvedState: payload.targetState ?? defaults.targetState,
       resolvedMessage: payload.message ?? defaults.message,
+      resolvedDurationMs: payload.durationMs ?? defaults.durationMs,
     };
   }
 
@@ -107,6 +124,7 @@ function createResult(payload: MateEventPayload): MateEventResult {
     record: { ...record },
     resolvedState: payload.targetState ?? defaults.targetState,
     resolvedMessage: payload.message ?? defaults.message,
+    resolvedDurationMs: payload.durationMs ?? defaults.durationMs,
   };
 }
 

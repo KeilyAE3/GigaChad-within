@@ -17,9 +17,43 @@ import {
   secondsUntilSchedule,
   toneLabels,
 } from "./reminders";
-import type { MateEventPayload, MateSnapshot, MateState, ReminderType, RoutineReminder, ScheduleItem, Tone, UserSettings } from "./types";
+import type {
+  MateEventPayload,
+  MateSnapshot,
+  MateState,
+  MateTouchZone,
+  ReminderType,
+  RoutineReminder,
+  ScheduleItem,
+  Tone,
+  UserSettings,
+} from "./types";
 
 const routines: ReminderType[] = ["water", "stretch", "eye"];
+const TOUCH_MOVE_THRESHOLD_PX = 6;
+
+type SpeechSource = "event" | "routine" | "schedule" | "touch" | "click" | "idle";
+
+type ActiveSpeech = {
+  message: string;
+  source: SpeechSource;
+  priority: number;
+};
+
+type DragStart = {
+  screenX: number;
+  screenY: number;
+  startedInFall: boolean;
+};
+
+const speechPriorities: Record<SpeechSource, number> = {
+  event: 100,
+  schedule: 80,
+  routine: 70,
+  touch: 40,
+  click: 30,
+  idle: 10,
+};
 
 declare global {
   interface Window {
@@ -31,6 +65,7 @@ declare global {
       }) => void;
       dragTo: (point: { screenX: number; screenY: number }) => void;
       endDrag: () => void;
+      cancelDrag?: () => void;
       openSettings: () => void;
       updateLayout?: (rect: { left: number; top: number; width: number; height: number }) => void;
       setFocusMode?: (enabled: boolean) => void;
@@ -70,6 +105,22 @@ function getMateLayoutRect(element: HTMLButtonElement) {
     width: element.offsetWidth,
     height: element.offsetHeight,
   };
+}
+
+function clampRatio(value: number) {
+  return Math.min(1, Math.max(0, value));
+}
+
+function getTouchZone(clickRatioY: number): MateTouchZone {
+  if (clickRatioY < 0.35) return "head";
+  if (clickRatioY < 0.75) return "body";
+  return "legs";
+}
+
+function getTouchMessage(zone: MateTouchZone) {
+  if (zone === "head") return "헤헤...";
+  if (zone === "body") return "불렀어?";
+  return "앗, 간지러워!";
 }
 
 function createReminder(type: ReminderType, tone: Tone): RoutineReminder {
@@ -131,13 +182,19 @@ function MateWindow() {
   const [settings] = useStoredSettings();
   const [, setScheduleItems] = useStoredSchedules();
   const mateController = useMateController(settings.focusMode);
-  const { drag, setState, snapshot, talk } = mateController;
-  const [bubble, setBubble] = useState("오늘도 같이 있어요.");
+  const { cancelDrag, drag, setState, snapshot, talk } = mateController;
+  const [activeSpeech, setActiveSpeech] = useState<ActiveSpeech | null>({
+    message: "오늘도 같이 있어요.",
+    source: "idle",
+    priority: speechPriorities.idle,
+  });
   const [toast, setToast] = useState("");
   const [activeReminder, setActiveReminder] = useState<RoutineReminder | null>(null);
-  const dragStartRef = useRef<{ screenX: number; screenY: number } | null>(null);
+  const dragStartRef = useRef<DragStart | null>(null);
   const didDragRef = useRef(false);
   const suppressClickRef = useRef(false);
+  const activeSpeechRef = useRef<ActiveSpeech | null>(activeSpeech);
+  const speechTimerRef = useRef<number | null>(null);
   const lastRoutineAt = useRef<Record<ReminderType, number>>({
     water: Date.now(),
     stretch: Date.now(),
@@ -145,17 +202,42 @@ function MateWindow() {
   });
 
   const say = useCallback(
-    (message: string) => {
+    (message: string, source: SpeechSource = "click") => {
       if (settings.focusMode) {
         setToast(message);
         return;
       }
-      setBubble(message);
+      const nextPriority = speechPriorities[source];
+      if (activeSpeechRef.current && activeSpeechRef.current.priority > nextPriority) return;
+
+      if (speechTimerRef.current !== null) {
+        window.clearTimeout(speechTimerRef.current);
+      }
+
+      const nextSpeech = {
+        message,
+        source,
+        priority: nextPriority,
+      };
+      activeSpeechRef.current = nextSpeech;
+      setActiveSpeech(nextSpeech);
       talk(1600);
-      window.setTimeout(() => setBubble(""), 5200);
+      speechTimerRef.current = window.setTimeout(() => {
+        activeSpeechRef.current = null;
+        setActiveSpeech(null);
+        speechTimerRef.current = null;
+      }, 5200);
     },
     [settings.focusMode, talk],
   );
+
+  useEffect(() => {
+    return () => {
+      if (speechTimerRef.current !== null) {
+        window.clearTimeout(speechTimerRef.current);
+      }
+    };
+  }, []);
 
   useMateEvents({
     say,
@@ -177,7 +259,7 @@ function MateWindow() {
           lastRoutineAt.current[type] = current;
           const reminder = createReminder(type, settings.tone);
           if (!settings.focusMode) setActiveReminder(reminder);
-          say(reminder.message);
+          say(reminder.message, "routine");
           break;
         }
       }
@@ -195,7 +277,7 @@ function MateWindow() {
             return item;
           }
           const secondsLeft = secondsUntilSchedule(item.time, now);
-          say(`${item.title} 일정이 ${formatSeconds(secondsLeft)} 후 시작해요.`);
+          say(`${item.title} 일정이 ${formatSeconds(secondsLeft)} 후 시작해요.`, "schedule");
           return { ...item, reminded: true };
         }),
       );
@@ -227,12 +309,16 @@ function MateWindow() {
       return;
     }
     const lines = clickLines[settings.tone];
-    say(lines[Math.floor(Math.random() * lines.length)]);
+    say(lines[Math.floor(Math.random() * lines.length)], "click");
   }
 
   function handlePointerDown(event: PointerEvent<HTMLButtonElement>) {
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragStartRef.current = { screenX: event.screenX, screenY: event.screenY };
+    dragStartRef.current = {
+      screenX: event.screenX,
+      screenY: event.screenY,
+      startedInFall: snapshot.state === "fall",
+    };
     didDragRef.current = false;
     suppressClickRef.current = false;
     const rect = getMateLayoutRect(event.currentTarget);
@@ -254,7 +340,7 @@ function MateWindow() {
     const start = dragStartRef.current;
     if (start) {
       const distance = Math.hypot(event.screenX - start.screenX, event.screenY - start.screenY);
-      if (distance > 4) didDragRef.current = true;
+      if (distance > TOUCH_MOVE_THRESHOLD_PX) didDragRef.current = true;
     }
     window.desktopMate?.dragTo({ screenX: event.screenX, screenY: event.screenY });
   }
@@ -263,25 +349,61 @@ function MateWindow() {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
-    suppressClickRef.current = didDragRef.current;
+    const start = dragStartRef.current;
+    const distance = start ? Math.hypot(event.screenX - start.screenX, event.screenY - start.screenY) : Infinity;
+    const wasDragged = didDragRef.current || distance > TOUCH_MOVE_THRESHOLD_PX;
+    const isShortClick = start && !wasDragged;
+    let touchPayload: MateEventPayload | null = null;
+
+    if (isShortClick && !start.startedInFall) {
+      const mateRect = event.currentTarget.getBoundingClientRect();
+      if (mateRect.width > 0 && mateRect.height > 0) {
+        const clickRatioX = clampRatio((event.clientX - mateRect.left) / mateRect.width);
+        const clickRatioY = clampRatio((event.clientY - mateRect.top) / mateRect.height);
+        const zone = getTouchZone(clickRatioY);
+
+        touchPayload = {
+          eventType: "character_touch",
+          source: "ui",
+          zone,
+          message: getTouchMessage(zone),
+          targetState: "talk",
+          durationMs: 2000,
+          cooldownMs: 800,
+          priority: "low",
+          data: {
+            clickRatioX,
+            clickRatioY,
+          },
+        };
+      }
+    }
+
+    suppressClickRef.current = wasDragged || Boolean(touchPayload);
     dragStartRef.current = null;
-    drag(false);
-    window.desktopMate?.endDrag();
+    if (isShortClick) {
+      cancelDrag();
+      window.desktopMate?.cancelDrag?.();
+    } else {
+      drag(false);
+      window.desktopMate?.endDrag();
+    }
+    if (touchPayload) emitMateEvent(touchPayload);
   }
 
   function handlePointerCancel(event: PointerEvent<HTMLButtonElement>) {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
-    suppressClickRef.current = didDragRef.current;
+    suppressClickRef.current = true;
     dragStartRef.current = null;
-    drag(false);
-    window.desktopMate?.endDrag();
+    cancelDrag();
+    window.desktopMate?.cancelDrag?.();
   }
 
   return (
     <main className="mate-overlay">
-      {bubble && !settings.focusMode && <SpeechBubble message={bubble} />}
+      {activeSpeech && !settings.focusMode && <SpeechBubble message={activeSpeech.message} />}
       {toast && <div className="quiet-toast overlay-toast">{toast}</div>}
       {activeReminder && !settings.focusMode && (
         <div className="alert-card overlay-alert">
@@ -296,7 +418,6 @@ function MateWindow() {
       <DesktopMate
         direction={snapshot.direction}
         onClick={handleMateClick}
-        onOpenSettings={() => window.desktopMate?.openSettings()}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerCancel={handlePointerCancel}
