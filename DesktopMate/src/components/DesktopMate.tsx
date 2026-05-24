@@ -11,7 +11,6 @@ type DesktopMateProps = {
   surfaceType: SurfaceType;
   size: number;
   onClick: () => void;
-  onOpenSettings: () => void;
   onPointerDown: PointerEventHandler<HTMLButtonElement>;
   onPointerMove: PointerEventHandler<HTMLButtonElement>;
   onPointerCancel: PointerEventHandler<HTMLButtonElement>;
@@ -72,7 +71,6 @@ export function DesktopMate({
   surfaceType,
   size,
   onClick,
-  onOpenSettings,
   onPointerDown,
   onPointerMove,
   onPointerCancel,
@@ -118,7 +116,6 @@ export function DesktopMate({
       data-animation={animationKey}
       data-frame={frameName}
       onClick={onClick}
-      onDoubleClick={onOpenSettings}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerCancel={onPointerCancel}

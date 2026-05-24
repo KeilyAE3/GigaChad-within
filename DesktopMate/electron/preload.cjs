@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld("desktopMate", {
   endDrag() {
     ipcRenderer.send("mate:end-drag");
   },
+  cancelDrag() {
+    ipcRenderer.send("mate:cancel-drag");
+  },
   openSettings() {
     ipcRenderer.send("settings:open");
   },

@@ -11,6 +11,8 @@ export type MateState =
   | "focus";
 
 export type MateEventAction = "emit" | "reset";
+export type MateEventPriority = "low" | "normal" | "high";
+export type MateTouchZone = "head" | "body" | "legs";
 
 export type MateEventPayload = {
   eventType: string;
@@ -22,6 +24,9 @@ export type MateEventPayload = {
   durationMs?: number;
   cooldownMs?: number;
   action?: MateEventAction;
+  zone?: MateTouchZone;
+  priority?: MateEventPriority;
+  data?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
 };
 
@@ -40,6 +45,7 @@ export type MateEventResult = {
   record: MateEventRecord;
   resolvedState?: MateState;
   resolvedMessage?: string;
+  resolvedDurationMs?: number;
 };
 
 export type MateMood = MateState;

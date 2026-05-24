@@ -37,6 +37,10 @@ export function useMateController(focusMode: boolean) {
     setSnapshot((current) => ({ ...current, state: enabled ? "drag" : "fall" }));
   }, []);
 
+  const cancelDrag = useCallback(() => {
+    setSnapshot((current) => ({ ...current, state: current.state === "drag" ? "walk" : current.state }));
+  }, []);
+
   const setState = useCallback((state: MateState, durationMs = 2200) => {
     overrideUntilRef.current = Date.now() + durationMs;
     if (state === "talk") {
@@ -56,6 +60,7 @@ export function useMateController(focusMode: boolean) {
     snapshot,
     talk,
     drag,
+    cancelDrag,
     setState,
   };
 }
