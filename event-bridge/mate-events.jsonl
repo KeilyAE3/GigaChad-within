@@ -1,2 +1,4 @@
 ﻿
 {"eventType":"custom_event","source":"test","message":"수고했어요!","targetState":"idle","durationMs":3000,"cooldownMs":0}
+{"targetState":"talk","intensity":0.8,"cooldownMs":0,"source":"webcam","eventType":"bad_posture"}
+{"message":"직접 보낸 메시지가 우선입니다.","source":"test","targetState":"talk","eventType":"bad_posture","cooldownMs":0,"intensity":0.8}
