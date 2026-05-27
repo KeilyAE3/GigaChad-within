@@ -1,9 +1,3 @@
-#pip install mediapipe 필요합니다 설정1의 모델 경로는 pose_landmarker_full.task의 경로를 지정해줘야하는데, 만약 경로를 못찾는다면
-#16번줄의 model_path 변수를 절대경로로 직접 지정해주세요. 사용법: 5월18일기준 c로 기준설정 q로창닫기및종료
-
-#현 이벤트 감지 로직은 전부 '5초 중 3초만큼 자세 유지시' '해당 상태를 58줄의 data에 담아서' 'WindowPet의 event.json으로 보낸다'
-#event.json은 제가 임의로 추가한건데(어디다보내야할지 모르겠음), 일케둬도됨? 
-
 import cv2
 import mediapipe as mp
 import time
@@ -13,16 +7,22 @@ import os
 from collections import deque
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
+from pathlib import Path
+
+#대기상태 지속 감지, 실행시 기존 json 기록 날리기?, 이벤트 전송하고 맞는 반응을 db에서 보내는거라면 전송에서 message를 바꿔야하나?
+
+#현 로직: 5초간 확인 후 전송(중복방지 on) > 아무 자세도 없으면 중복방지 off > 
+#인사,놀람
 
 # --- 1. 설정 및 경로 선언 ---
 current_dir = os.path.dirname(os.path.abspath(__file__))
 model_path = os.path.join(current_dir, 'models', 'pose_landmarker_full.task')
 
-# B 폴더 경로 설정 (상위 폴더의 B 폴더)
-target_dir = os.path.abspath(os.path.join(current_dir, "..", "WindowPet"))
+# 상위 폴더의 event-bridge/mate-events.jsonl 경로 설정
+target_dir = os.path.abspath(os.path.join(current_dir, "..", "event-bridge"))
 if not os.path.exists(target_dir):
     os.makedirs(target_dir)
-json_file_path = os.path.join(target_dir, "event.json")
+json_file_path = os.path.join(target_dir, "mate-events.jsonl")
 
 # MediaPipe 설정
 base_options = python.BaseOptions(model_asset_path=model_path)
@@ -34,62 +34,55 @@ options = vision.PoseLandmarkerOptions(
 # --- 2. 상태 관리 변수 ---
 baseline_neck_dist = None
 z_history = deque(maxlen=10)
+last_sent_event = None # 중복 전송 방지용
 
-# 자세 확정 로직을 위한 5초 버퍼 (FPS 30 가정 시 약 150프레임)
-# 시간 기반으로 계산하기 위해 (timestamp, state_bool) 형태로 저장
-history_window = 5.0  # 조사 범위 (초)
-required_duration = 3.0  # 확정 기준 (초)
+# 자세 확정 로직 (5초 버퍼, 3초 이상 지속 시)
+history_window = 5.0
+required_duration = 3.0
 
-pose_histories = {
-    "hands_up": deque(),
-    "turtle_neck": deque(),
-    "head_down": deque()
-}
+# 감지 대상 리스트 (추가 자세 필요 시 여기에 키값 추가)
+pose_keys = ["hands_up", "turtle_neck", "head_down", "user_bathroom"]
+pose_histories = {key: deque() for key in pose_keys}
 
-last_sent_event = None # 중복 전송 방지
-
-def export_event_json(event_type, intensity, message, target_state):
-    """JSON 형태로 상태를 파일로 저장"""
+def export_event_json(event_type, message, target_state, durationMs, cooldownMs):
+    """기존 형식을 유지하여 JSONL 방식으로 한 줄씩 추가 저장"""
     global last_sent_event
     
-    # 동일한 이벤트가 이미 전송되었다면 스킵
     if last_sent_event == event_type:
         return
 
+
     data = {
         "eventType": event_type,
-        "intensity": intensity,
-        "message": message,
         "source": "webcam",
-        "targetState": target_state
+        "message": message,
+        "targetState": target_state,
+        "durationMs": durationMs,
+        "cooldownMs": cooldownMs
     }
-    
+
     try:
-        with open(json_file_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=4)
+        with open(json_file_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(data, ensure_ascii=False) + "\n")
         last_sent_event = event_type
-        print(f"[{event_type}] 이벤트 발생! JSON 저장 완료.")
+        print(f"[{event_type}] 이벤트 발생! JSONL 추가 완료.")
     except Exception as e:
-        print(f"JSON 저장 실패: {e}")
+        print(f"저장 실패: {e}")
 
 def update_history_and_check(pose_key, is_detected, current_time):
-    """최근 5초 중 3초 이상 감지되었는지 확인"""
+    """최근 5초 중 3초 이상 감지되었는지 확인, 가장먼저 idle 판정 5,10,30초 3가지 전송"""
+    
     history = pose_histories[pose_key]
     history.append((current_time, is_detected))
     
-    # 5초 이전 데이터 삭제
     while history and history[0][0] < current_time - history_window:
         history.popleft()
     
-    # 3초 이상 감지되었는지 계산
-    if len(history) < 10: # 데이터가 너무 적으면 판단 보류
+    if len(history) < 10: 
         return False
         
     detected_count = sum(1 for _, state in history if state)
-    detection_ratio = detected_count / len(history)
-    
-    # 비중이 60%(5초 중 3초) 이상이면 True
-    return detection_ratio >= (required_duration / history_window)
+    return (detected_count / len(history)) >= (required_duration / history_window)
 
 def calculate_distance_2d(p1, p2):
     return math.sqrt((p1.x - p2.x)**2 + (p1.y - p2.y)**2)
@@ -97,71 +90,71 @@ def calculate_distance_2d(p1, p2):
 def process_pose(frame, detection_result):
     global baseline_neck_dist, z_history, last_sent_event
     
-    if not detection_result.pose_landmarks:
-        # 아무것도 감지 안될 때 처리 (선택 사항)
-        return frame, 0
-    
     h, w, _ = frame.shape
     current_time = time.time()
     avg_depth = 0
     
-    for pose_landmarks in detection_result.pose_landmarks:
-        try:
-            # 주요 랜드마크 추출
-            nose = pose_landmarks[0]
-            l_eye, r_eye = pose_landmarks[2], pose_landmarks[5]
-            l_sh, r_sh = pose_landmarks[11], pose_landmarks[12]
-            l_wrist, r_wrist = pose_landmarks[15], pose_landmarks[16]
+    # 현재 프레임의 각 자세 감지 여부 임시 저장
+    current_raw_states = {key: False for key in pose_keys}
+    
+    if not detection_result.pose_landmarks:
+        # 사람이 없는 경우
+        current_raw_states["user_bathroom"] = True
+    else:
+        # 사람이 있는 경우 각 자세 계산
+        for pose_landmarks in detection_result.pose_landmarks:
+            try:
+                nose = pose_landmarks[0]
+                l_eye, r_eye = pose_landmarks[2], pose_landmarks[5]
+                l_sh, r_sh = pose_landmarks[11], pose_landmarks[12]
+                l_wrist, r_wrist = pose_landmarks[15], pose_landmarks[16]
 
-            # 1. 즉시 감지 로직
-            curr_hands_up = l_wrist.y < l_eye.y and r_wrist.y < r_eye.y
-            
-            shoulder_z_avg = (l_sh.z + r_sh.z) / 2
-            current_z_depth = shoulder_z_avg - nose.z
-            shoulder_width_2d = calculate_distance_2d(l_sh, r_sh)
-            normalized_depth = current_z_depth / shoulder_width_2d
-            z_history.append(normalized_depth)
-            avg_depth = sum(z_history) / len(z_history)
-            
-            curr_turtle_neck = False
-            if baseline_neck_dist is not None:
-                if avg_depth > baseline_neck_dist + 0.18: 
-                    curr_turtle_neck = True
+                # 1. 양손 머리 위
+                current_raw_states["hands_up"] = l_wrist.y < l_eye.y and r_wrist.y < r_eye.y
+                
+                # 2. 거북목 깊이 계산
+                shoulder_z_avg = (l_sh.z + r_sh.z) / 2
+                current_z_depth = shoulder_z_avg - nose.z
+                shoulder_width_2d = calculate_distance_2d(l_sh, r_sh)
+                normalized_depth = current_z_depth / (shoulder_width_2d + 1e-6)
+                z_history.append(normalized_depth)
+                avg_depth = sum(z_history) / len(z_history)
+                
+                if baseline_neck_dist is not None:
+                    if avg_depth > baseline_neck_dist + 0.18: 
+                        current_raw_states["turtle_neck"] = True
 
-            curr_head_down = nose.y > (l_sh.y + r_sh.y) / 2 * 0.95
+                # 3. 고개 숙임
+                current_raw_states["head_down"] = nose.y > (l_sh.y + r_sh.y) / 2 * 0.75
 
-            # 2. 5초 중 3초 이상 지속 여부 판단
-            is_hands_up_confirmed = update_history_and_check("hands_up", curr_hands_up, current_time)
-            is_turtle_confirmed = update_history_and_check("turtle_neck", curr_turtle_neck, current_time)
-            is_head_confirmed = update_history_and_check("head_down", curr_head_down, current_time)
+            except Exception as e:
+                print(f"Error: {e}")
 
-            # 3. 확정된 상태에 따라 JSON 내보내기
-            if is_hands_up_confirmed:
-                export_event_json("hands_up_detected", 0.9, "양손을 머리 위로 올림", "")
-            elif is_turtle_confirmed:
-                export_event_json("turtle_neck_detected", 0.7, "거북목 자세 감지", "")
-            elif is_head_confirmed:
-                export_event_json("head_down_detected", 0.5, "고개를 숙이고 있음", "")
-            else:
-                # 아무 상태도 확정되지 않았을 때 (필요 시 idle 전송)
-                if last_sent_event is not None and not (curr_hands_up or curr_turtle_neck or curr_head_down):
-                    last_sent_event = None # 상태 초기화
+    # --- 확정 로직 및 이벤트 전송 ---
+    # 우선순위에 따라 체크 (자리비움 > 양손 > 거북목 > 고개숙임)
+    if update_history_and_check("user_bathroom", current_raw_states["user_bathroom"], current_time):
+        export_event_json("user_gone_detected", "야 어디갔냐?", "idle", "3000", "0")
+    elif update_history_and_check("hands_up", current_raw_states["hands_up"], current_time):
+        export_event_json("hands_up_detected", "양손을 머리 위로 올림", "idle", "3000", "0")
+    elif update_history_and_check("turtle_neck", current_raw_states["turtle_neck"], current_time):
+        export_event_json("turtle_neck_detected", "거북목 자세 감지", "idle", "3000", "0")
+    elif update_history_and_check("head_down", current_raw_states["head_down"], current_time):
+        export_event_json("head_down_detected", "고개를 숙이고 있음", "idle", "3000", "0")
+    else:
+        # 모든 자세가 감지되지 않는 상태면 중복 방지 초기화
+        if not any(current_raw_states.values()):
+            last_sent_event = None
 
-            # 시각화 알림 (기존 유지)
-            status_text = []
-            if curr_hands_up: status_text.append("HANDS UP!")
-            if curr_turtle_neck: status_text.append("TURTLE NECK!")
-            if curr_head_down: status_text.append("HEAD DOWN!")
+    # 시각화 알림
+    status_text = []
+    if current_raw_states["hands_up"]: status_text.append("HANDS UP!")
+    if current_raw_states["turtle_neck"]: status_text.append("TURTLE NECK!")
+    if current_raw_states["head_down"]: status_text.append("HEAD DOWN!")
+    if current_raw_states["user_bathroom"]: status_text.append("WHERE ARE YOU?")
 
-            for i, text in enumerate(status_text):
-                cv2.putText(frame, text, (30, 60 + (i * 45)), cv2.FONT_HERSHEY_DUPLEX, 1.2, (0, 0, 255), 3)
+    for i, text in enumerate(status_text):
+        cv2.putText(frame, text, (30, 60 + (i * 45)), cv2.FONT_HERSHEY_DUPLEX, 1.2, (0, 0, 255), 3)
 
-            if baseline_neck_dist is None:
-                cv2.putText(frame, "Press 'C' to Calibrate", (w//2-130, h//2+10), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
-
-        except Exception as e:
-            print(f"Error: {e}")
-            
     return frame, avg_depth
 
 # --- 3. 실행 루프 ---
@@ -184,8 +177,7 @@ with vision.PoseLandmarker.create_from_options(options) as landmarker:
         cv2.imshow('Smart Posture Monitor', frame)
 
         key = cv2.waitKey(1) & 0xFF
-        if key == ord('q'):
-            break
+        if key == ord('q'): break
         elif key == ord('c'):
             baseline_neck_dist = current_avg_depth
             print(f"기준값 설정 완료: {baseline_neck_dist:.4f}")
