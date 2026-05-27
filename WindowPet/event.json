@@ -1,7 +1,0 @@
-{
-    "eventType": "hands_up_detected",
-    "intensity": 0.9,
-    "message": "양손을 머리 위로 올림",
-    "source": "webcam",
-    "targetState": ""
-}

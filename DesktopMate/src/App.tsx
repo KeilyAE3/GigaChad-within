@@ -1,0 +1,491 @@
+import { FormEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DesktopMate } from "./components/DesktopMate";
+import { SpeechBubble } from "./components/SpeechBubble";
+import { emitMateEvent } from "./engine/mateEvents";
+import { useMateEvents } from "./hooks/useMateEvents";
+import { useMateController } from "./hooks/useMateController";
+import {
+  clickLines,
+  defaultSettings,
+  formatSeconds,
+  getRoutineInterval,
+  routineLabels,
+  routineMessages,
+  scheduleStorageKey,
+  settingsStorageKey,
+  shouldNotifySchedule,
+  secondsUntilSchedule,
+  toneLabels,
+} from "./reminders";
+import type { MateEventPayload, MateSnapshot, MateState, ReminderType, RoutineReminder, ScheduleItem, Tone, UserSettings } from "./types";
+
+const routines: ReminderType[] = ["water", "stretch", "eye"];
+
+declare global {
+  interface Window {
+    desktopMate?: {
+      startDrag: (point: {
+        screenX: number;
+        screenY: number;
+        mateRect?: { left: number; top: number; width: number; height: number };
+      }) => void;
+      dragTo: (point: { screenX: number; screenY: number }) => void;
+      endDrag: () => void;
+      openSettings: () => void;
+      updateLayout?: (rect: { left: number; top: number; width: number; height: number }) => void;
+      setFocusMode?: (enabled: boolean) => void;
+      setInteraction?: (payload: { state: Extract<MateState, "talk">; durationMs: number }) => void;
+      onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
+      onMateEvent?: (callback: (payload: MateEventPayload) => void) => () => void;
+    };
+  }
+}
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const saved = localStorage.getItem(key);
+    if (!saved) return fallback;
+    return JSON.parse(saved) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function loadSettings(): UserSettings {
+  const saved = readJson<Partial<UserSettings>>(settingsStorageKey, defaultSettings);
+  return {
+    ...defaultSettings,
+    ...saved,
+    routines: {
+      ...defaultSettings.routines,
+      ...saved.routines,
+    },
+  };
+}
+
+function createReminder(type: ReminderType, tone: Tone): RoutineReminder {
+  return {
+    id: `${type}-${Date.now()}`,
+    type,
+    title: routineLabels[type],
+    message: routineMessages[tone][type],
+    createdAt: Date.now(),
+  };
+}
+
+function useStoredSettings() {
+  const [settings, setSettings] = useState<UserSettings>(loadSettings);
+
+  useEffect(() => {
+    localStorage.setItem(settingsStorageKey, JSON.stringify(settings));
+  }, [settings]);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === settingsStorageKey) setSettings(loadSettings());
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+
+  return [settings, setSettings] as const;
+}
+
+function useStoredSchedules() {
+  const [scheduleItems, setScheduleItems] = useState<ScheduleItem[]>(() =>
+    readJson<ScheduleItem[]>(scheduleStorageKey, []),
+  );
+
+  useEffect(() => {
+    localStorage.setItem(scheduleStorageKey, JSON.stringify(scheduleItems));
+  }, [scheduleItems]);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === scheduleStorageKey) {
+        setScheduleItems(readJson<ScheduleItem[]>(scheduleStorageKey, []));
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+
+  return [scheduleItems, setScheduleItems] as const;
+}
+
+export function App() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("window") === "settings" ? <SettingsWindow /> : <MateWindow />;
+}
+
+function MateWindow() {
+  const [settings] = useStoredSettings();
+  const [, setScheduleItems] = useStoredSchedules();
+  const mateController = useMateController(settings.focusMode);
+  const { drag, setState, snapshot, talk } = mateController;
+  const [bubble, setBubble] = useState("오늘도 같이 있어요.");
+  const [toast, setToast] = useState("");
+  const [activeReminder, setActiveReminder] = useState<RoutineReminder | null>(null);
+  const dragStartRef = useRef<{ screenX: number; screenY: number } | null>(null);
+  const didDragRef = useRef(false);
+  const suppressClickRef = useRef(false);
+  const lastRoutineAt = useRef<Record<ReminderType, number>>({
+    water: Date.now(),
+    stretch: Date.now(),
+    eye: Date.now(),
+  });
+
+  const say = useCallback(
+    (message: string) => {
+      if (settings.focusMode) {
+        setToast(message);
+        return;
+      }
+      setBubble(message);
+      talk(1600);
+      window.setTimeout(() => setBubble(""), 5200);
+    },
+    [settings.focusMode, talk],
+  );
+
+  useMateEvents({
+    say,
+    setMateState: setState,
+  });
+
+  useEffect(() => {
+    return window.desktopMate?.onMateEvent?.((payload) => {
+      emitMateEvent(payload);
+    });
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      for (const type of routines) {
+        const intervalMs = getRoutineInterval(settings.routines, type) * 1000;
+        if (current - lastRoutineAt.current[type] >= intervalMs) {
+          lastRoutineAt.current[type] = current;
+          const reminder = createReminder(type, settings.tone);
+          if (!settings.focusMode) setActiveReminder(reminder);
+          say(reminder.message);
+          break;
+        }
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [say, settings.focusMode, settings.routines, settings.tone]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const now = new Date();
+      setScheduleItems((items) =>
+        items.map((item) => {
+          if (item.completed || item.reminded || !shouldNotifySchedule(item.time, item.reminderBeforeSec, now)) {
+            return item;
+          }
+          const secondsLeft = secondsUntilSchedule(item.time, now);
+          say(`${item.title} 일정이 ${formatSeconds(secondsLeft)} 후 시작해요.`);
+          return { ...item, reminded: true };
+        }),
+      );
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [say, setScheduleItems]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(""), 4200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    const mateElement = document.querySelector<HTMLButtonElement>(".mate");
+    if (!mateElement) return;
+    const rect = mateElement.getBoundingClientRect();
+    window.desktopMate?.updateLayout?.({
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    });
+  }, [settings.characterSize]);
+
+  function handleMateClick() {
+    if (suppressClickRef.current || snapshot.state === "drag") {
+      suppressClickRef.current = false;
+      return;
+    }
+    const lines = clickLines[settings.tone];
+    say(lines[Math.floor(Math.random() * lines.length)]);
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLButtonElement>) {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragStartRef.current = { screenX: event.screenX, screenY: event.screenY };
+    didDragRef.current = false;
+    suppressClickRef.current = false;
+    const rect = event.currentTarget.getBoundingClientRect();
+    drag(true);
+    window.desktopMate?.startDrag({
+      screenX: event.screenX,
+      screenY: event.screenY,
+      mateRect: {
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+      },
+    });
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLButtonElement>) {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const start = dragStartRef.current;
+    if (start) {
+      const distance = Math.hypot(event.screenX - start.screenX, event.screenY - start.screenY);
+      if (distance > 4) didDragRef.current = true;
+    }
+    window.desktopMate?.dragTo({ screenX: event.screenX, screenY: event.screenY });
+  }
+
+  function handlePointerUp(event: PointerEvent<HTMLButtonElement>) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    suppressClickRef.current = didDragRef.current;
+    dragStartRef.current = null;
+    drag(false);
+    window.desktopMate?.endDrag();
+  }
+
+  function handlePointerCancel(event: PointerEvent<HTMLButtonElement>) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    suppressClickRef.current = didDragRef.current;
+    dragStartRef.current = null;
+    drag(false);
+    window.desktopMate?.endDrag();
+  }
+
+  return (
+    <main className="mate-overlay">
+      {bubble && !settings.focusMode && <SpeechBubble message={bubble} />}
+      {toast && <div className="quiet-toast overlay-toast">{toast}</div>}
+      {activeReminder && !settings.focusMode && (
+        <div className="alert-card overlay-alert">
+          <strong>{activeReminder.title}</strong>
+          <p>{activeReminder.message}</p>
+          <div className="button-row">
+            <button onClick={() => setActiveReminder(null)} type="button">완료</button>
+            <button className="ghost" onClick={() => setActiveReminder(null)} type="button">나중에</button>
+          </div>
+        </div>
+      )}
+      <DesktopMate
+        direction={snapshot.direction}
+        onClick={handleMateClick}
+        onOpenSettings={() => window.desktopMate?.openSettings()}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerCancel={handlePointerCancel}
+        onPointerUp={handlePointerUp}
+        size={settings.characterSize}
+        state={snapshot.state}
+        surfaceType={snapshot.surfaceType}
+      />
+    </main>
+  );
+}
+
+function SettingsWindow() {
+  const [settings, setSettings] = useStoredSettings();
+  const [scheduleItems, setScheduleItems] = useStoredSchedules();
+  const [now, setNow] = useState(new Date());
+  const [formTitle, setFormTitle] = useState("");
+  const [formTime, setFormTime] = useState("10:30");
+  const [formLead, setFormLead] = useState(60);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const routineSummaries = useMemo(
+    () =>
+      routines.map((type) => ({
+        type,
+        label: routineLabels[type],
+        interval: getRoutineInterval(settings.routines, type),
+      })),
+    [settings.routines],
+  );
+
+  function updateSettings(next: Partial<UserSettings>) {
+    setSettings((current) => ({ ...current, ...next }));
+  }
+
+  function updateRoutine(type: ReminderType, value: number) {
+    setSettings((current) => ({
+      ...current,
+      routines: {
+        ...current.routines,
+        ...(type === "water" ? { waterIntervalSec: value } : {}),
+        ...(type === "stretch" ? { stretchIntervalSec: value } : {}),
+        ...(type === "eye" ? { eyeRestIntervalSec: value } : {}),
+      },
+    }));
+  }
+
+  function toggleFocusMode() {
+    setSettings((current) => ({ ...current, focusMode: !current.focusMode }));
+  }
+
+  function handleScheduleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!formTitle.trim() || !formTime) return;
+    setScheduleItems((items) => [
+      ...items,
+      {
+        id: crypto.randomUUID(),
+        title: formTitle.trim(),
+        time: formTime,
+        reminderBeforeSec: formLead,
+        completed: false,
+        reminded: false,
+      },
+    ]);
+    setFormTitle("");
+  }
+
+  return (
+    <main className="settings-shell">
+      <header className="topbar">
+        <div>
+          <h1>Desktop Mate</h1>
+          <p>화면 위를 돌아다니며 건강과 일정을 챙겨주는 작은 도우미</p>
+        </div>
+        <button className={`focus-toggle ${settings.focusMode ? "is-on" : ""}`} onClick={toggleFocusMode} type="button">
+          {settings.focusMode ? "집중 모드 켜짐" : "집중 모드"}
+        </button>
+      </header>
+
+      <section className="settings-grid">
+        <section className="panel-section status-panel">
+          <div className="section-heading">
+            <h2>오늘의 상태</h2>
+            <span>{now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span>
+          </div>
+          <div className="desktop-preview">
+            <div className="preview-window browser-window" />
+            <div className="preview-window memo-window" />
+            <div className="preview-mate">Desktop Mate는 별도 투명 창에서 바탕화면 하단을 걷습니다.</div>
+          </div>
+        </section>
+
+        <section className="panel-section">
+          <h2>건강 루틴</h2>
+          <div className="routine-list">
+            {routineSummaries.map((routine) => (
+              <div className="routine-card" key={routine.type}>
+                <span>{routine.label}</span>
+                <strong>{routine.interval}초</strong>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="panel-section schedule-panel">
+          <h2>일정</h2>
+          <div className="schedule-list">
+            {scheduleItems.length === 0 && <p className="empty-text">등록된 일정이 없습니다.</p>}
+            {scheduleItems.map((item) => (
+              <label className="schedule-item" key={item.id}>
+                <input
+                  checked={item.completed}
+                  onChange={() =>
+                    setScheduleItems((items) =>
+                      items.map((next) =>
+                        next.id === item.id ? { ...next, completed: !next.completed } : next,
+                      ),
+                    )
+                  }
+                  type="checkbox"
+                />
+                <span>
+                  <strong>{item.title}</strong>
+                  <small>{item.time} · {item.reminderBeforeSec}초 전 알림</small>
+                </span>
+              </label>
+            ))}
+          </div>
+
+          <form className="schedule-form" onSubmit={handleScheduleSubmit}>
+            <input
+              aria-label="일정 제목"
+              onChange={(event) => setFormTitle(event.target.value)}
+              placeholder="일정 제목"
+              value={formTitle}
+            />
+            <div className="form-grid">
+              <input
+                aria-label="일정 시간"
+                onChange={(event) => setFormTime(event.target.value)}
+                type="time"
+                value={formTime}
+              />
+              <input
+                aria-label="알림 전 초"
+                min={5}
+                onChange={(event) => setFormLead(Number(event.target.value))}
+                type="number"
+                value={formLead}
+              />
+            </div>
+            <button type="submit">일정 추가</button>
+          </form>
+        </section>
+
+        <section className="panel-section settings-panel">
+          <h2>설정</h2>
+          <label>
+            캐릭터 크기
+            <input
+              max={150}
+              min={84}
+              onChange={(event) => updateSettings({ characterSize: Number(event.target.value) })}
+              type="range"
+              value={settings.characterSize}
+            />
+          </label>
+          {routineSummaries.map((routine) => (
+            <label key={routine.type}>
+              {routine.label} 주기
+              <input
+                min={10}
+                onChange={(event) => updateRoutine(routine.type, Number(event.target.value))}
+                type="number"
+                value={routine.interval}
+              />
+            </label>
+          ))}
+          <label>
+            말투
+            <select onChange={(event) => updateSettings({ tone: event.target.value as Tone })} value={settings.tone}>
+              {Object.entries(toneLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="reset-button" onClick={() => setSettings(defaultSettings)} type="button">
+            설정 초기화
+          </button>
+        </section>
+      </section>
+    </main>
+  );
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-electron/
+.vite/
+.env
+.env.local
+.DS_Store
+*.log
+
+codex-*.txt
+codex-*.diff

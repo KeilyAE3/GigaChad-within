@@ -1,0 +1,44 @@
+{
+  "name": "KuroMate",
+  "defaultScale": 1,
+  "anchor": { "x": 64, "y": 128 },
+  "frameSize": { "width": 128, "height": 128 },
+  "animations": {
+    "idle": ["idle_1.png"],
+    "walk": ["walk_1.png", "walk_2.png", "walk_3.png", "walk_4.png"],
+    "sit": ["sit_1.png"],
+    "crawl-wall-left": [
+      "crawl_wall_1.png",
+      "crawl_wall_2.png",
+      "crawl_wall_3.png",
+      "crawl_wall_4.png",
+      "crawl_wall_5.png",
+      "crawl_wall_6.png"
+    ],
+    "crawl-wall-right": [
+      "crawl_wall_1.png",
+      "crawl_wall_2.png",
+      "crawl_wall_3.png",
+      "crawl_wall_4.png",
+      "crawl_wall_5.png",
+      "crawl_wall_6.png"
+    ],
+    "cling-wall": ["cling_wall_1.png"],
+    "drag": ["drag_1.png"],
+    "fall": ["fall_1.png"],
+    "talk": ["idle_1.png"],
+    "focus": ["sit_1.png"]
+  },
+  "fps": {
+    "idle": 1,
+    "walk": 8,
+    "sit": 1,
+    "crawl-wall-left": 6,
+    "crawl-wall-right": 6,
+    "cling-wall": 1,
+    "drag": 1,
+    "fall": 1,
+    "talk": 4,
+    "focus": 1
+  }
+}

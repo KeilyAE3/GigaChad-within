@@ -1,0 +1,137 @@
+﻿import type { MateEventPayload, MateEventRecord, MateEventResult, MateState } from "../types";
+
+type MateEventDefaults = {
+  targetState?: MateState;
+  message?: string;
+  cooldownMs?: number;
+};
+
+const defaultCooldownMs = 1200;
+
+const eventDefaults: Record<string, MateEventDefaults> = {
+  user_idle: {
+    targetState: "sit",
+    message: "잠깐 쉬는 시간이 필요해 보여요.",
+    cooldownMs: 5000,
+  },
+  user_returned: {
+    targetState: "walk",
+    message: "다시 오셨네요. 같이 이어가요.",
+    cooldownMs: 2500,
+  },
+  focus_start: {
+    targetState: "focus",
+    message: "집중 모드로 조용히 있을게요.",
+    cooldownMs: 2000,
+  },
+  focus_end: {
+    targetState: "idle",
+    message: "수고했어요!",
+    cooldownMs: 2000,
+  },
+  custom_event: {
+    cooldownMs: 1000,
+  },
+};
+
+const records = new Map<string, MateEventRecord>();
+const eventTarget = new EventTarget();
+
+function getEventKey(payload: MateEventPayload) {
+  return payload.tag ?? `${payload.source ?? "unknown"}:${payload.eventType}`;
+}
+
+function getDefaults(payload: MateEventPayload) {
+  return eventDefaults[payload.eventType] ?? {};
+}
+
+function getOrCreateRecord(key: string): MateEventRecord {
+  const existing = records.get(key);
+  if (existing) return existing;
+
+  const record: MateEventRecord = {
+    key,
+    count: 0,
+    lastAcceptedAt: 0,
+    lastEmittedAt: 0,
+  };
+  records.set(key, record);
+  return record;
+}
+
+function createResult(payload: MateEventPayload): MateEventResult {
+  const now = Date.now();
+  const key = getEventKey(payload);
+  const record = getOrCreateRecord(key);
+
+  if (payload.action === "reset") {
+    const resetRecord: MateEventRecord = {
+      key,
+      count: 0,
+      lastAcceptedAt: 0,
+      lastEmittedAt: now,
+    };
+    records.set(key, resetRecord);
+    return {
+      accepted: true,
+      reason: "reset",
+      payload,
+      record: resetRecord,
+    };
+  }
+
+  const defaults = getDefaults(payload);
+  const cooldownMs = payload.cooldownMs ?? defaults.cooldownMs ?? defaultCooldownMs;
+
+  if (record.lastAcceptedAt > 0 && now - record.lastAcceptedAt < cooldownMs) {
+    record.lastEmittedAt = now;
+    record.lastPayload = payload;
+    return {
+      accepted: false,
+      reason: "cooldown",
+      payload,
+      record: { ...record },
+      resolvedState: payload.targetState ?? defaults.targetState,
+      resolvedMessage: payload.message ?? defaults.message,
+    };
+  }
+
+  record.count += 1;
+  record.lastAcceptedAt = now;
+  record.lastEmittedAt = now;
+  record.lastPayload = payload;
+
+  return {
+    accepted: true,
+    payload,
+    record: { ...record },
+    resolvedState: payload.targetState ?? defaults.targetState,
+    resolvedMessage: payload.message ?? defaults.message,
+  };
+}
+
+export function emitMateEvent(payload: MateEventPayload): MateEventResult {
+  const result = createResult(payload);
+  eventTarget.dispatchEvent(new CustomEvent<MateEventResult>("mate-event", { detail: result }));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent<MateEventResult>("desktop-mate-event", { detail: result }));
+  }
+  return result;
+}
+
+export function subscribeMateEvents(listener: (result: MateEventResult) => void) {
+  const wrapped = (event: Event) => {
+    listener((event as CustomEvent<MateEventResult>).detail);
+  };
+  eventTarget.addEventListener("mate-event", wrapped);
+  return () => eventTarget.removeEventListener("mate-event", wrapped);
+}
+
+export function getMateEventRecord(payload: Pick<MateEventPayload, "eventType" | "source" | "tag">) {
+  return records.get(getEventKey(payload as MateEventPayload));
+}
+
+export function resetMateEvent(payload: Pick<MateEventPayload, "eventType" | "source" | "tag">) {
+  return emitMateEvent({ ...payload, action: "reset" });
+}
+
