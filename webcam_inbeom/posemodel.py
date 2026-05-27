@@ -8,7 +8,7 @@ from collections import deque
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 from pathlib import Path
-
+#pip install -r requirements.txt
 #대기상태 지속 감지, 실행시 기존 json 기록 날리기?, 이벤트 전송하고 맞는 반응을 db에서 보내는거라면 전송에서 message를 바꿔야하나?
 
 #현 로직: 5초간 확인 후 전송(중복방지 on) > 아무 자세도 없으면 중복방지 off > 
@@ -23,6 +23,14 @@ target_dir = os.path.abspath(os.path.join(current_dir, "..", "event-bridge"))
 if not os.path.exists(target_dir):
     os.makedirs(target_dir)
 json_file_path = os.path.join(target_dir, "mate-events.jsonl")
+
+# 프로그램 실행 시 기존 파일 내용 초기화
+try:
+    with open(json_file_path, "w", encoding="utf-8") as f:
+        pass  # 쓰기 모드("w")로 열어 파일 내용을 즉시 비움
+    print(f"기존 기록 초기화 완료: {json_file_path}")
+except Exception as e:
+    print(f"초기화 실패: {e}")
 
 # MediaPipe 설정
 base_options = python.BaseOptions(model_asset_path=model_path)
@@ -182,5 +190,8 @@ with vision.PoseLandmarker.create_from_options(options) as landmarker:
             baseline_neck_dist = current_avg_depth
             print(f"기준값 설정 완료: {baseline_neck_dist:.4f}")
 
+    if not cap.isOpened():
+        print("오류: 웹캠을 찾을 수 없습니다. 장치 연결 상태를 확인하세요.")
+        exit() # 프로그램 종료
 cap.release()
 cv2.destroyAllWindows()
