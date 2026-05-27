@@ -43,3 +43,4 @@ WindowPet_backup/
 WindowPet_backup*/
 
 event-bridge/*.jsonl
+event-bridge/mate-events.jsonl
