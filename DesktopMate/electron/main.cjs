@@ -7,7 +7,6 @@ const mateWindowSize = { width: 260, height: 240 };
 const floorGap = 18;
 const tickMs = 45;
 const gravity = 2.4;
-const debugLogIntervalMs = 1000;
 
 let mateWindow;
 let settingsWindow;
@@ -16,7 +15,6 @@ let fileEventAdapter;
 let dragOffset = null;
 let interactionTimer = null;
 let displayMetricsTimer = null;
-let lastDebugLogAt = 0;
 let mateVisualRect = {
   left: 124,
   top: 114,
@@ -277,11 +275,6 @@ function normalizeMateWindowAfterDisplayMetricsChange(changedMetrics) {
   dragOffset = null;
   mate.velocityY = 0;
   setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
-  logDebugBounds(
-    { ...bounds, x: clamped.x, y: clamped.y, ...mateWindowSize },
-    boundsForDisplay(display),
-    { clamped, force: true, reason: `display-metrics-changed:${changedMetrics.join(",")}` },
-  );
 }
 
 function scheduleDisplayMetricsNormalization(changedMetrics) {
@@ -305,46 +298,6 @@ function chooseFloorState() {
 
 function chooseLandingState() {
   return Math.random() < 0.5 ? "idle" : "sit";
-}
-
-function logDebugBounds(bounds, limits, debug = {}) {
-  if (!process.env.VITE_DEV_SERVER_URL) return;
-  if (!debug.force && Date.now() - lastDebugLogAt < debugLogIntervalMs) return;
-  lastDebugLogAt = Date.now();
-  const loggedBounds =
-    mateWindow && !mateWindow.isDestroyed()
-      ? mateWindow.getBounds()
-      : roundBoundsPosition(bounds);
-  const clamped = debug.clamped ?? { x: bounds.x, y: bounds.y };
-  const pointer = debug.pointer
-    ? { screenX: debug.pointer.screenX, screenY: debug.pointer.screenY }
-    : undefined;
-  const pointerDip = debug.pointerDip
-    ? { x: debug.pointerDip.x, y: debug.pointerDip.y }
-    : undefined;
-  console.debug("[DesktopMate bounds]", {
-    scaleFactor: limits.display.scaleFactor,
-    pointer,
-    pointerDip,
-    calculated: debug.calculated,
-    reason: debug.reason,
-    workArea: limits.display.workArea,
-    bounds: loggedBounds,
-    boundsWidth: loggedBounds.width,
-    boundsHeight: loggedBounds.height,
-    mateVisualRect,
-    ...(clamped.edges ?? getVisualEdges(clamped.x, clamped.y)),
-    clamped: { x: clamped.x, y: clamped.y },
-    workAreaRight:
-      clamped.workAreaRight ??
-      Math.round(limits.display.workArea.x + limits.display.workArea.width),
-    workAreaBottom:
-      clamped.workAreaBottom ??
-      Math.round(limits.display.workArea.y + limits.display.workArea.height - floorGap),
-    floorY: limits.floorY,
-    state: mate.state,
-    velocityY: mate.velocityY,
-  });
 }
 
 function enterState(state, durationMs) {
@@ -421,8 +374,6 @@ function createMateWindow() {
   mateWindow.loadURL(rendererUrl("mate"));
   mateWindow.webContents.once("did-finish-load", () => {
     broadcastSnapshot();
-    const bounds = mateWindow.getBounds();
-    logDebugBounds(bounds, boundsForCurrentDisplay(bounds), { force: true, reason: "mate-window-load" });
   });
   startBehaviorLoop();
 }
@@ -548,7 +499,6 @@ function startBehaviorLoop() {
 
     const bounds = mateWindow.getBounds();
     const limits = boundsForCurrentDisplay(bounds);
-    logDebugBounds(bounds, limits);
 
     advanceTimedState(bounds, limits);
 
@@ -590,11 +540,6 @@ ipcMain.on("mate:drag-to", (event, point) => {
   const clamped = clampToDisplay(nextX, nextY, display);
 
   setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
-  logDebugBounds(
-    { ...bounds, x: clamped.x, y: clamped.y },
-    boundsForDisplay(display),
-    { clamped, calculated: { nextX, nextY }, pointer: point, pointerDip },
-  );
 });
 
 ipcMain.on("mate:end-drag", (event) => {
@@ -604,11 +549,6 @@ ipcMain.on("mate:end-drag", (event) => {
   const clamped = clampToDisplay(bounds.x, bounds.y, display);
 
   setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
-  logDebugBounds(
-    { ...bounds, x: clamped.x, y: clamped.y },
-    boundsForDisplay(clamped.display),
-    { clamped },
-  );
   dragOffset = null;
   mate.velocityY = 0;
   enterState("fall", 10000);
