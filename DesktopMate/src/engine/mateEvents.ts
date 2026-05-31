@@ -11,6 +11,56 @@ type MateEventDefaults = {
 
 const defaultCooldownMs = 1200;
 
+const EVENT_FALLBACKS: Record<string, MateEventDefaults> = {
+  idle_default: {
+    targetState: "idle",
+  },
+  sleepy_no_face: {
+    targetState: "sit",
+  },
+  focus_low_motion: {
+    targetState: "idle",
+  },
+  angry_turtle_neck: {
+    targetState: "talk",
+  },
+  greeting_wave: {
+    targetState: "talk",
+  },
+  jump_hand_up: {
+    targetState: "talk",
+  },
+  surprised_face_close: {
+    targetState: "talk",
+  },
+  head_down: {
+    targetState: "sit",
+    message: "고개가 많이 내려간 것 같아요. 잠깐 목을 펴 볼까요?",
+  },
+  posture_recovered: {
+    targetState: "talk",
+    message: "좋아요. 자세가 다시 안정됐어요.",
+  },
+  drink_completed: {
+    targetState: "talk",
+    message: "물 마시기 완료! 잘했어요.",
+  },
+  character_touch_head: {
+    targetState: "talk",
+  },
+  character_touch_body: {
+    targetState: "talk",
+  },
+  character_touch_legs: {
+    targetState: "talk",
+  },
+  user_returned: {
+    targetState: "walk",
+    message: "다시 오셨네요. 같이 이어가요.",
+    cooldownMs: 2500,
+  },
+};
+
 const eventDefaults: Record<string, MateEventDefaults> = {
   user_idle: {
     targetState: "sit",
@@ -60,7 +110,7 @@ function getDefaults(payload: MateEventPayload) {
     };
   }
 
-  return eventDefaults[payload.eventType] ?? {};
+  return EVENT_FALLBACKS[payload.eventType] ?? eventDefaults[payload.eventType] ?? {};
 }
 
 function getOrCreateRecord(key: string): MateEventRecord {

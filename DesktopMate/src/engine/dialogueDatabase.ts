@@ -35,35 +35,38 @@ export type DialogueLookupResult = {
   source: "dialogue_db";
 };
 
-export const eventTypeToDialogueEventCode: Record<string, string> = {
-  idle_default: "idle_default",
+export const dialogueEventCodeAliases: Record<string, string> = {
   user_idle: "idle_default",
 
   user_sleepy: "sleepy_no_face",
   user_absent: "sleepy_no_face",
+  user_gone_detected: "sleepy_no_face",
+  user_bathroom: "sleepy_no_face",
   no_face: "sleepy_no_face",
   face_missing: "sleepy_no_face",
 
-  focus_low_motion: "focus_low_motion",
   focus_start: "focus_low_motion",
   user_focused: "focus_low_motion",
 
   bad_posture: "angry_turtle_neck",
+  turtle_neck_detected: "angry_turtle_neck",
   turtle_neck: "angry_turtle_neck",
   posture_bad: "angry_turtle_neck",
   neck_forward: "angry_turtle_neck",
 
-  greeting_wave: "greeting_wave",
   user_wave: "greeting_wave",
   wave: "greeting_wave",
 
-  jump_hand_up: "jump_hand_up",
+  hands_up_detected: "jump_hand_up",
+  hands_up: "jump_hand_up",
   hand_up: "jump_hand_up",
   user_hand_up: "jump_hand_up",
 
-  surprised_face_close: "surprised_face_close",
   face_close: "surprised_face_close",
   face_too_close: "surprised_face_close",
+
+  head_down_detected: "head_down",
+  head_down: "head_down",
 };
 
 const defaultScores: Required<MateEventScores> = {
@@ -74,6 +77,9 @@ const defaultScores: Required<MateEventScores> = {
 };
 
 const dialogueEntries = dialogues as DialogueEntry[];
+const dialogueEventCodes = new Set(
+  dialogueEntries.flatMap((dialogue) => dialogue.conditions?.events?.map((event) => event.event_code) ?? []),
+);
 
 function clampScore(value: number) {
   return Math.min(100, Math.max(0, value));
@@ -85,7 +91,8 @@ function intensityToScore(intensity: MateEventPayload["intensity"]) {
 }
 
 function normalizeEventCode(eventType: string) {
-  return eventTypeToDialogueEventCode[eventType];
+  if (dialogueEventCodes.has(eventType)) return eventType;
+  return dialogueEventCodeAliases[eventType];
 }
 
 function scoresFromPayload(payload: MateEventPayload, eventCode: string): Required<MateEventScores> {
