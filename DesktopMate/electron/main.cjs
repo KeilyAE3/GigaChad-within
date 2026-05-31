@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, screen } = require("electron");
+const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
@@ -12,6 +13,7 @@ let mateWindow;
 let settingsWindow;
 let behaviorTimer;
 let fileEventAdapter;
+let webcamProcess = null;
 let dragOffset = null;
 let interactionTimer = null;
 let displayMetricsTimer = null;
@@ -51,6 +53,117 @@ function resolveEventBridgePath() {
   const bridgeDir = existingBridgeDir ?? bridgeDirCandidates[0];
 
   return path.join(bridgeDir, "mate-events.jsonl");
+}
+
+function resolveWorkspacePath(...segments) {
+  const appRoot = app.getAppPath();
+  return path.join(path.dirname(appRoot), ...segments);
+}
+
+function parseWebcamArgs() {
+  const value = process.env.DESKTOPMATE_WEBCAM_ARGS_JSON;
+  if (!value) return [];
+
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed) && parsed.every((arg) => typeof arg === "string")) {
+      return parsed;
+    }
+  } catch {
+    // Keep the launcher safe: paths with spaces should be passed through JSON.
+  }
+
+  return [];
+}
+
+function getWebcamLaunchConfig() {
+  return {
+    command: process.env.DESKTOPMATE_WEBCAM_COMMAND?.trim() ?? "",
+    args: parseWebcamArgs(),
+    cwd: process.env.DESKTOPMATE_WEBCAM_CWD?.trim() || resolveWorkspacePath("webcam_inbeom"),
+  };
+}
+
+function launchWebcamModule() {
+  if (webcamProcess) {
+    return Promise.resolve({
+      ok: false,
+      status: "already_running",
+      message: "웹캠 모듈 실행 요청이 이미 처리 중입니다.",
+    });
+  }
+
+  const config = getWebcamLaunchConfig();
+  if (!config.command) {
+    return Promise.resolve({
+      ok: false,
+      status: "not_configured",
+      message: "웹캠 실행 명령이 아직 설정되지 않았습니다. DESKTOPMATE_WEBCAM_COMMAND를 설정해 주세요.",
+      cwd: config.cwd,
+    });
+  }
+  if (!fs.existsSync(config.cwd)) {
+    return Promise.resolve({
+      ok: false,
+      status: "missing_cwd",
+      message: `웹캠 작업 폴더를 찾을 수 없습니다: ${config.cwd}`,
+      cwd: config.cwd,
+    });
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+
+    try {
+      const child = spawn(config.command, config.args, {
+        cwd: config.cwd,
+        detached: true,
+        shell: false,
+        stdio: "ignore",
+        windowsHide: false,
+      });
+
+      webcamProcess = child;
+
+      child.once("error", (error) => {
+        webcamProcess = null;
+        if (settled) return;
+        settled = true;
+        resolve({
+          ok: false,
+          status: "error",
+          message: `웹캠 모듈 실행 실패: ${error.message}`,
+          cwd: config.cwd,
+        });
+      });
+
+      child.once("exit", () => {
+        webcamProcess = null;
+      });
+
+      child.once("spawn", () => {
+        child.unref();
+        setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          resolve({
+            ok: true,
+            status: "started",
+            message: "웹캠 모듈 실행을 요청했습니다.",
+            cwd: config.cwd,
+          });
+        }, 250);
+      });
+    } catch (error) {
+      webcamProcess = null;
+      resolve({
+        ok: false,
+        status: "error",
+        message: `웹캠 모듈 실행 실패: ${error.message}`,
+        cwd: config.cwd,
+      });
+    }
+  });
 }
 
 function isMateEventPayload(payload) {
@@ -594,6 +707,8 @@ ipcMain.on("mate:set-interaction", (event, payload) => {
 });
 
 ipcMain.on("settings:open", () => createSettingsWindow());
+
+ipcMain.handle("webcam:launch", () => launchWebcamModule());
 
 app.whenReady().then(() => {
   createMateWindow();

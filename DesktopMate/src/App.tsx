@@ -46,6 +46,13 @@ type DragStart = {
   startedInFall: boolean;
 };
 
+type WebcamLaunchResult = {
+  ok: boolean;
+  status: "started" | "already_running" | "not_configured" | "missing_cwd" | "error";
+  message: string;
+  cwd?: string;
+};
+
 const speechPriorities: Record<SpeechSource, number> = {
   event: 100,
   schedule: 80,
@@ -70,6 +77,7 @@ declare global {
       updateLayout?: (rect: { left: number; top: number; width: number; height: number }) => void;
       setFocusMode?: (enabled: boolean) => void;
       setInteraction?: (payload: { state: Extract<MateState, "talk">; durationMs: number }) => void;
+      launchWebcamModule?: () => Promise<WebcamLaunchResult>;
       onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
       onMateEvent?: (callback: (payload: MateEventPayload) => void) => () => void;
     };
@@ -437,6 +445,8 @@ function SettingsWindow() {
   const [formTitle, setFormTitle] = useState("");
   const [formTime, setFormTime] = useState("10:30");
   const [formLead, setFormLead] = useState(60);
+  const [isLaunchingWebcam, setIsLaunchingWebcam] = useState(false);
+  const [webcamLaunchStatus, setWebcamLaunchStatus] = useState<WebcamLaunchResult | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -490,34 +500,75 @@ function SettingsWindow() {
     setFormTitle("");
   }
 
+  async function handleLaunchWebcamModule() {
+    setIsLaunchingWebcam(true);
+    setWebcamLaunchStatus(null);
+
+    try {
+      const result = await window.desktopMate?.launchWebcamModule?.();
+      setWebcamLaunchStatus(
+        result ?? {
+          ok: false,
+          status: "error",
+          message: "웹캠 실행 브리지를 사용할 수 없습니다.",
+        },
+      );
+    } catch (error) {
+      setWebcamLaunchStatus({
+        ok: false,
+        status: "error",
+        message: error instanceof Error ? `웹캠 모듈 실행 실패: ${error.message}` : "웹캠 모듈 실행 실패",
+      });
+    } finally {
+      setIsLaunchingWebcam(false);
+    }
+  }
+
   return (
     <main className="settings-shell">
-      <header className="topbar">
+      <header className="topbar settings-drag-region">
         <div>
           <h1>Desktop Mate</h1>
-          <p>화면 위를 돌아다니며 건강과 일정을 챙겨주는 작은 도우미</p>
+          <p>건강 루틴과 일정 알림을 조용히 챙기는 데스크탑 마스코트</p>
         </div>
-        <button className={`focus-toggle ${settings.focusMode ? "is-on" : ""}`} onClick={toggleFocusMode} type="button">
-          {settings.focusMode ? "집중 모드 켜짐" : "집중 모드"}
-        </button>
       </header>
 
       <section className="settings-grid">
-        <section className="panel-section status-panel">
+        <section className="panel-section settings-panel">
           <div className="section-heading">
-            <h2>오늘의 상태</h2>
+            <h2>기본 설정</h2>
             <span>{now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span>
           </div>
-          <div className="desktop-preview">
-            <div className="preview-window browser-window" />
-            <div className="preview-window memo-window" />
-            <div className="preview-mate">Desktop Mate는 별도 투명 창에서 바탕화면 하단을 걷습니다.</div>
+          <div className="basic-controls">
+            <label>
+              캐릭터 크기
+              <input
+                max={150}
+                min={84}
+                onChange={(event) => updateSettings({ characterSize: Number(event.target.value) })}
+                type="range"
+                value={settings.characterSize}
+              />
+            </label>
+            <label>
+              말투
+              <select onChange={(event) => updateSettings({ tone: event.target.value as Tone })} value={settings.tone}>
+                {Object.entries(toneLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
+          <button className={`focus-toggle ${settings.focusMode ? "is-on" : ""}`} onClick={toggleFocusMode} type="button">
+            {settings.focusMode ? "집중 모드 켜짐" : "집중 모드 켜기"}
+          </button>
         </section>
 
-        <section className="panel-section">
-          <h2>건강 루틴</h2>
-          <div className="routine-list">
+        <section className="panel-section settings-panel">
+          <h2>루틴/알림 설정</h2>
+          <div className="routine-summary">
             {routineSummaries.map((routine) => (
               <div className="routine-card" key={routine.type}>
                 <span>{routine.label}</span>
@@ -525,10 +576,23 @@ function SettingsWindow() {
               </div>
             ))}
           </div>
+          <div className="routine-settings">
+            {routineSummaries.map((routine) => (
+              <label key={routine.type}>
+                {routine.label} 주기
+                <input
+                  min={10}
+                  onChange={(event) => updateRoutine(routine.type, Number(event.target.value))}
+                  type="number"
+                  value={routine.interval}
+                />
+              </label>
+            ))}
+          </div>
         </section>
 
         <section className="panel-section schedule-panel">
-          <h2>일정</h2>
+          <h2>일정관리 설정</h2>
           <div className="schedule-list">
             {scheduleItems.length === 0 && <p className="empty-text">등록된 일정이 없습니다.</p>}
             {scheduleItems.map((item) => (
@@ -578,42 +642,35 @@ function SettingsWindow() {
           </form>
         </section>
 
-        <section className="panel-section settings-panel">
-          <h2>설정</h2>
-          <label>
-            캐릭터 크기
-            <input
-              max={150}
-              min={84}
-              onChange={(event) => updateSettings({ characterSize: Number(event.target.value) })}
-              type="range"
-              value={settings.characterSize}
-            />
-          </label>
-          {routineSummaries.map((routine) => (
-            <label key={routine.type}>
-              {routine.label} 주기
-              <input
-                min={10}
-                onChange={(event) => updateRoutine(routine.type, Number(event.target.value))}
-                type="number"
-                value={routine.interval}
-              />
-            </label>
-          ))}
-          <label>
-            말투
-            <select onChange={(event) => updateSettings({ tone: event.target.value as Tone })} value={settings.tone}>
-              {Object.entries(toneLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="reset-button" onClick={() => setSettings(defaultSettings)} type="button">
-            설정 초기화
-          </button>
+        <section className="panel-section dev-panel">
+          <details>
+            <summary>개발/테스트 기능</summary>
+            <div className="dev-tools">
+              <div className="desktop-preview">
+                <div className="preview-window browser-window" />
+                <div className="preview-window memo-window" />
+                <div className="preview-mate">마스코트 창 미리보기</div>
+              </div>
+              <div className="integration-actions">
+                <button
+                  className="webcam-launch-button"
+                  disabled={isLaunchingWebcam}
+                  onClick={handleLaunchWebcamModule}
+                  type="button"
+                >
+                  {isLaunchingWebcam ? "웹캠 모듈 실행 중..." : "웹캠 모듈 실행"}
+                </button>
+                {webcamLaunchStatus && (
+                  <p className={`integration-status ${webcamLaunchStatus.ok ? "is-ok" : "is-error"}`}>
+                    {webcamLaunchStatus.message}
+                  </p>
+                )}
+              </div>
+              <button className="reset-button" onClick={() => setSettings(defaultSettings)} type="button">
+                설정 초기화
+              </button>
+            </div>
+          </details>
         </section>
       </section>
     </main>
