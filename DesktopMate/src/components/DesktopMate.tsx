@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PointerEventHandler } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type PointerEventHandler } from "react";
 import characterManifest from "../assets/character/manifest.json";
 import { stateToAnimationKey } from "../engine/stateMachine";
 import type { MateDirection, MateState, SurfaceType } from "../types";
@@ -10,6 +10,7 @@ type DesktopMateProps = {
   direction: MateDirection;
   surfaceType: SurfaceType;
   size: number;
+  visualEvent?: string | null;
   onClick: () => void;
   onPointerDown: PointerEventHandler<HTMLButtonElement>;
   onPointerMove: PointerEventHandler<HTMLButtonElement>;
@@ -17,13 +18,21 @@ type DesktopMateProps = {
   onPointerUp: PointerEventHandler<HTMLButtonElement>;
 };
 
-const pngModules = import.meta.glob("../assets/character/*.png", {
-  eager: true,
-  import: "default",
-}) as Record<string, string>;
+const pngModules = import.meta.glob(
+  [
+    "../assets/character/*.png",
+    "../assets/character/idle/*.png",
+    "../assets/character/drag/*.png",
+    "../assets/character/events/*.png",
+  ],
+  {
+    eager: true,
+    import: "default",
+  },
+) as Record<string, string>;
 
 const frameSources = Object.fromEntries(
-  Object.entries(pngModules).map(([path, source]) => [path.split("/").pop() ?? path, source]),
+  Object.entries(pngModules).map(([path, source]) => [path.replace("../assets/character/", ""), source]),
 ) as Record<string, string>;
 
 const fallbackFrame = `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -39,7 +48,46 @@ const fallbackFrame = `data:image/svg+xml;utf8,${encodeURIComponent(`
 </svg>
 `)}`;
 
-function getAnimationKey(state: MateState): AnimationKey {
+const eventAnimationAliases: Record<string, AnimationKey> = {
+  greeting_wave: "greeting_wave",
+  user_wave: "greeting_wave",
+  wave: "greeting_wave",
+  jump_hand_up: "jump_hand_up",
+  hands_up_detected: "jump_hand_up",
+  hands_up: "jump_hand_up",
+  hand_up: "jump_hand_up",
+  user_hand_up: "jump_hand_up",
+  sleepy_no_face: "sleepy_no_face",
+  user_sleepy: "sleepy_no_face",
+  user_absent: "sleepy_no_face",
+  user_gone_detected: "sleepy_no_face",
+  user_bathroom: "sleepy_no_face",
+  no_face: "sleepy_no_face",
+  face_missing: "sleepy_no_face",
+  angry_turtle_neck: "angry_turtle_neck",
+  bad_posture: "angry_turtle_neck",
+  turtle_neck_detected: "angry_turtle_neck",
+  turtle_neck: "angry_turtle_neck",
+  posture_bad: "angry_turtle_neck",
+  neck_forward: "angry_turtle_neck",
+  character_touch: "kira",
+};
+
+type MateStyleProperties = CSSProperties & {
+  "--jump-height"?: string;
+};
+
+function getAnimationKey(state: MateState, visualEvent?: string | null): AnimationKey {
+  if (state === "drag" || state === "fall" || state === "focus") {
+    const animationKey = stateToAnimationKey(state);
+    return animationKey in characterManifest.animations ? (animationKey as AnimationKey) : "idle";
+  }
+
+  if (visualEvent) {
+    const eventAnimationKey = eventAnimationAliases[visualEvent];
+    if (eventAnimationKey && eventAnimationKey in characterManifest.animations) return eventAnimationKey;
+  }
+
   const animationKey = stateToAnimationKey(state);
   return animationKey in characterManifest.animations ? (animationKey as AnimationKey) : "idle";
 }
@@ -58,11 +106,15 @@ function shouldFlipFrame(direction: MateDirection, state: MateState, surfaceType
 }
 
 function getFrameSource(frameName: string) {
-  return frameSources[frameName] ?? frameSources["idle_1.png"] ?? fallbackFrame;
+  return frameSources[frameName] ?? frameSources["idle/idle.png"] ?? frameSources["idle_1.png"] ?? fallbackFrame;
 }
 
 function getAnimationFps(animationKey: AnimationKey) {
   return characterManifest.fps[animationKey] ?? 1;
+}
+
+function isJumpAnimation(animationKey: AnimationKey, state: MateState) {
+  return animationKey === "jump_hand_up" && state !== "drag" && state !== "fall" && state !== "focus";
 }
 
 export function DesktopMate({
@@ -70,13 +122,14 @@ export function DesktopMate({
   direction,
   surfaceType,
   size,
+  visualEvent,
   onClick,
   onPointerDown,
   onPointerMove,
   onPointerCancel,
   onPointerUp,
 }: DesktopMateProps) {
-  const animationKey = getAnimationKey(state);
+  const animationKey = getAnimationKey(state, visualEvent);
   const frames = useMemo(() => {
     const manifestFrames = characterManifest.animations[animationKey];
     return manifestFrames.length > 0 ? manifestFrames : characterManifest.animations.idle;
@@ -100,6 +153,8 @@ export function DesktopMate({
 
   const frameName = frames[frameIndex % frames.length] ?? "idle_1.png";
   const imageUrl = getFrameSource(frameName);
+  const isJumpVisual = isJumpAnimation(animationKey, state);
+  const jumpHeight = Math.min(96, Math.max(36, size * 0.3));
 
   return (
     <button
@@ -108,12 +163,14 @@ export function DesktopMate({
         "mate",
         "image-mate",
         `state-${state}`,
+        isJumpVisual ? "visual-jump" : "",
         shouldFlipFrame(direction, state, surfaceType) ? "flip-x" : "",
         getOrientationClass(state, surfaceType),
       ]
         .filter(Boolean)
         .join(" ")}
       data-animation={animationKey}
+      data-visual-event={visualEvent ?? ""}
       data-frame={frameName}
       onClick={onClick}
       onPointerDown={onPointerDown}
@@ -123,7 +180,8 @@ export function DesktopMate({
       style={{
         width: size,
         height: size,
-      }}
+        "--jump-height": `${jumpHeight}px`,
+      } as MateStyleProperties}
       type="button"
     >
       <img alt="" draggable={false} src={imageUrl} />

@@ -4,7 +4,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
-const mateWindowSize = { width: 260, height: 240 };
+const minMateWindowSize = { width: 260, height: 240 };
+let mateWindowSize = { ...minMateWindowSize };
 const floorGap = 18;
 const tickMs = 45;
 const gravity = 2.4;
@@ -305,6 +306,12 @@ function updateMateVisualRect(rect) {
     width: Math.max(1, Math.round(rect.width)),
     height: Math.max(1, Math.round(rect.height)),
   };
+  if (rect.windowSize) {
+    mateWindowSize = {
+      width: Math.max(minMateWindowSize.width, Math.round(rect.windowSize.width)),
+      height: Math.max(minMateWindowSize.height, Math.round(rect.windowSize.height)),
+    };
+  }
 }
 
 function getVisualEdges(windowX, windowY) {

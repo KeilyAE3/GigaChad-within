@@ -1,4 +1,4 @@
-import { FormEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DesktopMate } from "./components/DesktopMate";
 import { SpeechBubble } from "./components/SpeechBubble";
 import { emitMateEvent } from "./engine/mateEvents";
@@ -31,6 +31,14 @@ import type {
 
 const routines: ReminderType[] = ["water", "stretch", "eye"];
 const TOUCH_MOVE_THRESHOLD_PX = 6;
+const CHARACTER_SIZE_MIN = 72;
+const CHARACTER_SIZE_MAX = 360;
+const CHARACTER_SIZE_STEP = 4;
+const MATE_WINDOW_MIN_SIZE = { width: 260, height: 240 };
+const MATE_WINDOW_PADDING = { x: 48, y: 190 };
+const MATE_WINDOW_EDGE = { right: 24, bottom: 14 };
+const JUMP_VISUAL_EVENT_TYPES = new Set(["jump_hand_up", "hands_up_detected", "hands_up", "hand_up", "user_hand_up"]);
+const JUMP_VISUAL_DURATION_MS = 1050;
 
 type SpeechSource = "event" | "routine" | "schedule" | "touch" | "click" | "idle";
 
@@ -51,6 +59,10 @@ type WebcamLaunchResult = {
   status: "started" | "already_running" | "not_configured" | "missing_cwd" | "error";
   message: string;
   cwd?: string;
+};
+
+type MateWindowCssProperties = CSSProperties & {
+  "--mate-size": string;
 };
 
 const speechPriorities: Record<SpeechSource, number> = {
@@ -74,7 +86,13 @@ declare global {
       endDrag: () => void;
       cancelDrag?: () => void;
       openSettings: () => void;
-      updateLayout?: (rect: { left: number; top: number; width: number; height: number }) => void;
+      updateLayout?: (rect: {
+        left: number;
+        top: number;
+        width: number;
+        height: number;
+        windowSize?: { width: number; height: number };
+      }) => void;
       setFocusMode?: (enabled: boolean) => void;
       setInteraction?: (payload: { state: Extract<MateState, "talk">; durationMs: number }) => void;
       launchWebcamModule?: () => Promise<WebcamLaunchResult>;
@@ -96,13 +114,17 @@ function readJson<T>(key: string, fallback: T): T {
 
 function loadSettings(): UserSettings {
   const saved = readJson<Partial<UserSettings>>(settingsStorageKey, defaultSettings);
-  return {
+  const nextSettings = {
     ...defaultSettings,
     ...saved,
     routines: {
       ...defaultSettings.routines,
       ...saved.routines,
     },
+  };
+  return {
+    ...nextSettings,
+    characterSize: clampCharacterSize(nextSettings.characterSize),
   };
 }
 
@@ -115,8 +137,31 @@ function getMateLayoutRect(element: HTMLButtonElement) {
   };
 }
 
+function getMateWindowSize(characterSize: number) {
+  return {
+    width: Math.max(MATE_WINDOW_MIN_SIZE.width, Math.ceil(characterSize + MATE_WINDOW_PADDING.x)),
+    height: Math.max(MATE_WINDOW_MIN_SIZE.height, Math.ceil(characterSize + MATE_WINDOW_PADDING.y)),
+  };
+}
+
+function getStableMateLayout(characterSize: number) {
+  const windowSize = getMateWindowSize(characterSize);
+  return {
+    left: Math.max(0, windowSize.width - MATE_WINDOW_EDGE.right - characterSize),
+    top: Math.max(0, windowSize.height - MATE_WINDOW_EDGE.bottom - characterSize),
+    width: characterSize,
+    height: characterSize,
+    windowSize,
+  };
+}
+
 function clampRatio(value: number) {
   return Math.min(1, Math.max(0, value));
+}
+
+function clampCharacterSize(value: number) {
+  if (!Number.isFinite(value)) return defaultSettings.characterSize;
+  return Math.min(CHARACTER_SIZE_MAX, Math.max(CHARACTER_SIZE_MIN, Math.round(value)));
 }
 
 function getTouchZone(clickRatioY: number): MateTouchZone {
@@ -191,6 +236,7 @@ function MateWindow() {
   const [, setScheduleItems] = useStoredSchedules();
   const mateController = useMateController(settings.focusMode);
   const { cancelDrag, drag, setState, snapshot, talk } = mateController;
+  const [visualEvent, setVisualEvent] = useState<string | null>(null);
   const [activeSpeech, setActiveSpeech] = useState<ActiveSpeech | null>({
     message: "오늘도 같이 있어요.",
     source: "idle",
@@ -203,6 +249,7 @@ function MateWindow() {
   const suppressClickRef = useRef(false);
   const activeSpeechRef = useRef<ActiveSpeech | null>(activeSpeech);
   const speechTimerRef = useRef<number | null>(null);
+  const visualEventTimerRef = useRef<number | null>(null);
   const lastRoutineAt = useRef<Record<ReminderType, number>>({
     water: Date.now(),
     stretch: Date.now(),
@@ -239,10 +286,25 @@ function MateWindow() {
     [settings.focusMode, talk],
   );
 
+  const showVisualEvent = useCallback((eventType: string, durationMs = 2200) => {
+    if (visualEventTimerRef.current !== null) {
+      window.clearTimeout(visualEventTimerRef.current);
+    }
+    const visualDurationMs = JUMP_VISUAL_EVENT_TYPES.has(eventType) ? JUMP_VISUAL_DURATION_MS : durationMs;
+    setVisualEvent(eventType);
+    visualEventTimerRef.current = window.setTimeout(() => {
+      setVisualEvent(null);
+      visualEventTimerRef.current = null;
+    }, visualDurationMs);
+  }, []);
+
   useEffect(() => {
     return () => {
       if (speechTimerRef.current !== null) {
         window.clearTimeout(speechTimerRef.current);
+      }
+      if (visualEventTimerRef.current !== null) {
+        window.clearTimeout(visualEventTimerRef.current);
       }
     };
   }, []);
@@ -250,6 +312,7 @@ function MateWindow() {
   useMateEvents({
     say,
     setMateState: setState,
+    setVisualEvent: showVisualEvent,
   });
 
   useEffect(() => {
@@ -267,7 +330,6 @@ function MateWindow() {
           lastRoutineAt.current[type] = current;
           const reminder = createReminder(type, settings.tone);
           if (!settings.focusMode) setActiveReminder(reminder);
-          say(reminder.message, "routine");
           break;
         }
       }
@@ -300,15 +362,7 @@ function MateWindow() {
   }, [toast]);
 
   useEffect(() => {
-    const mateElement = document.querySelector<HTMLButtonElement>(".mate");
-    if (!mateElement) return;
-    const rect = getMateLayoutRect(mateElement);
-    window.desktopMate?.updateLayout?.({
-      left: rect.left,
-      top: rect.top,
-      width: rect.width,
-      height: rect.height,
-    });
+    window.desktopMate?.updateLayout?.(getStableMateLayout(settings.characterSize));
   }, [settings.characterSize]);
 
   function handleMateClick() {
@@ -321,6 +375,7 @@ function MateWindow() {
   }
 
   function handlePointerDown(event: PointerEvent<HTMLButtonElement>) {
+    setVisualEvent(null);
     event.currentTarget.setPointerCapture(event.pointerId);
     dragStartRef.current = {
       screenX: event.screenX,
@@ -410,7 +465,10 @@ function MateWindow() {
   }
 
   return (
-    <main className="mate-overlay">
+    <main
+      className="mate-overlay"
+      style={{ "--mate-size": `${settings.characterSize}px` } as MateWindowCssProperties}
+    >
       {activeSpeech && !settings.focusMode && <SpeechBubble message={activeSpeech.message} />}
       {toast && <div className="quiet-toast overlay-toast">{toast}</div>}
       {activeReminder && !settings.focusMode && (
@@ -433,6 +491,7 @@ function MateWindow() {
         size={settings.characterSize}
         state={snapshot.state}
         surfaceType={snapshot.surfaceType}
+        visualEvent={visualEvent}
       />
     </main>
   );
@@ -500,6 +559,10 @@ function SettingsWindow() {
     setFormTitle("");
   }
 
+  function deleteScheduleItem(id: string) {
+    setScheduleItems((items) => items.filter((item) => item.id !== id));
+  }
+
   async function handleLaunchWebcamModule() {
     setIsLaunchingWebcam(true);
     setWebcamLaunchStatus(null);
@@ -543,9 +606,10 @@ function SettingsWindow() {
             <label>
               캐릭터 크기
               <input
-                max={150}
-                min={84}
-                onChange={(event) => updateSettings({ characterSize: Number(event.target.value) })}
+                max={CHARACTER_SIZE_MAX}
+                min={CHARACTER_SIZE_MIN}
+                onChange={(event) => updateSettings({ characterSize: clampCharacterSize(Number(event.target.value)) })}
+                step={CHARACTER_SIZE_STEP}
                 type="range"
                 value={settings.characterSize}
               />
@@ -596,7 +660,7 @@ function SettingsWindow() {
           <div className="schedule-list">
             {scheduleItems.length === 0 && <p className="empty-text">등록된 일정이 없습니다.</p>}
             {scheduleItems.map((item) => (
-              <label className="schedule-item" key={item.id}>
+              <div className="schedule-item" key={item.id}>
                 <input
                   checked={item.completed}
                   onChange={() =>
@@ -612,7 +676,15 @@ function SettingsWindow() {
                   <strong>{item.title}</strong>
                   <small>{item.time} · {item.reminderBeforeSec}초 전 알림</small>
                 </span>
-              </label>
+                <button
+                  aria-label={`${item.title} 삭제`}
+                  className="schedule-delete-button"
+                  onClick={() => deleteScheduleItem(item.id)}
+                  type="button"
+                >
+                  ×
+                </button>
+              </div>
             ))}
           </div>
 
@@ -642,35 +714,30 @@ function SettingsWindow() {
           </form>
         </section>
 
-        <section className="panel-section dev-panel">
-          <details>
-            <summary>개발/테스트 기능</summary>
-            <div className="dev-tools">
-              <div className="desktop-preview">
-                <div className="preview-window browser-window" />
-                <div className="preview-window memo-window" />
-                <div className="preview-mate">마스코트 창 미리보기</div>
-              </div>
-              <div className="integration-actions">
-                <button
-                  className="webcam-launch-button"
-                  disabled={isLaunchingWebcam}
-                  onClick={handleLaunchWebcamModule}
-                  type="button"
-                >
-                  {isLaunchingWebcam ? "웹캠 모듈 실행 중..." : "웹캠 모듈 실행"}
-                </button>
-                {webcamLaunchStatus && (
-                  <p className={`integration-status ${webcamLaunchStatus.ok ? "is-ok" : "is-error"}`}>
-                    {webcamLaunchStatus.message}
-                  </p>
-                )}
-              </div>
-              <button className="reset-button" onClick={() => setSettings(defaultSettings)} type="button">
-                설정 초기화
-              </button>
-            </div>
-          </details>
+        <section className="panel-section integration-panel">
+          <h2>웹캠 연동</h2>
+          <div className="integration-actions">
+            <button
+              className="webcam-launch-button"
+              disabled={isLaunchingWebcam}
+              onClick={handleLaunchWebcamModule}
+              type="button"
+            >
+              {isLaunchingWebcam ? "웹캠 모듈 실행 중..." : "웹캠 모듈 실행"}
+            </button>
+            {webcamLaunchStatus && (
+              <p className={`integration-status ${webcamLaunchStatus.ok ? "is-ok" : "is-error"}`}>
+                {webcamLaunchStatus.message}
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section className="panel-section management-panel">
+          <h2>설정 관리</h2>
+          <button className="reset-button" onClick={() => setSettings(defaultSettings)} type="button">
+            설정 초기화
+          </button>
         </section>
       </section>
     </main>

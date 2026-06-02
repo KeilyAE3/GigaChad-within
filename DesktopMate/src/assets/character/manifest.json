@@ -4,9 +4,14 @@
   "anchor": { "x": 64, "y": 128 },
   "frameSize": { "width": 128, "height": 128 },
   "animations": {
-    "idle": ["idle_1.png"],
-    "walk": ["walk_1.png", "walk_2.png", "walk_3.png", "walk_4.png"],
-    "sit": ["sit_1.png"],
+    "idle": ["idle/idle.png"],
+    "walk": [
+      "idle/walk_right_1.png",
+      "idle/right_walk_middle_fix.png",
+      "idle/walk_right_2.png",
+      "idle/right_walk_middle_fix.png"
+    ],
+    "sit": ["idle/idle.png"],
     "crawl-wall-left": [
       "crawl_wall_1.png",
       "crawl_wall_2.png",
@@ -24,14 +29,19 @@
       "crawl_wall_6.png"
     ],
     "cling-wall": ["cling_wall_1.png"],
-    "drag": ["drag_1.png"],
-    "fall": ["fall_1.png"],
-    "talk": ["idle_1.png"],
-    "focus": ["sit_1.png"]
+    "drag": ["drag/grab.png"],
+    "fall": ["events/jump_hand_up_2.png"],
+    "talk": ["idle/idle.png"],
+    "focus": ["idle/idle.png"],
+    "greeting_wave": ["events/greeting_wave_1.png", "events/greeting_wave_2.png"],
+    "jump_hand_up": ["events/jump_hand_up_1.png", "events/jump_hand_up_2.png", "events/jump_hand_up_3.png"],
+    "sleepy_no_face": ["events/sleepy_no_face_1.png", "events/sleepy_no_face_2.png"],
+    "angry_turtle_neck": ["events/angry_turtle_neck.png"],
+    "kira": ["events/kira.png"]
   },
   "fps": {
     "idle": 1,
-    "walk": 8,
+    "walk": 5,
     "sit": 1,
     "crawl-wall-left": 6,
     "crawl-wall-right": 6,
@@ -39,6 +49,11 @@
     "drag": 1,
     "fall": 1,
     "talk": 4,
-    "focus": 1
+    "focus": 1,
+    "greeting_wave": 4,
+    "jump_hand_up": 3,
+    "sleepy_no_face": 2,
+    "angry_turtle_neck": 1,
+    "kira": 1
   }
 }
