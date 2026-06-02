@@ -354,6 +354,26 @@ button {
   margin: 0 auto;
 }
 
+.settings-grid > .settings-panel:nth-of-type(1) {
+  order: 1;
+}
+
+.settings-grid > .integration-panel {
+  order: 2;
+}
+
+.settings-grid > .settings-panel:nth-of-type(2) {
+  order: 3;
+}
+
+.settings-grid > .schedule-panel {
+  order: 4;
+}
+
+.settings-grid > .management-panel {
+  order: 5;
+}
+
 .panel-section {
   border: 1px solid rgba(174, 255, 244, 0.14);
   border-radius: 8px;
@@ -501,8 +521,8 @@ button {
 
 .schedule-delete-button {
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border: 1px solid rgba(255, 151, 151, 0.24);
   border-radius: 8px;
   color: #ffd8d8;
@@ -553,6 +573,7 @@ button {
   min-height: 28px;
   padding: 0;
   accent-color: #78ffe8;
+  cursor: pointer;
 }
 
 @keyframes bubble-in {
