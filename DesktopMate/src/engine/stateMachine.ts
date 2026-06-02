@@ -1,4 +1,5 @@
 import type { MateDirection, MateSnapshot, MateState, SurfaceType } from "../types";
+import { isAnimationAvailable } from "./mateAnimationRegistry";
 
 export type MateEvent =
   | { type: "idle" }
@@ -38,11 +39,13 @@ export function transitionMateState(snapshot: MateSnapshot, event: MateEvent): M
 
   if (event.type === "reach-wall" || event.type === "crawl-wall") {
     const state = event.wall === "wall-left" ? "crawl-wall-left" : "crawl-wall-right";
+    if (!isAnimationAvailable(state)) return { ...snapshot, state: "idle", surfaceType: "floor" };
     const direction: MateDirection = event.wall === "wall-left" ? 1 : -1;
     return { state, direction, surfaceType: event.wall };
   }
 
   if (event.type === "cling-wall") {
+    if (!isAnimationAvailable("cling-wall")) return { ...snapshot, state: "idle", surfaceType: "floor" };
     return { ...snapshot, state: "cling-wall" };
   }
 

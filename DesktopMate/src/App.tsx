@@ -38,7 +38,7 @@ const MATE_WINDOW_MIN_SIZE = { width: 260, height: 240 };
 const MATE_WINDOW_PADDING = { x: 48, y: 190 };
 const MATE_WINDOW_EDGE = { right: 24, bottom: 14 };
 const JUMP_VISUAL_EVENT_TYPES = new Set(["jump_hand_up", "hands_up_detected", "hands_up", "hand_up", "user_hand_up"]);
-const JUMP_VISUAL_DURATION_MS = 1050;
+const JUMP_VISUAL_DURATION_MS = 1260;
 
 type SpeechSource = "event" | "routine" | "schedule" | "touch" | "click" | "idle";
 
@@ -95,6 +95,7 @@ declare global {
       }) => void;
       setFocusMode?: (enabled: boolean) => void;
       setInteraction?: (payload: { state: Extract<MateState, "talk">; durationMs: number }) => void;
+      holdReaction?: (payload: { durationMs: number }) => void;
       launchWebcamModule?: () => Promise<WebcamLaunchResult>;
       onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
       onMateEvent?: (callback: (payload: MateEventPayload) => void) => () => void;
@@ -186,6 +187,28 @@ function createReminder(type: ReminderType, tone: Tone): RoutineReminder {
   };
 }
 
+function showRoutineNotification(reminder: RoutineReminder) {
+  if (!("Notification" in window)) return;
+
+  const show = () => {
+    new Notification(reminder.title, {
+      body: reminder.message,
+      silent: false,
+    });
+  };
+
+  if (Notification.permission === "granted") {
+    show();
+    return;
+  }
+
+  if (Notification.permission === "default") {
+    Notification.requestPermission().then((permission) => {
+      if (permission === "granted") show();
+    });
+  }
+}
+
 function useStoredSettings() {
   const [settings, setSettings] = useState<UserSettings>(loadSettings);
 
@@ -235,7 +258,7 @@ function MateWindow() {
   const [settings] = useStoredSettings();
   const [, setScheduleItems] = useStoredSchedules();
   const mateController = useMateController(settings.focusMode);
-  const { cancelDrag, drag, setState, snapshot, talk } = mateController;
+  const { cancelDrag, drag, holdReaction, setState, snapshot, talk } = mateController;
   const [visualEvent, setVisualEvent] = useState<string | null>(null);
   const [activeSpeech, setActiveSpeech] = useState<ActiveSpeech | null>({
     message: "오늘도 같이 있어요.",
@@ -243,7 +266,6 @@ function MateWindow() {
     priority: speechPriorities.idle,
   });
   const [toast, setToast] = useState("");
-  const [activeReminder, setActiveReminder] = useState<RoutineReminder | null>(null);
   const dragStartRef = useRef<DragStart | null>(null);
   const didDragRef = useRef(false);
   const suppressClickRef = useRef(false);
@@ -291,12 +313,13 @@ function MateWindow() {
       window.clearTimeout(visualEventTimerRef.current);
     }
     const visualDurationMs = JUMP_VISUAL_EVENT_TYPES.has(eventType) ? JUMP_VISUAL_DURATION_MS : durationMs;
+    holdReaction(visualDurationMs);
     setVisualEvent(eventType);
     visualEventTimerRef.current = window.setTimeout(() => {
       setVisualEvent(null);
       visualEventTimerRef.current = null;
     }, visualDurationMs);
-  }, []);
+  }, [holdReaction]);
 
   useEffect(() => {
     return () => {
@@ -329,7 +352,7 @@ function MateWindow() {
         if (current - lastRoutineAt.current[type] >= intervalMs) {
           lastRoutineAt.current[type] = current;
           const reminder = createReminder(type, settings.tone);
-          if (!settings.focusMode) setActiveReminder(reminder);
+          if (!settings.focusMode) showRoutineNotification(reminder);
           break;
         }
       }
@@ -471,16 +494,6 @@ function MateWindow() {
     >
       {activeSpeech && !settings.focusMode && <SpeechBubble message={activeSpeech.message} />}
       {toast && <div className="quiet-toast overlay-toast">{toast}</div>}
-      {activeReminder && !settings.focusMode && (
-        <div className="alert-card overlay-alert">
-          <strong>{activeReminder.title}</strong>
-          <p>{activeReminder.message}</p>
-          <div className="button-row">
-            <button onClick={() => setActiveReminder(null)} type="button">완료</button>
-            <button className="ghost" onClick={() => setActiveReminder(null)} type="button">나중에</button>
-          </div>
-        </div>
-      )}
       <DesktopMate
         direction={snapshot.direction}
         onClick={handleMateClick}

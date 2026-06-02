@@ -9,6 +9,7 @@ let mateWindowSize = { ...minMateWindowSize };
 const floorGap = 18;
 const tickMs = 45;
 const gravity = 2.4;
+const reactionIdleSettleMs = 900;
 
 let mateWindow;
 let settingsWindow;
@@ -34,6 +35,7 @@ const mate = {
   wallDirection: -1,
   stateUntil: Date.now() + 9000,
   focusMode: false,
+  autoMovementPausedUntil: 0,
 };
 
 function rendererUrl(windowName) {
@@ -42,6 +44,44 @@ function rendererUrl(windowName) {
 
   const indexPath = path.join(app.getAppPath(), "dist", "index.html");
   return `${pathToFileURL(indexPath).toString()}?window=${windowName}`;
+}
+
+function getAnimationManifest() {
+  try {
+    const manifestPath = path.join(__dirname, "..", "src", "assets", "character", "manifest.json");
+    return JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function isManifestAnimationEnabled(animationKey) {
+  const manifest = getAnimationManifest();
+  const animation = manifest?.animations?.[animationKey];
+  if (!animation) return false;
+  if (Array.isArray(animation)) return animation.length > 0;
+  if (animation.enabled === false) return false;
+  return Array.isArray(animation.frames) && animation.frames.length > 0;
+}
+
+function canUseWallActions() {
+  return (
+    isManifestAnimationEnabled("crawl-wall-left") &&
+    isManifestAnimationEnabled("crawl-wall-right") &&
+    isManifestAnimationEnabled("cling-wall")
+  );
+}
+
+function isAutoMovementPaused() {
+  return Date.now() < mate.autoMovementPausedUntil;
+}
+
+function pauseAutoMovement(durationMs = 2200) {
+  mate.autoMovementPausedUntil = Date.now() + durationMs + reactionIdleSettleMs;
+  if (mate.state !== "drag" && mate.state !== "fall" && mate.state !== "focus") {
+    mate.velocityY = 0;
+    enterState("idle", durationMs + reactionIdleSettleMs);
+  }
 }
 
 function resolveEventBridgePath() {
@@ -421,6 +461,13 @@ function chooseLandingState() {
 }
 
 function enterState(state, durationMs) {
+  if (
+    (state === "crawl-wall-left" || state === "crawl-wall-right" || state === "cling-wall") &&
+    !canUseWallActions()
+  ) {
+    state = "idle";
+  }
+
   if (mate.state !== "talk") mate.previousState = mate.state;
   mate.state = state;
   mate.stateUntil = Date.now() + durationMs;
@@ -529,16 +576,17 @@ function tickWalk(bounds, limits) {
   let x = Math.round(bounds.x + mate.direction * 2);
   const y = limits.floorY;
   const previousDirection = mate.direction;
+  const wallActionsEnabled = canUseWallActions();
 
   if (x >= limits.maxX) {
     x = limits.maxX;
-    if (Math.random() < 0.58) enterState("crawl-wall-right", randomBetween(3200, 7200));
+    if (wallActionsEnabled && Math.random() < 0.58) enterState("crawl-wall-right", randomBetween(3200, 7200));
     else mate.direction = -1;
   }
 
   if (x <= limits.minX) {
     x = limits.minX;
-    if (Math.random() < 0.58) enterState("crawl-wall-left", randomBetween(3200, 7200));
+    if (wallActionsEnabled && Math.random() < 0.58) enterState("crawl-wall-left", randomBetween(3200, 7200));
     else mate.direction = 1;
   }
 
@@ -547,6 +595,13 @@ function tickWalk(bounds, limits) {
 }
 
 function tickWall(bounds, limits) {
+  if (!canUseWallActions()) {
+    mate.velocityY = 0;
+    enterState("idle", randomBetween(1600, 3600));
+    setMateBounds({ ...bounds, y: limits.floorY });
+    return;
+  }
+
   const onLeft = mate.state === "crawl-wall-left";
   const x = onLeft ? limits.minX : limits.maxX;
   let y = Math.round(bounds.y + mate.wallDirection * 1.6);
@@ -579,6 +634,14 @@ function tickFall(bounds, limits) {
 }
 
 function advanceTimedState(bounds, limits) {
+  if (isAutoMovementPaused()) {
+    if (mate.state !== "focus") {
+      mate.velocityY = 0;
+      setMateBounds({ ...bounds, y: limits.floorY });
+    }
+    return;
+  }
+
   if (Date.now() < mate.stateUntil) return;
 
   if (mate.state === "idle" || mate.state === "sit") {
@@ -592,18 +655,26 @@ function advanceTimedState(bounds, limits) {
   }
 
   if (mate.state === "crawl-wall-left" || mate.state === "crawl-wall-right") {
+    if (!canUseWallActions()) {
+      enterState("idle", randomBetween(1600, 3600));
+      return;
+    }
     enterState(Math.random() < 0.5 ? "cling-wall" : "fall", randomBetween(1200, 2600));
     return;
   }
 
   if (mate.state === "cling-wall") {
+    if (!canUseWallActions()) {
+      enterState("idle", randomBetween(1600, 3600));
+      return;
+    }
     const crawlState = mate.surfaceType === "wall-left" ? "crawl-wall-left" : "crawl-wall-right";
     enterState(Math.random() < 0.42 ? crawlState : "fall", randomBetween(2200, 5200));
     return;
   }
 
   if (mate.state === "talk") {
-    enterState(mate.previousState || "walk", randomBetween(2400, 7000));
+    enterState("idle", reactionIdleSettleMs);
   }
 
   if (mate.state === "focus") {
@@ -625,12 +696,15 @@ function startBehaviorLoop() {
     const nextBounds = mateWindow.getBounds();
     const nextLimits = boundsForCurrentDisplay(nextBounds);
 
-    if (mate.state === "walk") tickWalk(nextBounds, nextLimits);
+    const autoMovementPaused = isAutoMovementPaused();
+    if (mate.state === "walk" && !autoMovementPaused) tickWalk(nextBounds, nextLimits);
     if (mate.state === "idle" || mate.state === "sit" || mate.state === "talk" || mate.state === "focus") {
       mate.velocityY = 0;
       setMateBounds({ ...nextBounds, y: nextLimits.floorY });
     }
-    if (mate.state === "crawl-wall-left" || mate.state === "crawl-wall-right") tickWall(nextBounds, nextLimits);
+    if ((mate.state === "crawl-wall-left" || mate.state === "crawl-wall-right") && !autoMovementPaused) {
+      tickWall(nextBounds, nextLimits);
+    }
     if (mate.state === "fall") tickFall(nextBounds, nextLimits);
   }, tickMs);
 }
@@ -709,8 +783,14 @@ ipcMain.on("mate:set-interaction", (event, payload) => {
   if (interactionTimer) clearTimeout(interactionTimer);
   enterState("talk", payload.durationMs ?? 1600);
   interactionTimer = setTimeout(() => {
-    if (!mate.focusMode && mate.state === "talk") enterState(mate.previousState || "walk", randomBetween(2400, 7000));
+    if (!mate.focusMode && mate.state === "talk") enterState("idle", reactionIdleSettleMs);
   }, payload.durationMs ?? 1600);
+});
+
+ipcMain.on("mate:hold-reaction", (event, payload) => {
+  if (!mateWindow || event.sender !== mateWindow.webContents || mate.focusMode) return;
+  const durationMs = typeof payload?.durationMs === "number" ? payload.durationMs : 2200;
+  pauseAutoMovement(durationMs);
 });
 
 ipcMain.on("settings:open", () => createSettingsWindow());

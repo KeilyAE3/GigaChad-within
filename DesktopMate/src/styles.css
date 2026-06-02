@@ -79,16 +79,19 @@ button {
   padding: 0;
   background: transparent;
   transform-origin: 50% 100%;
-  transition: filter 160ms ease, opacity 160ms ease;
+  transition:
+    filter 160ms ease,
+    opacity 160ms ease,
+    translate 180ms ease-out;
   -webkit-app-region: no-drag;
 }
 
 .mate.state-walk {
-  animation: walk-bob 760ms infinite ease-in-out;
+  animation: none;
 }
 
 .mate.state-talk {
-  animation: talk-pop 420ms infinite ease-in-out;
+  animation: none;
 }
 
 .mate.state-fall {
@@ -98,11 +101,11 @@ button {
 }
 
 .mate.state-sit {
-  animation: sit-breathe 1800ms infinite ease-in-out;
+  animation: none;
 }
 
 .mate.state-idle {
-  animation: idle-breathe 2200ms infinite ease-in-out;
+  animation: none;
 }
 
 .mate.state-drag {
@@ -113,7 +116,7 @@ button {
 .mate.state-crawl-wall-left,
 .mate.state-crawl-wall-right,
 .mate.state-cling-wall {
-  animation: wall-cling 1200ms infinite ease-in-out;
+  animation: none;
 }
 
 .mate.state-focus {
@@ -121,8 +124,12 @@ button {
   filter: saturate(0.7);
 }
 
-.mate.visual-jump {
-  animation: jump-hand-up-motion 1050ms ease-in-out both;
+.mate.has-visual-offset {
+  animation: none;
+  transition:
+    filter 160ms ease,
+    opacity 160ms ease,
+    translate 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .image-mate img {
@@ -254,20 +261,21 @@ button {
 
 .overlay-toast,
 .overlay-alert {
-  position: absolute;
-  right: 8px;
+  position: fixed;
+  right: 16px;
   z-index: 5;
   width: 230px;
+  max-width: calc(100vw - 32px);
 }
 
 .overlay-toast {
-  bottom: calc(var(--mate-size) + 28px);
+  bottom: 16px;
 }
 
 .overlay-alert {
-  top: 12px;
-  bottom: auto;
-  max-height: calc(100vh - var(--mate-size) - 44px);
+  top: auto;
+  bottom: 16px;
+  max-height: calc(100vh - 32px);
   overflow-y: auto;
 }
 
@@ -545,73 +553,6 @@ button {
   min-height: 28px;
   padding: 0;
   accent-color: #78ffe8;
-}
-
-@keyframes walk-bob {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -7px;
-  }
-}
-
-@keyframes talk-pop {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -4px;
-    scale: 1.04;
-  }
-}
-
-@keyframes idle-breathe {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -2px;
-  }
-}
-
-@keyframes sit-breathe {
-  0%,
-  100% {
-    translate: 0 4px;
-    scale: 1.03 0.96;
-  }
-  50% {
-    translate: 0 1px;
-    scale: 1.02 0.98;
-  }
-}
-
-@keyframes wall-cling {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -3px;
-  }
-}
-
-@keyframes jump-hand-up-motion {
-  0%,
-  24% {
-    translate: 0 0;
-  }
-  48%,
-  64% {
-    translate: 0 calc(var(--jump-height, 56px) * -1);
-  }
-  100% {
-    translate: 0 0;
-  }
 }
 
 @keyframes bubble-in {
