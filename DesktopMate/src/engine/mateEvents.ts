@@ -1,6 +1,6 @@
 ﻿import type { MateEventPayload, MateEventRecord, MateEventResult, MateState } from "../types";
 
-import { lookupDialogue, type DialogueLookupResult } from "./dialogueDatabase";
+import { getDialogueEventDefaults, lookupDialogue, type DialogueLookupResult } from "./dialogueDatabase";
 
 type MateEventDefaults = {
   targetState?: MateState;
@@ -110,7 +110,16 @@ function getDefaults(payload: MateEventPayload) {
     };
   }
 
-  return EVENT_FALLBACKS[payload.eventType] ?? eventDefaults[payload.eventType] ?? {};
+  const fallbackDefaults = EVENT_FALLBACKS[payload.eventType] ?? eventDefaults[payload.eventType] ?? {};
+  const dialogueDefaults = getDialogueEventDefaults(payload.eventType);
+
+  if (!dialogueDefaults) return fallbackDefaults;
+
+  return {
+    ...fallbackDefaults,
+    targetState: dialogueDefaults.targetState ?? fallbackDefaults.targetState,
+    cooldownMs: dialogueDefaults.cooldownMs ?? fallbackDefaults.cooldownMs,
+  };
 }
 
 function getOrCreateRecord(key: string): MateEventRecord {

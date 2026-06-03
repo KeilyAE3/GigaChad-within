@@ -1,29 +1,54 @@
-import dialogues from "../data/all_dialogues.json";
-import type { MateEventPayload, MateEventScores } from "../types";
+import characterProfiles from "../data/dialogues/add_character_profile.json";
+import dialogues from "../data/dialogues/add_dialogue.json";
+import dialogueEventConditions from "../data/dialogues/add_dialogue_event_condition.json";
+import dialogueScoreConditions from "../data/dialogues/add_dialogue_score_condition.json";
+import eventTriggers from "../data/dialogues/add_event_trigger.json";
+import scoreTypes from "../data/dialogues/add_score_type.json";
+import type { MateEventPayload, MateEventScores, MateState } from "../types";
 
 type ScoreCode = keyof Required<MateEventScores>;
 
-type DialogueEventCondition = {
+type CharacterProfileRecord = {
+  character_code: string;
+  character_name?: string;
+};
+
+type EventTriggerRecord = {
   event_code: string;
+  event_name?: string;
+  description?: string;
+  target_state?: MateState;
+  fallback_state?: MateState;
+  priority?: MateEventPayload["priority"];
+  cooldown_ms?: number;
 };
 
-type DialogueScoreCondition = {
+type ScoreTypeRecord = {
   score_code: ScoreCode;
-  min_score: number;
-  max_score: number;
+  min_value?: number;
+  max_value?: number;
 };
 
-type DialogueEntry = {
+type DialogueRecord = {
   dialogue_code: string;
+  character_code?: string;
   dialogue_text: string;
   tone?: string;
   emotion?: string;
   source?: string;
   is_active?: boolean;
-  conditions?: {
-    events?: DialogueEventCondition[];
-    scores?: DialogueScoreCondition[];
-  };
+};
+
+type DialogueEventConditionRecord = {
+  dialogue_code: string;
+  event_code: string;
+};
+
+type DialogueScoreConditionRecord = {
+  dialogue_code: string;
+  score_code: ScoreCode;
+  min_score: number;
+  max_score: number;
 };
 
 export type DialogueLookupResult = {
@@ -33,6 +58,13 @@ export type DialogueLookupResult = {
   tone?: string;
   eventCode: string;
   source: "dialogue_db";
+};
+
+export type DialogueEventDefaults = {
+  targetState?: MateState;
+  fallbackState?: MateState;
+  priority?: MateEventPayload["priority"];
+  cooldownMs?: number;
 };
 
 export const dialogueEventCodeAliases: Record<string, string> = {
@@ -66,7 +98,6 @@ export const dialogueEventCodeAliases: Record<string, string> = {
   face_too_close: "surprised_face_close",
 
   head_down_detected: "head_down",
-  head_down: "head_down",
 };
 
 const defaultScores: Required<MateEventScores> = {
@@ -76,10 +107,32 @@ const defaultScores: Required<MateEventScores> = {
   affection: 50,
 };
 
-const dialogueEntries = dialogues as DialogueEntry[];
-const dialogueEventCodes = new Set(
-  dialogueEntries.flatMap((dialogue) => dialogue.conditions?.events?.map((event) => event.event_code) ?? []),
-);
+const characterProfileRecords = characterProfiles as CharacterProfileRecord[];
+const scoreTypeRecords = scoreTypes as ScoreTypeRecord[];
+const eventTriggerRecords = eventTriggers as EventTriggerRecord[];
+const dialogueRecords = dialogues as DialogueRecord[];
+const eventConditionRecords = dialogueEventConditions as DialogueEventConditionRecord[];
+const scoreConditionRecords = dialogueScoreConditions as DialogueScoreConditionRecord[];
+
+export const dialogueCharacterCodes = new Set(characterProfileRecords.map((profile) => profile.character_code));
+export const dialogueScoreCodes = new Set(scoreTypeRecords.map((scoreType) => scoreType.score_code));
+
+const eventTriggersByCode = new Map(eventTriggerRecords.map((eventTrigger) => [eventTrigger.event_code, eventTrigger]));
+const dialoguesByCode = new Map(dialogueRecords.map((dialogue) => [dialogue.dialogue_code, dialogue]));
+
+const eventConditionsByEventCode = eventConditionRecords.reduce((conditionsByEventCode, condition) => {
+  const dialogueCodes = conditionsByEventCode.get(condition.event_code) ?? [];
+  dialogueCodes.push(condition.dialogue_code);
+  conditionsByEventCode.set(condition.event_code, dialogueCodes);
+  return conditionsByEventCode;
+}, new Map<string, string[]>());
+
+const scoreConditionsByDialogueCode = scoreConditionRecords.reduce((conditionsByDialogueCode, condition) => {
+  const conditions = conditionsByDialogueCode.get(condition.dialogue_code) ?? [];
+  conditions.push(condition);
+  conditionsByDialogueCode.set(condition.dialogue_code, conditions);
+  return conditionsByDialogueCode;
+}, new Map<string, DialogueScoreConditionRecord[]>());
 
 function clampScore(value: number) {
   return Math.min(100, Math.max(0, value));
@@ -90,8 +143,8 @@ function intensityToScore(intensity: MateEventPayload["intensity"]) {
   return clampScore(intensity <= 1 ? intensity * 100 : intensity);
 }
 
-function normalizeEventCode(eventType: string) {
-  if (dialogueEventCodes.has(eventType)) return eventType;
+export function normalizeDialogueEventCode(eventType: string) {
+  if (eventTriggersByCode.has(eventType)) return eventType;
   return dialogueEventCodeAliases[eventType];
 }
 
@@ -121,29 +174,40 @@ function scoresFromPayload(payload: MateEventPayload, eventCode: string): Requir
   return scores;
 }
 
-function matchesEvent(dialogue: DialogueEntry, eventCode: string) {
-  return Boolean(dialogue.conditions?.events?.some((event) => event.event_code === eventCode));
-}
-
-function matchesScores(dialogue: DialogueEntry, scores: Required<MateEventScores>) {
-  return (dialogue.conditions?.scores ?? []).every((condition) => {
+function matchesScores(dialogueCode: string, scores: Required<MateEventScores>) {
+  return (scoreConditionsByDialogueCode.get(dialogueCode) ?? []).every((condition) => {
     const score = scores[condition.score_code] ?? defaultScores[condition.score_code];
     return score >= condition.min_score && score <= condition.max_score;
   });
 }
 
-export function lookupDialogue(payload: MateEventPayload): DialogueLookupResult | undefined {
-  const eventCode = normalizeEventCode(payload.eventType);
+export function getDialogueEventDefaults(eventType: string): DialogueEventDefaults | undefined {
+  const eventCode = normalizeDialogueEventCode(eventType);
   if (!eventCode) return undefined;
 
+  const eventTrigger = eventTriggersByCode.get(eventCode);
+  if (!eventTrigger) return undefined;
+
+  return {
+    targetState: eventTrigger.target_state,
+    fallbackState: eventTrigger.fallback_state,
+    priority: eventTrigger.priority,
+    cooldownMs: eventTrigger.cooldown_ms,
+  };
+}
+
+export function lookupDialogue(payload: MateEventPayload): DialogueLookupResult | undefined {
+  const eventCode = normalizeDialogueEventCode(payload.eventType);
+  if (!eventCode || !eventTriggersByCode.has(eventCode)) return undefined;
+
   const scores = scoresFromPayload(payload, eventCode);
-  const candidates = dialogueEntries.filter(
-    (dialogue) =>
-      dialogue.is_active !== false &&
-      matchesEvent(dialogue, eventCode) &&
-      matchesScores(dialogue, scores) &&
-      dialogue.dialogue_text,
-  );
+  const dialogueCodes = eventConditionsByEventCode.get(eventCode) ?? [];
+  const candidates = dialogueCodes
+    .map((dialogueCode) => dialoguesByCode.get(dialogueCode))
+    .filter((dialogue): dialogue is DialogueRecord => {
+      if (!dialogue?.dialogue_text || dialogue.is_active === false) return false;
+      return matchesScores(dialogue.dialogue_code, scores);
+    });
 
   if (candidates.length === 0) return undefined;
 
