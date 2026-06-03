@@ -1,7 +1,9 @@
 import { FormEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DesktopMate } from "./components/DesktopMate";
 import { SpeechBubble } from "./components/SpeechBubble";
+import { externalMessageToMateEvent } from "./engine/externalMessageAdapter";
 import { emitMateEvent } from "./engine/mateEvents";
+import { mateWebSocketClient } from "./engine/mateWebSocketClient";
 import { useMateEvents } from "./hooks/useMateEvents";
 import { useMateController } from "./hooks/useMateController";
 import { PROACTIVE_SPEAK_COOLDOWN_MS, useProactiveSpeak } from "./hooks/useProactiveSpeak";
@@ -40,6 +42,8 @@ const MATE_WINDOW_PADDING = { x: 48, y: 190 };
 const MATE_WINDOW_EDGE = { right: 24, bottom: 14 };
 const JUMP_VISUAL_EVENT_TYPES = new Set(["jump_hand_up", "hands_up_detected", "hands_up", "hand_up", "user_hand_up"]);
 const JUMP_VISUAL_DURATION_MS = 1260;
+const ENABLE_EXTERNAL_WS = false;
+const EXTERNAL_WS_URL = "ws://127.0.0.1:12393/client-ws";
 
 type SpeechSource = "event" | "routine" | "schedule" | "touch" | "click" | "idle";
 
@@ -374,6 +378,25 @@ function MateWindow() {
       markActivity();
       emitMateEvent(payload);
     });
+  }, [markActivity]);
+
+  useEffect(() => {
+    if (!ENABLE_EXTERNAL_WS) return;
+
+    const unsubscribe = mateWebSocketClient.subscribe((message) => {
+      const payload = externalMessageToMateEvent(message);
+      if (!payload) return;
+
+      markActivity();
+      emitMateEvent(payload);
+    });
+
+    mateWebSocketClient.connect(EXTERNAL_WS_URL);
+
+    return () => {
+      unsubscribe();
+      mateWebSocketClient.disconnect();
+    };
   }, [markActivity]);
 
   useProactiveSpeak({
