@@ -4,6 +4,7 @@ import { SpeechBubble } from "./components/SpeechBubble";
 import { emitMateEvent } from "./engine/mateEvents";
 import { useMateEvents } from "./hooks/useMateEvents";
 import { useMateController } from "./hooks/useMateController";
+import { PROACTIVE_SPEAK_COOLDOWN_MS, useProactiveSpeak } from "./hooks/useProactiveSpeak";
 import {
   clickLines,
   defaultSettings,
@@ -285,14 +286,20 @@ function MateWindow() {
   const activeSpeechRef = useRef<ActiveSpeech | null>(activeSpeech);
   const speechTimerRef = useRef<number | null>(null);
   const visualEventTimerRef = useRef<number | null>(null);
+  const [lastActivityAt, setLastActivityAt] = useState(() => Date.now());
   const lastRoutineAt = useRef<Record<ReminderType, number>>({
     water: Date.now(),
     stretch: Date.now(),
     eye: Date.now(),
   });
 
+  const markActivity = useCallback(() => {
+    setLastActivityAt(Date.now());
+  }, []);
+
   const say = useCallback(
     (message: string, source: SpeechSource = "click") => {
+      if (source !== "idle") markActivity();
       if (settings.focusMode) {
         setToast(message);
         return;
@@ -318,7 +325,7 @@ function MateWindow() {
         speechTimerRef.current = null;
       }, 5200);
     },
-    [settings.focusMode, talk],
+    [markActivity, settings.focusMode, talk],
   );
 
   const showVisualEvent = useCallback((eventType: string, durationMs = 2200) => {
@@ -345,6 +352,17 @@ function MateWindow() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!activeSpeech || activeSpeech.source !== "idle" || speechTimerRef.current !== null) return;
+    const timer = window.setTimeout(() => {
+      if (activeSpeechRef.current?.source === "idle") {
+        activeSpeechRef.current = null;
+        setActiveSpeech(null);
+      }
+    }, 5200);
+    return () => window.clearTimeout(timer);
+  }, [activeSpeech]);
+
   useMateEvents({
     say,
     setMateState: setState,
@@ -353,9 +371,26 @@ function MateWindow() {
 
   useEffect(() => {
     return window.desktopMate?.onMateEvent?.((payload) => {
+      markActivity();
       emitMateEvent(payload);
     });
-  }, []);
+  }, [markActivity]);
+
+  useProactiveSpeak({
+    enabled: !settings.focusMode,
+    hasActiveSpeech: Boolean(activeSpeech),
+    lastActivityAt,
+    mateState: snapshot.state,
+    onProactiveSpeak: () => {
+      markActivity();
+      emitMateEvent({
+        eventType: "proactive_speak",
+        source: "desktopmate",
+        targetState: "talk",
+        cooldownMs: PROACTIVE_SPEAK_COOLDOWN_MS,
+      });
+    },
+  });
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -364,6 +399,7 @@ function MateWindow() {
         const intervalMs = getRoutineInterval(settings.routines, type) * 1000;
         if (current - lastRoutineAt.current[type] >= intervalMs) {
           lastRoutineAt.current[type] = current;
+          markActivity();
           const reminder = createReminder(type, settings.tone);
           if (!settings.focusMode) showRoutineNotification(reminder);
           break;
@@ -372,7 +408,7 @@ function MateWindow() {
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [say, settings.focusMode, settings.routines, settings.tone]);
+  }, [markActivity, say, settings.focusMode, settings.routines, settings.tone]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -383,13 +419,14 @@ function MateWindow() {
             return item;
           }
           const secondsLeft = secondsUntilSchedule(item.time, now);
+          markActivity();
           say(`${item.title} 일정이 ${formatSeconds(secondsLeft)} 후 시작해요.`, "schedule");
           return { ...item, reminded: true };
         }),
       );
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [say, setScheduleItems]);
+  }, [markActivity, say, setScheduleItems]);
 
   useEffect(() => {
     if (!toast) return;
@@ -407,10 +444,12 @@ function MateWindow() {
       return;
     }
     const lines = clickLines[settings.tone];
+    markActivity();
     say(lines[Math.floor(Math.random() * lines.length)], "click");
   }
 
   function handlePointerDown(event: PointerEvent<HTMLButtonElement>) {
+    markActivity();
     setVisualEvent(null);
     event.currentTarget.setPointerCapture(event.pointerId);
     dragStartRef.current = {
@@ -487,7 +526,10 @@ function MateWindow() {
       drag(false);
       window.desktopMate?.endDrag();
     }
-    if (touchPayload) emitMateEvent(touchPayload);
+    if (touchPayload) {
+      markActivity();
+      emitMateEvent(touchPayload);
+    }
   }
 
   function handlePointerCancel(event: PointerEvent<HTMLButtonElement>) {

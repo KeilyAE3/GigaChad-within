@@ -32,6 +32,7 @@ export type MateEventPayload = {
   action?: MateEventAction;
   zone?: MateTouchZone;
   priority?: MateEventPriority;
+  context?: Record<string, unknown>;
   data?: Record<string, unknown>;
   scores?: MateEventScores;
   dialogueCode?: string;
