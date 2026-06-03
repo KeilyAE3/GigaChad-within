@@ -33,5 +33,35 @@
     "event_code": "surprised_face_close",
     "event_name": "놀람 얼굴 접근",
     "description": "사용자의 얼굴이 카메라에 가까이 접근했을 때"
+  },
+  {
+    "event_code": "head_down",
+    "event_name": "고개 숙임 감지",
+    "description": "사용자가 고개를 숙이고 있는 상태가 감지되었을 때"
+  },
+  {
+    "event_code": "posture_recovered",
+    "event_name": "자세 교정 완료",
+    "description": "사용자의 자세가 교정되었을 때"
+  },
+  {
+    "event_code": "character_touch_head",
+    "event_name": "머리 클릭",
+    "description": "캐릭터의 머리 부분을 클릭했을 때"
+  },
+  {
+    "event_code": "character_touch_body",
+    "event_name": "몸 클릭",
+    "description": "캐릭터의 몸 부분을 클릭했을 때"
+  },
+  {
+    "event_code": "character_touch_legs",
+    "event_name": "다리 클릭",
+    "description": "캐릭터의 다리 부분을 클릭했을 때"
+  },
+  {
+    "event_code": "user_returned",
+    "event_name": "사용자 복귀",
+    "description": "방치 이벤트에서 사용자가 다시 돌아왔을 때"
   }
 ]
