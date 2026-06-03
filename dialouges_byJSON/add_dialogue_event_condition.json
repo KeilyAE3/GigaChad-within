@@ -1,0 +1,373 @@
+[
+  {
+    "dialogue_code": "idle_default_01",
+    "event_code": "idle_default",
+    "condition_description": "대기 기본 상태 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "idle_default_02",
+    "event_code": "idle_default",
+    "condition_description": "대기 기본 상태 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "idle_default_03",
+    "event_code": "idle_default",
+    "condition_description": "대기 기본 상태 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "idle_default_04",
+    "event_code": "idle_default",
+    "condition_description": "대기 기본 상태 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "idle_default_05",
+    "event_code": "idle_default",
+    "condition_description": "대기 기본 상태 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_01",
+    "event_code": "sleepy_no_face",
+    "condition_description": "졸기 얼굴 미검출 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_02",
+    "event_code": "sleepy_no_face",
+    "condition_description": "졸기 얼굴 미검출 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_03",
+    "event_code": "sleepy_no_face",
+    "condition_description": "졸기 얼굴 미검출 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_04",
+    "event_code": "sleepy_no_face",
+    "condition_description": "졸기 얼굴 미검출 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_05",
+    "event_code": "sleepy_no_face",
+    "condition_description": "졸기 얼굴 미검출 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_01",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_02",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_03",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_04",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_05",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_01",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "화내기 거북목 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_02",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "화내기 거북목 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_03",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "화내기 거북목 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_04",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "화내기 거북목 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_05",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "화내기 거북목 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "greeting_wave_01",
+    "event_code": "greeting_wave",
+    "condition_description": "인사 손 흔들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "greeting_wave_02",
+    "event_code": "greeting_wave",
+    "condition_description": "인사 손 흔들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "greeting_wave_03",
+    "event_code": "greeting_wave",
+    "condition_description": "인사 손 흔들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "greeting_wave_04",
+    "event_code": "greeting_wave",
+    "condition_description": "인사 손 흔들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "greeting_wave_05",
+    "event_code": "greeting_wave",
+    "condition_description": "인사 손 흔들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "jump_hand_up_01",
+    "event_code": "jump_hand_up",
+    "condition_description": "점프 손 들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "jump_hand_up_02",
+    "event_code": "jump_hand_up",
+    "condition_description": "점프 손 들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "jump_hand_up_03",
+    "event_code": "jump_hand_up",
+    "condition_description": "점프 손 들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "jump_hand_up_04",
+    "event_code": "jump_hand_up",
+    "condition_description": "점프 손 들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "jump_hand_up_05",
+    "event_code": "jump_hand_up",
+    "condition_description": "점프 손 들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "surprised_face_close_01",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "surprised_face_close_02",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "surprised_face_close_03",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "surprised_face_close_04",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "surprised_face_close_05",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  }
+  ,
+  {
+    "dialogue_code": "bocchi_idle_default_01",
+    "event_code": "idle_default",
+    "condition_description": "대기 기본 상태에서 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_idle_default_02",
+    "event_code": "idle_default",
+    "condition_description": "대기 기본 상태에서 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_idle_default_03",
+    "event_code": "idle_default",
+    "condition_description": "대기 기본 상태에서 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_sleepy_no_face_01",
+    "event_code": "sleepy_no_face",
+    "condition_description": "졸기 얼굴 미검출 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_sleepy_no_face_02",
+    "event_code": "sleepy_no_face",
+    "condition_description": "졸기 얼굴 미검출 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_sleepy_no_face_03",
+    "event_code": "sleepy_no_face",
+    "condition_description": "졸기 얼굴 미검출 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_focus_low_motion_01",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_focus_low_motion_02",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_focus_low_motion_03",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_angry_turtle_neck_01",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_angry_turtle_neck_02",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_angry_turtle_neck_03",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_greeting_wave_01",
+    "event_code": "greeting_wave",
+    "condition_description": "인사 손 흔들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_greeting_wave_02",
+    "event_code": "greeting_wave",
+    "condition_description": "인사 손 흔들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_greeting_wave_03",
+    "event_code": "greeting_wave",
+    "condition_description": "인사 손 흔들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_jump_hand_up_01",
+    "event_code": "jump_hand_up",
+    "condition_description": "점프 손 들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_jump_hand_up_02",
+    "event_code": "jump_hand_up",
+    "condition_description": "점프 손 들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_jump_hand_up_03",
+    "event_code": "jump_hand_up",
+    "condition_description": "점프 손 들기 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_surprised_face_close_01",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_surprised_face_close_02",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_surprised_face_close_03",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_head_down_01",
+    "event_code": "head_down",
+    "condition_description": "고개 숙임 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_head_down_02",
+    "event_code": "head_down",
+    "condition_description": "고개 숙임 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_head_down_03",
+    "event_code": "head_down",
+    "condition_description": "고개 숙임 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_posture_recovered_01",
+    "event_code": "posture_recovered",
+    "condition_description": "자세 교정 완료 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_posture_recovered_02",
+    "event_code": "posture_recovered",
+    "condition_description": "자세 교정 완료 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_posture_recovered_03",
+    "event_code": "posture_recovered",
+    "condition_description": "자세 교정 완료 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_head_01",
+    "event_code": "character_touch_head",
+    "condition_description": "머리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_head_02",
+    "event_code": "character_touch_head",
+    "condition_description": "머리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_head_03",
+    "event_code": "character_touch_head",
+    "condition_description": "머리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_body_01",
+    "event_code": "character_touch_body",
+    "condition_description": "몸 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_body_02",
+    "event_code": "character_touch_body",
+    "condition_description": "몸 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_body_03",
+    "event_code": "character_touch_body",
+    "condition_description": "몸 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_legs_01",
+    "event_code": "character_touch_legs",
+    "condition_description": "다리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_legs_02",
+    "event_code": "character_touch_legs",
+    "condition_description": "다리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_legs_03",
+    "event_code": "character_touch_legs",
+    "condition_description": "다리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_user_returned_01",
+    "event_code": "user_returned",
+    "condition_description": "사용자 복귀 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_user_returned_02",
+    "event_code": "user_returned",
+    "condition_description": "사용자 복귀 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_user_returned_03",
+    "event_code": "user_returned",
+    "condition_description": "사용자 복귀 이벤트가 발생했을 때 후보가 되는 대사"
+  }
+]
