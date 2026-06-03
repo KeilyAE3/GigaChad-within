@@ -56,9 +56,20 @@ type DragStart = {
 
 type WebcamLaunchResult = {
   ok: boolean;
-  status: "started" | "already_running" | "not_configured" | "missing_cwd" | "error";
+  status:
+    | "launching"
+    | "running"
+    | "stopping"
+    | "exited"
+    | "failed"
+    | "already_running"
+    | "not_configured"
+    | "missing_cwd"
+    | "error";
   message: string;
   cwd?: string;
+  detectedPath?: string;
+  searchedPaths?: string[];
 };
 
 type MateWindowCssProperties = CSSProperties & {
@@ -97,6 +108,8 @@ declare global {
       setInteraction?: (payload: { state: Extract<MateState, "talk">; durationMs: number }) => void;
       holdReaction?: (payload: { durationMs: number }) => void;
       launchWebcamModule?: () => Promise<WebcamLaunchResult>;
+      stopWebcamModule?: () => Promise<WebcamLaunchResult>;
+      onWebcamStatus?: (callback: (payload: WebcamLaunchResult) => void) => () => void;
       onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
       onMateEvent?: (callback: (payload: MateEventPayload) => void) => () => void;
     };
@@ -518,11 +531,20 @@ function SettingsWindow() {
   const [formTime, setFormTime] = useState("10:30");
   const [formLead, setFormLead] = useState(60);
   const [isLaunchingWebcam, setIsLaunchingWebcam] = useState(false);
+  const [isStoppingWebcam, setIsStoppingWebcam] = useState(false);
   const [webcamLaunchStatus, setWebcamLaunchStatus] = useState<WebcamLaunchResult | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    return window.desktopMate?.onWebcamStatus?.((status) => {
+      setWebcamLaunchStatus(status);
+      setIsLaunchingWebcam(status.status === "launching");
+      setIsStoppingWebcam(status.status === "stopping");
+    });
   }, []);
 
   const routineSummaries = useMemo(
@@ -578,7 +600,11 @@ function SettingsWindow() {
 
   async function handleLaunchWebcamModule() {
     setIsLaunchingWebcam(true);
-    setWebcamLaunchStatus(null);
+    setWebcamLaunchStatus({
+      ok: true,
+      status: "launching",
+      message: "웹캠 모듈 실행 중...",
+    });
 
     try {
       const result = await window.desktopMate?.launchWebcamModule?.();
@@ -597,6 +623,34 @@ function SettingsWindow() {
       });
     } finally {
       setIsLaunchingWebcam(false);
+    }
+  }
+
+  async function handleStopWebcamModule() {
+    setIsStoppingWebcam(true);
+    setWebcamLaunchStatus({
+      ok: true,
+      status: "stopping",
+      message: "웹캠 모듈 종료 중...",
+    });
+
+    try {
+      const result = await window.desktopMate?.stopWebcamModule?.();
+      setWebcamLaunchStatus(
+        result ?? {
+          ok: false,
+          status: "error",
+          message: "웹캠 종료 브리지를 사용할 수 없습니다.",
+        },
+      );
+    } catch (error) {
+      setWebcamLaunchStatus({
+        ok: false,
+        status: "error",
+        message: error instanceof Error ? `웹캠 모듈 종료 실패: ${error.message}` : "웹캠 모듈 종료 실패",
+      });
+    } finally {
+      setIsStoppingWebcam(false);
     }
   }
 
@@ -732,11 +786,17 @@ function SettingsWindow() {
           <div className="integration-actions">
             <button
               className="webcam-launch-button"
-              disabled={isLaunchingWebcam}
-              onClick={handleLaunchWebcamModule}
+              disabled={isLaunchingWebcam || isStoppingWebcam}
+              onClick={webcamLaunchStatus?.status === "running" ? handleStopWebcamModule : handleLaunchWebcamModule}
               type="button"
             >
-              {isLaunchingWebcam ? "웹캠 모듈 실행 중..." : "웹캠 모듈 실행"}
+              {isStoppingWebcam
+                ? "웹캠 모듈 종료 중..."
+                : webcamLaunchStatus?.status === "running"
+                  ? "웹캠 모듈 중지"
+                  : isLaunchingWebcam
+                    ? "웹캠 모듈 실행 중..."
+                    : "웹캠 모듈 실행"}
             </button>
             {webcamLaunchStatus && (
               <p className={`integration-status ${webcamLaunchStatus.ok ? "is-ok" : "is-error"}`}>
