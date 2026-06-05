@@ -1,13 +1,18 @@
 [
   {
     "event_code": "idle_default",
-    "event_name": "대기 기본 상태",
-    "description": "특별한 감지 이벤트가 없는 기본 대기 상태"
+    "event_name": "기본 대기",
+    "description": "웹캠 또는 마우스 입력에서 특별한 상호작용이 감지되지 않을 때 실행되는 기본 대기 상태"
+  },
+  {
+    "event_code": "walk_default",
+    "event_name": "기본 걷기",
+    "description": "특별한 웹캠 상호작용이나 마우스 입력이 없을 때 캐릭터가 화면 위를 자연스럽게 걸어다니는 상태"
   },
   {
     "event_code": "sleepy_no_face",
-    "event_name": "졸기 얼굴 미검출",
-    "description": "사용자 얼굴이 카메라에서 감지되지 않거나 졸림으로 추정될 때"
+    "event_name": "얼굴 장시간 미검출 졸기",
+    "description": "웹캠에서 사용자의 얼굴이 일정 시간 이상 감지되지 않을 때 졸기 또는 잠자는 애니메이션을 실행하는 이벤트"
   },
   {
     "event_code": "focus_low_motion",
@@ -16,18 +21,28 @@
   },
   {
     "event_code": "angry_turtle_neck",
-    "event_name": "화내기 거북목 감지",
-    "description": "목이 앞으로 나온 자세가 감지되어 교정 반응이 필요할 때"
+    "event_name": "거북목 감지 화내기",
+    "description": "웹캠에서 사용자의 목이 앞으로 나온 거북목 자세가 일정 시간 이상 감지될 때 캐릭터가 화를 내거나 자세 교정을 유도하는 애니메이션을 실행하는 이벤트"
   },
   {
     "event_code": "greeting_wave",
-    "event_name": "인사 손 흔들기 감지",
-    "description": "사용자가 손을 흔들어 인사하는 동작이 감지될 때"
+    "event_name": "손 흔들기 인사",
+    "description": "웹캠에서 사용자의 손 흔들기 동작이 감지되거나 프로그램 실행 직후 사용자를 맞이할 때 인사 애니메이션을 실행하는 이벤트"
   },
   {
     "event_code": "jump_hand_up",
-    "event_name": "점프 손 들기 감지",
-    "description": "사용자가 손을 들거나 크게 반응하는 동작이 감지될 때"
+    "event_name": "손 들기 감지 점프",
+    "description": "웹캠에서 사용자가 손을 들거나 크게 반응하는 hands up 동작이 감지될 때 점프 애니메이션을 실행하는 이벤트"
+  },
+  {
+    "event_code": "grab_click",
+    "event_name": "마우스 클릭 잡기",
+    "description": "사용자가 마우스로 캐릭터를 클릭했을 때 캐릭터가 잡힌 상태로 전환되는 이벤트"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "event_name": "더블클릭 깜짝 놀람",
+    "description": "사용자가 캐릭터를 마우스로 더블클릭했을 때 캐릭터가 깜짝 놀라는 애니메이션을 실행하는 이벤트"
   },
   {
     "event_code": "surprised_face_close",
