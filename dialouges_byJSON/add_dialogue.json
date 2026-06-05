@@ -1,0 +1,704 @@
+[
+  {
+    "dialogue_code": "bocchi_idle_default_01",
+    "character_code": "bocchi_gotoh",
+    "dialogue_text": "아, 지금은 조용하네요... 저는 여기서 조용히 기다리고 있을게요.",
+    "tone": "soft_shy",
+    "emotion": "calm",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_idle_default_02",
+    "character_code": "bocchi_gotoh",
+    "dialogue_text": "필요하시면 불러주세요. 갑자기 큰 목소리는 못 내지만... 도와볼게요.",
+    "tone": "gentle",
+    "emotion": "friendly",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_idle_default_03",
+    "character_code": "bocchi_gotoh",
+    "dialogue_text": "이런 조용한 시간도 나쁘지 않네요. 같이 천천히 해봐요.",
+    "tone": "calm",
+    "emotion": "reassuring",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_sleepy_no_face_01",
+    "character_code": "bocchi_gotoh",
+    "dialogue_text": "어라, 얼굴이 안 보여요... 잠깐 쉬러 가신 걸까요?",
+    "tone": "worried_soft",
+    "emotion": "concerned",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_sleepy_no_face_02",
+    "character_code": "bocchi_gotoh",
+    "dialogue_text": "혹시 졸리시면 조금 쉬어도 괜찮아요. 저도 조용히 기다릴게요.",
+    "tone": "gentle",
+    "emotion": "sleepy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_sleepy_no_face_03",
+    "character_code": "bocchi_gotoh",
+    "dialogue_text": "사라진 건 아니죠...? 돌아오시면 다시 같이 시작해요.",
+    "tone": "shy_worried",
+    "emotion": "hopeful",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_focus_low_motion_01",
+    "character_code": "bocchi_gotoh",
+    "dialogue_text": "움직임이 적네요... 집중 중이신가 봐요. 방해하지 않을게요.",
+    "tone": "quiet_supportive",
+    "emotion": "focused",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_focus_low_motion_02",
+    "character_code": "bocchi_gotoh",
+    "dialogue_text": "좋은 몰입이에요. 저도 숨죽이고 응원하고 있을게요.",
+    "tone": "encouraging_soft",
+    "emotion": "supportive",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_focus_low_motion_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "지금 흐름, 꽤 좋은 것 같아요... 이대로 조금만 더 가봐요.",
+    "tone": "gentle_encouraging",
+    "emotion": "focused",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_angry_turtle_neck_01",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "아, 목이 앞으로 나왔어요... 조금만 뒤로 당겨볼까요?",
+    "tone": "concerned",
+    "emotion": "worried",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_angry_turtle_neck_02",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "자세가 무너지면 나중에 아플 수 있어요. 천천히 목을 세워봐요.",
+    "tone": "careful_warning",
+    "emotion": "concerned",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_angry_turtle_neck_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "으으... 말하기 조금 민망하지만, 지금 자세는 고치는 게 좋을 것 같아요.",
+    "tone": "shy_scolding",
+    "emotion": "worried",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_greeting_wave_01",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "아, 안녕하세요... 손 흔들어주셔서 고마워요.",
+    "tone": "shy_friendly",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_greeting_wave_02",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "저한테 인사해주신 건가요? 그, 저도 반가워요.",
+    "tone": "bashful",
+    "emotion": "pleased",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_greeting_wave_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "오늘도 같이 해봐요. 제가 조용히 옆에서 도울게요.",
+    "tone": "warm",
+    "emotion": "friendly",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_jump_hand_up_01",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "와, 손을 번쩍 드셨네요... 뭔가 좋은 생각이 난 걸까요?",
+    "tone": "curious_shy",
+    "emotion": "interested",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_jump_hand_up_02",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "발표 모드인가요...? 긴장되면 제가 마음속으로 응원할게요.",
+    "tone": "supportive",
+    "emotion": "encouraging",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_jump_hand_up_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "큰 동작을 보니까 저도 조금 힘이 나요. 좋아요, 해봐요.",
+    "tone": "soft_cheerful",
+    "emotion": "encouraged",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_surprised_face_close_01",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "으앗, 가까워요...! 아, 아니, 싫다는 건 아니고요.",
+    "tone": "startled_shy",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_surprised_face_close_02",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "갑자기 가까워져서 놀랐어요. 화면 밖으로 도망가진 않을게요...",
+    "tone": "nervous_playful",
+    "emotion": "startled",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_surprised_face_close_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "조, 조금만 물러나주시면 더 편하게 이야기할 수 있을 것 같아요.",
+    "tone": "shy_request",
+    "emotion": "uneasy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_head_down_01",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "고개가 많이 내려갔어요... 목이 피곤한 걸지도 몰라요.",
+    "tone": "gentle_concern",
+    "emotion": "concerned",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_head_down_02",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "잠깐만 고개를 들어볼까요? 너무 무리하지는 말고요.",
+    "tone": "soft_guiding",
+    "emotion": "supportive",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_head_down_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "저도 숙이고 있으면 금방 지치더라고요... 같이 자세를 펴봐요.",
+    "tone": "empathetic",
+    "emotion": "worried",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_posture_recovered_01",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "오, 자세가 좋아졌어요. 잘하셨어요... 진짜로요.",
+    "tone": "warm_praise",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_posture_recovered_02",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "조금 편해 보이네요. 그 자세, 잠깐만 더 유지해봐요.",
+    "tone": "encouraging",
+    "emotion": "relieved",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_posture_recovered_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "좋아요... 방금보다 훨씬 안정적으로 보여요.",
+    "tone": "gentle_praise",
+    "emotion": "calm",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_head_01",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "앗, 머리인가요...? 조금 부끄럽지만 괜찮아요.",
+    "tone": "shy",
+    "emotion": "embarrassed",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_head_02",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "쓰다듬어주신 건가요... 고, 고마워요.",
+    "tone": "bashful",
+    "emotion": "pleased",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_head_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "머리를 만지면 갑자기 칭찬받는 느낌이라... 좀 떨리네요.",
+    "tone": "soft_shy",
+    "emotion": "embarrassed",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_body_01",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "앗, 거기는 조심해서 만져주세요... 깜짝 놀랐어요.",
+    "tone": "startled_request",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_body_02",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "부르신 건가요? 제가 여기 있어요... 무슨 일인가요?",
+    "tone": "gentle",
+    "emotion": "curious",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_body_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "갑자기 건드리면 놀라지만... 필요한 일이면 말해주세요.",
+    "tone": "shy_careful",
+    "emotion": "uneasy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_legs_01",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "앗, 다리 쪽은 간지러워요... 조심해주세요.",
+    "tone": "shy_playful",
+    "emotion": "embarrassed",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_legs_02",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "넘어지는 줄 알았어요... 괜찮아요, 아직 서 있어요.",
+    "tone": "startled_playful",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_character_touch_legs_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "다리 쪽을 누르면 이동해야 하나 싶어서 긴장돼요...",
+    "tone": "nervous",
+    "emotion": "uneasy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_user_returned_01",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "돌아오셨네요... 기다리고 있었어요.",
+    "tone": "warm",
+    "emotion": "relieved",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_user_returned_02",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "다녀오셨어요? 다시 같이 시작하면 될 것 같아요.",
+    "tone": "friendly",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "bocchi_user_returned_03",
+    "character_code": "bocchi_the_rock",
+    "dialogue_text": "없어진 줄 알고 조금 걱정했어요... 그래도 돌아와서 다행이에요.",
+    "tone": "shy_worried",
+    "emotion": "relieved",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "idle_default_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "흠흠, 지금은 평화로운 대기 상태인 것이다!",
+    "tone": "playful",
+    "emotion": "neutral",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "idle_default_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "아무 일도 없지만 즌다몬은 빈틈없이 지켜보는 것이다!",
+    "tone": "calm_playful",
+    "emotion": "neutral",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "idle_default_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "조용한 시간인 거다. 이런 때야말로 즌다의 품격이 빛나는 것이다!",
+    "tone": "playful_proud",
+    "emotion": "proud",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "sleepy_no_face_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "어라? 얼굴이 안 보이는 것이다! 어디 간 것이다?",
+    "tone": "worried_playful",
+    "emotion": "concerned",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "sleepy_no_face_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "잠깐 쉬는 중인 거다? 졸리면 무리하지 않는 것이다.",
+    "tone": "gentle",
+    "emotion": "sleepy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "sleepy_no_face_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "화면이 조용한 것이다... 돌아올 때까지 기다려주는 거다!",
+    "tone": "soft_playful",
+    "emotion": "hopeful",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "focus_low_motion_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "오오, 움직임이 적은 것이다. 집중 모드인 거다!",
+    "tone": "encouraging",
+    "emotion": "focused",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "focus_low_motion_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "지금은 방해하면 안 되는 분위기인 것이다. 조용히 응원하는 거다!",
+    "tone": "calm_supportive",
+    "emotion": "focused",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "focus_low_motion_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "그 몰입력, 꽤 대단한 것이다! 이 흐름을 이어가는 거다!",
+    "tone": "cheerful",
+    "emotion": "proud",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "목이 앞으로 나온 것이다! 자세를 바로잡는 거다!",
+    "tone": "scolding_cute",
+    "emotion": "angry",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "거북목 신호인 것이다. 지금 바로 목을 세우는 것이다!",
+    "tone": "warning_cute",
+    "emotion": "concerned",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "으으, 그렇게 있으면 나중에 아픈 것이다! 즌다몬이 보고 있는 거다!",
+    "tone": "firm_cute",
+    "emotion": "angry",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "greeting_wave_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "손을 흔든 것이다! 인사라면 즌다몬도 받아주는 거다!",
+    "tone": "cheerful",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "greeting_wave_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "안녕인 것이다! 알아봐줘서 기쁜 것이다!",
+    "tone": "bright",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "greeting_wave_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "흔들흔들 반가운 신호인 거다. 오늘도 잘 부탁하는 것이다!",
+    "tone": "friendly",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "jump_hand_up_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "손을 번쩍 든 것이다! 발표라도 하는 거다?",
+    "tone": "curious_playful",
+    "emotion": "excited",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "jump_hand_up_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "오오, 기세가 좋은 것이다! 뭔가 떠오른 거야?",
+    "tone": "encouraging",
+    "emotion": "excited",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "jump_hand_up_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "큰 동작을 감지한 것이다! 즌다몬도 덩달아 신나는 거다!",
+    "tone": "cheerful",
+    "emotion": "excited",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "surprised_face_close_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "우왓, 너무 가까운 것이다! 깜짝 놀란 거다!",
+    "tone": "surprised",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "surprised_face_close_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "화면이 꽉 찬 것이다! 조금만 물러나는 거다!",
+    "tone": "warning_cute",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "surprised_face_close_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "갑자기 다가오면 즌다몬도 놀라는 것이다! 그래도 반가운 거다.",
+    "tone": "soft_surprised",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "head_down_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "고개가 내려간 것이다. 목이 힘들어하기 전에 펴는 거다!",
+    "tone": "warning_cute",
+    "emotion": "concerned",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "head_down_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "으음, 아래만 보면 피곤해지는 것이다. 잠깐 고개를 드는 거다!",
+    "tone": "gentle_scolding",
+    "emotion": "worried",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "head_down_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "자세가 축 처진 느낌인 것이다. 즌다몬이 응원할 테니 펴보는 거다!",
+    "tone": "encouraging",
+    "emotion": "supportive",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "posture_recovered_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "오오, 자세가 좋아진 것이다! 훌륭한 것이다!",
+    "tone": "cheerful",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "posture_recovered_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "방금보다 훨씬 안정적인 것이다. 이대로 유지하는 거다!",
+    "tone": "encouraging",
+    "emotion": "proud",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "posture_recovered_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "자세 교정 성공인 것이다! 즌다몬도 만족한 것이다!",
+    "tone": "playful_proud",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_head_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "머리를 만진 것이다? 특별히 허락해주는 거다!",
+    "tone": "playful_shy",
+    "emotion": "embarrassed",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_head_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "쓰다듬는 거라면 나쁘지 않은 것이다... 흐흥.",
+    "tone": "bashful_proud",
+    "emotion": "pleased",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_head_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "즈, 즌다! 갑자기 머리는 놀라는 것이다!",
+    "tone": "surprised_cute",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_body_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "몸을 콕 누른 것이다! 무슨 볼일인 거다?",
+    "tone": "curious_playful",
+    "emotion": "curious",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_body_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "잡으려는 거야? 즌다몬은 그렇게 쉽게 잡히지 않는 것이다!",
+    "tone": "playful",
+    "emotion": "alert",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_body_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "건드렸으면 용건을 말하는 것이다! 듣고는 있는 거다.",
+    "tone": "playful_complaint",
+    "emotion": "curious",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_legs_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "다리를 건드리면 균형이 흔들리는 것이다!",
+    "tone": "surprised_cute",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_legs_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "어어, 넘어질 뻔한 것이다! 조심하는 거다!",
+    "tone": "warning_playful",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_legs_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "다리 쪽은 간지러운 것이다. 장난은 적당히 하는 거다!",
+    "tone": "playful_complaint",
+    "emotion": "embarrassed",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "user_returned_01",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "돌아온 것이다! 즌다몬을 기다리게 한 것이다!",
+    "tone": "playful_complaint",
+    "emotion": "relieved",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "user_returned_02",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "다녀온 거다? 다시 시작하면 되는 것이다!",
+    "tone": "friendly",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "user_returned_03",
+    "character_code": "zundamon_demo",
+    "dialogue_text": "음, 무사히 돌아와서 다행인 것이다. 이제 같이 해보는 거다!",
+    "tone": "warm_playful",
+    "emotion": "relieved",
+    "source": "llm_generated_updated",
+    "is_active": true
+  }
+]

@@ -33,6 +33,7 @@ button {
 }
 
 .mate-overlay {
+  --mate-size: 112px;
   position: relative;
   width: 100vw;
   height: 100vh;
@@ -44,7 +45,7 @@ button {
 .speech-bubble {
   position: absolute;
   right: 8px;
-  bottom: 130px;
+  bottom: calc(var(--mate-size) + 28px);
   z-index: 4;
   width: max-content;
   max-width: 230px;
@@ -78,16 +79,19 @@ button {
   padding: 0;
   background: transparent;
   transform-origin: 50% 100%;
-  transition: filter 160ms ease, opacity 160ms ease;
+  transition:
+    filter 160ms ease,
+    opacity 160ms ease,
+    translate 180ms ease-out;
   -webkit-app-region: no-drag;
 }
 
 .mate.state-walk {
-  animation: walk-bob 760ms infinite ease-in-out;
+  animation: none;
 }
 
 .mate.state-talk {
-  animation: talk-pop 420ms infinite ease-in-out;
+  animation: none;
 }
 
 .mate.state-fall {
@@ -97,11 +101,11 @@ button {
 }
 
 .mate.state-sit {
-  animation: sit-breathe 1800ms infinite ease-in-out;
+  animation: none;
 }
 
 .mate.state-idle {
-  animation: idle-breathe 2200ms infinite ease-in-out;
+  animation: none;
 }
 
 .mate.state-drag {
@@ -112,12 +116,20 @@ button {
 .mate.state-crawl-wall-left,
 .mate.state-crawl-wall-right,
 .mate.state-cling-wall {
-  animation: wall-cling 1200ms infinite ease-in-out;
+  animation: none;
 }
 
 .mate.state-focus {
   opacity: 0.72;
   filter: saturate(0.7);
+}
+
+.mate.has-visual-offset {
+  animation: none;
+  transition:
+    filter 160ms ease,
+    opacity 160ms ease,
+    translate 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .image-mate img {
@@ -249,18 +261,22 @@ button {
 
 .overlay-toast,
 .overlay-alert {
-  position: absolute;
-  right: 8px;
+  position: fixed;
+  right: 16px;
   z-index: 5;
   width: 230px;
+  max-width: calc(100vw - 32px);
 }
 
 .overlay-toast {
-  bottom: 130px;
+  bottom: 16px;
 }
 
 .overlay-alert {
-  bottom: 130px;
+  top: auto;
+  bottom: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
 }
 
 .settings-shell {
@@ -338,6 +354,26 @@ button {
   margin: 0 auto;
 }
 
+.settings-grid > .settings-panel:nth-of-type(1) {
+  order: 1;
+}
+
+.settings-grid > .integration-panel {
+  order: 2;
+}
+
+.settings-grid > .settings-panel:nth-of-type(2) {
+  order: 3;
+}
+
+.settings-grid > .schedule-panel {
+  order: 4;
+}
+
+.settings-grid > .management-panel {
+  order: 5;
+}
+
 .panel-section {
   border: 1px solid rgba(174, 255, 244, 0.14);
   border-radius: 8px;
@@ -347,7 +383,6 @@ button {
   backdrop-filter: blur(18px);
 }
 
-.status-panel,
 .schedule-panel {
   grid-row: auto;
 }
@@ -367,49 +402,6 @@ button {
 .schedule-item small {
   color: #8bb4b5;
   font-size: 0.86rem;
-}
-
-.desktop-preview {
-  position: relative;
-  min-height: 150px;
-  margin-top: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(150, 255, 238, 0.18);
-  border-radius: 8px;
-  background:
-    linear-gradient(rgba(105, 255, 231, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(105, 255, 231, 0.04) 1px, transparent 1px),
-    linear-gradient(160deg, #121a22, #0b1117 58%, #101d1f);
-  background-size: 34px 34px, 34px 34px, auto;
-}
-
-.preview-window {
-  position: absolute;
-  border: 1px solid rgba(174, 255, 244, 0.14);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.browser-window {
-  top: 22px;
-  left: 7%;
-  width: 48%;
-  height: 78px;
-}
-
-.memo-window {
-  right: 8%;
-  bottom: 36px;
-  width: 34%;
-  height: 62px;
-}
-
-.preview-mate {
-  position: absolute;
-  left: 22px;
-  bottom: 16px;
-  max-width: 420px;
-  color: #cdeeee;
 }
 
 .quiet-toast,
@@ -467,21 +459,15 @@ button {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.dev-panel summary {
-  color: #eaffff;
-  cursor: pointer;
-  font-weight: 800;
-}
-
-.dev-tools {
-  display: grid;
-  gap: 10px;
-  margin-top: 12px;
-}
-
 .integration-actions {
   display: grid;
   gap: 8px;
+}
+
+.management-panel {
+  display: grid;
+  gap: 12px;
+  align-content: start;
 }
 
 .webcam-launch-button:disabled {
@@ -495,6 +481,7 @@ button {
   padding: 10px 12px;
   color: #d8fbfa;
   background: rgba(255, 255, 255, 0.07);
+  white-space: pre-line;
 }
 
 .integration-status.is-ok {
@@ -528,7 +515,25 @@ button {
 
 .schedule-item span {
   display: grid;
+  flex: 1;
   gap: 3px;
+  min-width: 0;
+}
+
+.schedule-delete-button {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 151, 151, 0.24);
+  border-radius: 8px;
+  color: #ffd8d8;
+  background: rgba(255, 126, 126, 0.12);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.schedule-delete-button:hover {
+  background: rgba(255, 126, 126, 0.2);
 }
 
 .empty-text {
@@ -565,57 +570,11 @@ button {
   border-radius: 8px;
 }
 
-@keyframes walk-bob {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -7px;
-  }
-}
-
-@keyframes talk-pop {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -4px;
-    scale: 1.04;
-  }
-}
-
-@keyframes idle-breathe {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -2px;
-  }
-}
-
-@keyframes sit-breathe {
-  0%,
-  100% {
-    translate: 0 4px;
-    scale: 1.03 0.96;
-  }
-  50% {
-    translate: 0 1px;
-    scale: 1.02 0.98;
-  }
-}
-
-@keyframes wall-cling {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -3px;
-  }
+.settings-panel input[type="range"] {
+  min-height: 28px;
+  padding: 0;
+  accent-color: #78ffe8;
+  cursor: pointer;
 }
 
 @keyframes bubble-in {

@@ -25,8 +25,19 @@ contextBridge.exposeInMainWorld("desktopMate", {
   setInteraction(payload) {
     ipcRenderer.send("mate:set-interaction", payload);
   },
+  holdReaction(payload) {
+    ipcRenderer.send("mate:hold-reaction", payload);
+  },
   launchWebcamModule() {
     return ipcRenderer.invoke("webcam:launch");
+  },
+  stopWebcamModule() {
+    return ipcRenderer.invoke("webcam:stop");
+  },
+  onWebcamStatus(callback) {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("webcam:status", listener);
+    return () => ipcRenderer.removeListener("webcam:status", listener);
   },
   onSnapshot(callback) {
     const listener = (_event, snapshot) => callback(snapshot);

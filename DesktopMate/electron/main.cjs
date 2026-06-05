@@ -4,10 +4,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
-const mateWindowSize = { width: 260, height: 240 };
+const minMateWindowSize = { width: 260, height: 240 };
+let mateWindowSize = { ...minMateWindowSize };
 const floorGap = 18;
 const tickMs = 45;
 const gravity = 2.4;
+const reactionIdleSettleMs = 900;
 
 let mateWindow;
 let settingsWindow;
@@ -33,6 +35,7 @@ const mate = {
   wallDirection: -1,
   stateUntil: Date.now() + 9000,
   focusMode: false,
+  autoMovementPausedUntil: 0,
 };
 
 function rendererUrl(windowName) {
@@ -41,6 +44,44 @@ function rendererUrl(windowName) {
 
   const indexPath = path.join(app.getAppPath(), "dist", "index.html");
   return `${pathToFileURL(indexPath).toString()}?window=${windowName}`;
+}
+
+function getAnimationManifest() {
+  try {
+    const manifestPath = path.join(__dirname, "..", "src", "assets", "character", "manifest.json");
+    return JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function isManifestAnimationEnabled(animationKey) {
+  const manifest = getAnimationManifest();
+  const animation = manifest?.animations?.[animationKey];
+  if (!animation) return false;
+  if (Array.isArray(animation)) return animation.length > 0;
+  if (animation.enabled === false) return false;
+  return Array.isArray(animation.frames) && animation.frames.length > 0;
+}
+
+function canUseWallActions() {
+  return (
+    isManifestAnimationEnabled("crawl-wall-left") &&
+    isManifestAnimationEnabled("crawl-wall-right") &&
+    isManifestAnimationEnabled("cling-wall")
+  );
+}
+
+function isAutoMovementPaused() {
+  return Date.now() < mate.autoMovementPausedUntil;
+}
+
+function pauseAutoMovement(durationMs = 2200) {
+  mate.autoMovementPausedUntil = Date.now() + durationMs + reactionIdleSettleMs;
+  if (mate.state !== "drag" && mate.state !== "fall" && mate.state !== "focus") {
+    mate.velocityY = 0;
+    enterState("idle", durationMs + reactionIdleSettleMs);
+  }
 }
 
 function resolveEventBridgePath() {
@@ -60,6 +101,18 @@ function resolveWorkspacePath(...segments) {
   return path.join(path.dirname(appRoot), ...segments);
 }
 
+const webcamPoseModelCandidates = [
+  ["HealthModule", "posemodel.py"],
+  ["WebcamModule", "posemodel.py"],
+  ["webcam_inbeom", "posemodel.py"],
+  ["webcam", "posemodel.py"],
+  ["health-module", "posemodel.py"],
+];
+
+function getWebcamCandidatePaths() {
+  return webcamPoseModelCandidates.map((segments) => resolveWorkspacePath(...segments));
+}
+
 function parseWebcamArgs() {
   const value = process.env.DESKTOPMATE_WEBCAM_ARGS_JSON;
   if (!value) return [];
@@ -76,30 +129,201 @@ function parseWebcamArgs() {
   return [];
 }
 
-function getWebcamLaunchConfig() {
+function parseCommandLine(commandLine) {
+  const args = [];
+  let current = "";
+  let quote = null;
+
+  for (const char of commandLine.trim()) {
+    if ((char === '"' || char === "'") && !quote) {
+      quote = char;
+      continue;
+    }
+    if (char === quote) {
+      quote = null;
+      continue;
+    }
+    if (char === " " && !quote) {
+      if (current) {
+        args.push(current);
+        current = "";
+      }
+      continue;
+    }
+    current += char;
+  }
+
+  if (current) args.push(current);
+  return args;
+}
+
+function resolveWebcamCommand() {
+  // DESKTOPMATE_WEBCAM_COMMAND wins. Otherwise, keep the webcam module external and
+  // scan known team-project launcher locations.
+  const searchedPaths = getWebcamCandidatePaths();
+  const envCommand = process.env.DESKTOPMATE_WEBCAM_COMMAND?.trim();
+  const envCwd = process.env.DESKTOPMATE_WEBCAM_CWD?.trim();
+
+  if (envCommand) {
+    const [command, ...inlineArgs] = parseCommandLine(envCommand);
+    if (!command) return null;
+
+    return {
+      command,
+      args: [...inlineArgs, ...parseWebcamArgs()],
+      cwd: envCwd || resolveWorkspacePath(),
+      source: "env",
+      searchedPaths,
+    };
+  }
+
+  const detectedPath = searchedPaths.find((candidatePath) => fs.existsSync(candidatePath));
+  if (!detectedPath) return { source: "not_found", searchedPaths };
+
   return {
-    command: process.env.DESKTOPMATE_WEBCAM_COMMAND?.trim() ?? "",
-    args: parseWebcamArgs(),
-    cwd: process.env.DESKTOPMATE_WEBCAM_CWD?.trim() || resolveWorkspacePath("webcam_inbeom"),
+    command: process.env.DESKTOPMATE_PYTHON_COMMAND?.trim() || "python",
+    args: [detectedPath],
+    cwd: path.dirname(detectedPath),
+    source: "auto-detected",
+    detectedPath,
+    searchedPaths,
   };
 }
 
-function launchWebcamModule() {
-  if (webcamProcess) {
+function formatCommandForMessage(config) {
+  return [config.command, ...config.args].join(" ");
+}
+
+function trimProcessOutput(output) {
+  return output
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter(Boolean)
+    .slice(-8)
+    .join("\n")
+    .slice(-1600);
+}
+
+function hasPythonImportError(output) {
+  return /ModuleNotFoundError|ImportError|No module named ['"](?:cv2|mediapipe)['"]|No module named/i.test(output);
+}
+
+function buildWebcamFailureMessage(reason, stderr, stdout) {
+  const output = trimProcessOutput([stderr, stdout].filter(Boolean).join("\n"));
+  const hint = hasPythonImportError(output)
+    ? "\n\n필요한 Python 패키지가 없을 수 있습니다. 웹캠 모듈을 실행하는 Python 환경에 opencv-python, mediapipe가 설치되어 있는지 확인해 주세요.\n예: python -m pip install opencv-python mediapipe"
+    : "";
+  const details = output ? `\n\n${output}` : "";
+  return `${reason}${hint}${details}`;
+}
+
+function sendWebcamStatus(targetWebContents, payload) {
+  if (!targetWebContents?.isDestroyed?.()) {
+    targetWebContents.send("webcam:status", payload);
+  }
+}
+
+function stopWebcamModule(targetWebContents) {
+  if (!webcamProcess) {
     return Promise.resolve({
       ok: false,
-      status: "already_running",
-      message: "웹캠 모듈 실행 요청이 이미 처리 중입니다.",
+      status: "exited",
+      message: "실행 중인 웹캠 모듈이 없습니다.",
     });
   }
 
-  const config = getWebcamLaunchConfig();
-  if (!config.command) {
+  const child = webcamProcess;
+  sendWebcamStatus(targetWebContents, {
+    ok: true,
+    status: "stopping",
+    message: "웹캠 모듈 종료 중...",
+  });
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let taskkillTimer = null;
+
+    const settle = (payload) => {
+      if (settled) return;
+      settled = true;
+      if (taskkillTimer) clearTimeout(taskkillTimer);
+      sendWebcamStatus(targetWebContents, payload);
+      resolve(payload);
+    };
+
+    child.once("close", () => {
+      if (webcamProcess === child) {
+        webcamProcess = null;
+      }
+      settle({
+        ok: true,
+        status: "exited",
+        message: "웹캠 모듈이 종료되었습니다.",
+      });
+    });
+
+    try {
+      child.kill();
+    } catch (error) {
+      if (webcamProcess === child) {
+        webcamProcess = null;
+      }
+      settle({
+        ok: false,
+        status: "failed",
+        message: `웹캠 모듈 종료 실패: ${error.message}`,
+      });
+      return;
+    }
+
+    if (process.platform === "win32" && child.pid) {
+      taskkillTimer = setTimeout(() => {
+        if (settled) return;
+        const killer = spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+          shell: false,
+          stdio: "ignore",
+          windowsHide: true,
+        });
+        killer.once("error", (error) => {
+          settle({
+            ok: false,
+            status: "failed",
+            message: `웹캠 모듈 강제 종료 실패: ${error.message}`,
+          });
+        });
+        killer.once("close", () => {
+          if (webcamProcess === child) {
+            webcamProcess = null;
+          }
+          settle({
+            ok: true,
+            status: "exited",
+            message: "웹캠 모듈이 종료되었습니다.",
+          });
+        });
+      }, 1200);
+      taskkillTimer.unref?.();
+    }
+  });
+}
+
+function launchWebcamModule(targetWebContents) {
+  if (webcamProcess) {
+    return Promise.resolve({
+      ok: true,
+      status: "running",
+      message: "웹캠 모듈이 이미 실행 중입니다.",
+    });
+  }
+
+  const config = resolveWebcamCommand();
+  if (!config || config.source === "not_found") {
     return Promise.resolve({
       ok: false,
       status: "not_configured",
-      message: "웹캠 실행 명령이 아직 설정되지 않았습니다. DESKTOPMATE_WEBCAM_COMMAND를 설정해 주세요.",
-      cwd: config.cwd,
+      message:
+        "웹캠 실행 파일을 찾지 못했습니다. DESKTOPMATE_WEBCAM_COMMAND를 설정하거나, HealthModule/posemodel.py, WebcamModule/posemodel.py, webcam_inbeom/posemodel.py 위치를 확인해 주세요.",
+      searchedPaths: config?.searchedPaths ?? getWebcamCandidatePaths(),
     });
   }
   if (!fs.existsSync(config.cwd)) {
@@ -108,58 +332,106 @@ function launchWebcamModule() {
       status: "missing_cwd",
       message: `웹캠 작업 폴더를 찾을 수 없습니다: ${config.cwd}`,
       cwd: config.cwd,
+      searchedPaths: config.searchedPaths,
     });
   }
 
   return new Promise((resolve) => {
     let settled = false;
+    let stderr = "";
+    let stdout = "";
+    const healthCheckMs = 2000;
+    const settle = (payload) => {
+      if (settled) return;
+      settled = true;
+      resolve(payload);
+    };
+
+    const appendOutput = (kind, chunk) => {
+      const next = chunk.toString();
+      if (kind === "stderr") {
+        stderr = `${stderr}${next}`.slice(-5000);
+      } else {
+        stdout = `${stdout}${next}`.slice(-5000);
+      }
+    };
 
     try {
       const child = spawn(config.command, config.args, {
         cwd: config.cwd,
-        detached: true,
         shell: false,
-        stdio: "ignore",
+        stdio: ["ignore", "pipe", "pipe"],
         windowsHide: false,
       });
 
       webcamProcess = child;
+      sendWebcamStatus(targetWebContents, {
+        ok: true,
+        status: "launching",
+        message: "웹캠 모듈 실행 중...",
+        cwd: config.cwd,
+        detectedPath: config.detectedPath,
+      });
+
+      child.stdout?.on("data", (chunk) => appendOutput("stdout", chunk));
+      child.stderr?.on("data", (chunk) => appendOutput("stderr", chunk));
 
       child.once("error", (error) => {
         webcamProcess = null;
-        if (settled) return;
-        settled = true;
-        resolve({
+        const payload = {
           ok: false,
-          status: "error",
-          message: `웹캠 모듈 실행 실패: ${error.message}`,
+          status: "failed",
+          message: `웹캠 모듈 실행 실패: ${formatCommandForMessage(config)} (${error.message})`,
           cwd: config.cwd,
-        });
+        };
+        sendWebcamStatus(targetWebContents, payload);
+        settle(payload);
       });
 
-      child.once("exit", () => {
+      child.once("close", (code, signal) => {
         webcamProcess = null;
+        const exitedCleanly = code === 0;
+        const reason = exitedCleanly
+          ? "웹캠 모듈이 종료되었습니다."
+          : "웹캠 모듈이 실행 직후 종료되었습니다. Python 라이브러리 또는 실행 환경을 확인해 주세요.";
+        const payload = {
+          ok: false,
+          status: exitedCleanly ? "exited" : "failed",
+          message: buildWebcamFailureMessage(
+            signal ? `${reason} signal=${signal}` : `${reason} exit code=${code ?? "unknown"}`,
+            stderr,
+            stdout,
+          ),
+          cwd: config.cwd,
+          detectedPath: config.detectedPath,
+        };
+        sendWebcamStatus(targetWebContents, payload);
+        settle(payload);
       });
 
       child.once("spawn", () => {
-        child.unref();
         setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          resolve({
+          if (settled || child.exitCode !== null || child.killed) return;
+          const payload = {
             ok: true,
-            status: "started",
-            message: "웹캠 모듈 실행을 요청했습니다.",
+            status: "running",
+            message:
+              config.source === "auto-detected"
+                ? `웹캠 모듈이 실행 중입니다: ${config.detectedPath}`
+                : "환경변수 명령으로 웹캠 모듈이 실행 중입니다.",
             cwd: config.cwd,
-          });
-        }, 250);
+            detectedPath: config.detectedPath,
+          };
+          sendWebcamStatus(targetWebContents, payload);
+          settle(payload);
+        }, healthCheckMs);
       });
     } catch (error) {
       webcamProcess = null;
       resolve({
         ok: false,
-        status: "error",
-        message: `웹캠 모듈 실행 실패: ${error.message}`,
+        status: "failed",
+        message: `웹캠 모듈 실행 실패: ${formatCommandForMessage(config)} (${error.message})`,
         cwd: config.cwd,
       });
     }
@@ -305,6 +577,12 @@ function updateMateVisualRect(rect) {
     width: Math.max(1, Math.round(rect.width)),
     height: Math.max(1, Math.round(rect.height)),
   };
+  if (rect.windowSize) {
+    mateWindowSize = {
+      width: Math.max(minMateWindowSize.width, Math.round(rect.windowSize.width)),
+      height: Math.max(minMateWindowSize.height, Math.round(rect.windowSize.height)),
+    };
+  }
 }
 
 function getVisualEdges(windowX, windowY) {
@@ -414,6 +692,13 @@ function chooseLandingState() {
 }
 
 function enterState(state, durationMs) {
+  if (
+    (state === "crawl-wall-left" || state === "crawl-wall-right" || state === "cling-wall") &&
+    !canUseWallActions()
+  ) {
+    state = "idle";
+  }
+
   if (mate.state !== "talk") mate.previousState = mate.state;
   mate.state = state;
   mate.stateUntil = Date.now() + durationMs;
@@ -522,16 +807,17 @@ function tickWalk(bounds, limits) {
   let x = Math.round(bounds.x + mate.direction * 2);
   const y = limits.floorY;
   const previousDirection = mate.direction;
+  const wallActionsEnabled = canUseWallActions();
 
   if (x >= limits.maxX) {
     x = limits.maxX;
-    if (Math.random() < 0.58) enterState("crawl-wall-right", randomBetween(3200, 7200));
+    if (wallActionsEnabled && Math.random() < 0.58) enterState("crawl-wall-right", randomBetween(3200, 7200));
     else mate.direction = -1;
   }
 
   if (x <= limits.minX) {
     x = limits.minX;
-    if (Math.random() < 0.58) enterState("crawl-wall-left", randomBetween(3200, 7200));
+    if (wallActionsEnabled && Math.random() < 0.58) enterState("crawl-wall-left", randomBetween(3200, 7200));
     else mate.direction = 1;
   }
 
@@ -540,6 +826,13 @@ function tickWalk(bounds, limits) {
 }
 
 function tickWall(bounds, limits) {
+  if (!canUseWallActions()) {
+    mate.velocityY = 0;
+    enterState("idle", randomBetween(1600, 3600));
+    setMateBounds({ ...bounds, y: limits.floorY });
+    return;
+  }
+
   const onLeft = mate.state === "crawl-wall-left";
   const x = onLeft ? limits.minX : limits.maxX;
   let y = Math.round(bounds.y + mate.wallDirection * 1.6);
@@ -572,6 +865,14 @@ function tickFall(bounds, limits) {
 }
 
 function advanceTimedState(bounds, limits) {
+  if (isAutoMovementPaused()) {
+    if (mate.state !== "focus") {
+      mate.velocityY = 0;
+      setMateBounds({ ...bounds, y: limits.floorY });
+    }
+    return;
+  }
+
   if (Date.now() < mate.stateUntil) return;
 
   if (mate.state === "idle" || mate.state === "sit") {
@@ -585,18 +886,26 @@ function advanceTimedState(bounds, limits) {
   }
 
   if (mate.state === "crawl-wall-left" || mate.state === "crawl-wall-right") {
+    if (!canUseWallActions()) {
+      enterState("idle", randomBetween(1600, 3600));
+      return;
+    }
     enterState(Math.random() < 0.5 ? "cling-wall" : "fall", randomBetween(1200, 2600));
     return;
   }
 
   if (mate.state === "cling-wall") {
+    if (!canUseWallActions()) {
+      enterState("idle", randomBetween(1600, 3600));
+      return;
+    }
     const crawlState = mate.surfaceType === "wall-left" ? "crawl-wall-left" : "crawl-wall-right";
     enterState(Math.random() < 0.42 ? crawlState : "fall", randomBetween(2200, 5200));
     return;
   }
 
   if (mate.state === "talk") {
-    enterState(mate.previousState || "walk", randomBetween(2400, 7000));
+    enterState("idle", reactionIdleSettleMs);
   }
 
   if (mate.state === "focus") {
@@ -618,12 +927,15 @@ function startBehaviorLoop() {
     const nextBounds = mateWindow.getBounds();
     const nextLimits = boundsForCurrentDisplay(nextBounds);
 
-    if (mate.state === "walk") tickWalk(nextBounds, nextLimits);
+    const autoMovementPaused = isAutoMovementPaused();
+    if (mate.state === "walk" && !autoMovementPaused) tickWalk(nextBounds, nextLimits);
     if (mate.state === "idle" || mate.state === "sit" || mate.state === "talk" || mate.state === "focus") {
       mate.velocityY = 0;
       setMateBounds({ ...nextBounds, y: nextLimits.floorY });
     }
-    if (mate.state === "crawl-wall-left" || mate.state === "crawl-wall-right") tickWall(nextBounds, nextLimits);
+    if ((mate.state === "crawl-wall-left" || mate.state === "crawl-wall-right") && !autoMovementPaused) {
+      tickWall(nextBounds, nextLimits);
+    }
     if (mate.state === "fall") tickFall(nextBounds, nextLimits);
   }, tickMs);
 }
@@ -702,13 +1014,20 @@ ipcMain.on("mate:set-interaction", (event, payload) => {
   if (interactionTimer) clearTimeout(interactionTimer);
   enterState("talk", payload.durationMs ?? 1600);
   interactionTimer = setTimeout(() => {
-    if (!mate.focusMode && mate.state === "talk") enterState(mate.previousState || "walk", randomBetween(2400, 7000));
+    if (!mate.focusMode && mate.state === "talk") enterState("idle", reactionIdleSettleMs);
   }, payload.durationMs ?? 1600);
+});
+
+ipcMain.on("mate:hold-reaction", (event, payload) => {
+  if (!mateWindow || event.sender !== mateWindow.webContents || mate.focusMode) return;
+  const durationMs = typeof payload?.durationMs === "number" ? payload.durationMs : 2200;
+  pauseAutoMovement(durationMs);
 });
 
 ipcMain.on("settings:open", () => createSettingsWindow());
 
-ipcMain.handle("webcam:launch", () => launchWebcamModule());
+ipcMain.handle("webcam:launch", (event) => launchWebcamModule(event.sender));
+ipcMain.handle("webcam:stop", (event) => stopWebcamModule(event.sender));
 
 app.whenReady().then(() => {
   createMateWindow();
