@@ -59,6 +59,34 @@ const EVENT_FALLBACKS: Record<string, MateEventDefaults> = {
     message: "다시 오셨네요. 같이 이어가요.",
     cooldownMs: 2500,
   },
+  proactive_speak: {
+    targetState: "talk",
+    message: "잠깐 조용해졌네요. 괜찮으세요?",
+    cooldownMs: 30000,
+  },
+  voice_input: {
+    targetState: "talk",
+    cooldownMs: 1000,
+  },
+  ai_chat_response: {
+    targetState: "talk",
+    cooldownMs: 1000,
+  },
+  screen_context_detected: {
+    targetState: "talk",
+    message: "화면에 뭔가 바뀐 것 같아요.",
+    cooldownMs: 30000,
+  },
+  game_detected: {
+    targetState: "talk",
+    message: "게임 중이신가 봐요. 집중해서 해봐요!",
+    cooldownMs: 30000,
+  },
+  app_detected: {
+    targetState: "talk",
+    message: "지금 사용하는 앱을 확인했어요.",
+    cooldownMs: 30000,
+  },
 };
 
 const eventDefaults: Record<string, MateEventDefaults> = {
