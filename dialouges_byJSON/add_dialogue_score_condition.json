@@ -548,5 +548,95 @@
     "max_score": 100,
     "priority": 99,
     "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "walk_default",
+    "dialogue_code": "bocchi_walk_default_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "walk_default",
+    "dialogue_code": "bocchi_walk_default_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "walk_default",
+    "dialogue_code": "bocchi_walk_default_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "grab_click",
+    "dialogue_code": "bocchi_grab_click_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "grab_click",
+    "dialogue_code": "bocchi_grab_click_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "grab_click",
+    "dialogue_code": "bocchi_grab_click_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "dialogue_code": "bocchi_surprised_double_click_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "dialogue_code": "bocchi_surprised_double_click_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "dialogue_code": "bocchi_surprised_double_click_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   }
 ]
