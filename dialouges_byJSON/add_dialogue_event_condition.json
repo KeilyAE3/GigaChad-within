@@ -388,5 +388,130 @@
     "dialogue_code": "user_returned_03",
     "event_code": "user_returned",
     "condition_description": "사용자 복귀 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_walk_default_01",
+    "event_code": "walk_default",
+    "condition_description": "기본 걷기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_walk_default_02",
+    "event_code": "walk_default",
+    "condition_description": "기본 걷기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_walk_default_03",
+    "event_code": "walk_default",
+    "condition_description": "기본 걷기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_grab_click_01",
+    "event_code": "grab_click",
+    "condition_description": "마우스 클릭 잡기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_grab_click_02",
+    "event_code": "grab_click",
+    "condition_description": "마우스 클릭 잡기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_grab_click_03",
+    "event_code": "grab_click",
+    "condition_description": "마우스 클릭 잡기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_surprised_double_click_01",
+    "event_code": "surprised_double_click",
+    "condition_description": "더블클릭 깜짝 놀람 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_surprised_double_click_02",
+    "event_code": "surprised_double_click",
+    "condition_description": "더블클릭 깜짝 놀람 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_surprised_double_click_03",
+    "event_code": "surprised_double_click",
+    "condition_description": "더블클릭 깜짝 놀람 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_idle_default_fatigue_01",
+    "event_code": "idle_default",
+    "condition_description": "기본 대기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_idle_default_affection_01",
+    "event_code": "idle_default",
+    "condition_description": "기본 대기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_walk_default_focus_01",
+    "event_code": "walk_default",
+    "condition_description": "기본 걷기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_walk_default_fatigue_01",
+    "event_code": "walk_default",
+    "condition_description": "기본 걷기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_jump_hand_up_affection_01",
+    "event_code": "jump_hand_up",
+    "condition_description": "손 들기 감지 점프 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_jump_hand_up_fatigue_01",
+    "event_code": "jump_hand_up",
+    "condition_description": "손 들기 감지 점프 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_sleepy_no_face_fatigue_01",
+    "event_code": "sleepy_no_face",
+    "condition_description": "얼굴 장시간 미검출 졸기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_sleepy_no_face_affection_01",
+    "event_code": "sleepy_no_face",
+    "condition_description": "얼굴 장시간 미검출 졸기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_grab_click_anger_01",
+    "event_code": "grab_click",
+    "condition_description": "마우스 클릭 잡기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_grab_click_affection_01",
+    "event_code": "grab_click",
+    "condition_description": "마우스 클릭 잡기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_greeting_wave_affection_01",
+    "event_code": "greeting_wave",
+    "condition_description": "손 흔들기 인사 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_greeting_wave_fatigue_01",
+    "event_code": "greeting_wave",
+    "condition_description": "손 흔들기 인사 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_surprised_double_click_anger_01",
+    "event_code": "surprised_double_click",
+    "condition_description": "더블클릭 깜짝 놀람 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_surprised_double_click_affection_01",
+    "event_code": "surprised_double_click",
+    "condition_description": "더블클릭 깜짝 놀람 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_angry_turtle_neck_anger_01",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 화내기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "bocchi_angry_turtle_neck_affection_01",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 화내기 이벤트가 발생했을 때 후보가 되는 대사"
   }
 ]
