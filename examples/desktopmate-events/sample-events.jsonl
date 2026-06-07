@@ -1,0 +1,4 @@
+{"eventType":"voice_input","source":"asr","message":"오늘 일정 알려줘","targetState":"talk"}
+{"eventType":"ai_chat_response","source":"ai","message":"좋아요. 잠깐 쉬었다가 다시 시작해요.","targetState":"talk"}
+{"eventType":"game_detected","source":"screen_vision","message":"게임 중이시네요. 너무 오래 하진 말아요!","targetState":"talk","context":{"appName":"NIKKE","confidence":0.86}}
+{"eventType":"screen_context_detected","source":"screen_vision","targetState":"talk"}
