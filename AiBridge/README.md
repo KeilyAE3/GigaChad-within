@@ -1,17 +1,18 @@
 # AiBridge
 
-AiBridge는 DesktopMate 외부 AI 응답 생성 모듈이다.
+AiBridge는 DesktopMate 외부에서 AI 응답을 생성하고, 결과를 `event-bridge/mate-events.jsonl`에 JSONL로 append하는 독립 모듈이다.
 
-DesktopMate 내부 코드를 수정하지 않고, `event-bridge/mate-events.jsonl`에 `ai_chat_response` 이벤트를 append해서 DesktopMate 말풍선으로 응답을 전달한다.
+DesktopMate 내부 코드를 직접 수정하지 않고 `ai_chat_response` 이벤트를 보내 말풍선 출력까지 연결한다.
 
-## 1차 범위
+## 현재 범위
 
 - CLI 입력
-- mock AI 응답 생성
+- mock 응답 생성
+- OpenAI Responses API provider
 - JSONL append
 - DesktopMate 말풍선 출력 확인
 
-이번 1차 구현은 실제 LLM API를 호출하지 않는다. Ollama, OpenAI-compatible API, WebSocket, ASR, TTS 연동은 후속 작업으로 남긴다.
+이번 구현은 ASR, TTS, 화면 인식, WebSocket 서버, 메모리 DB를 포함하지 않는다.
 
 ## 실행 순서
 
@@ -45,7 +46,7 @@ C:\study\jabis\event-bridge\mate-events.jsonl
 
 AiBridge는 이 파일을 append 모드로만 열고, 기존 내용을 overwrite하지 않는다.
 
-## payload 예시
+## 전송 payload 예시
 
 ```json
 {
@@ -55,12 +56,63 @@ AiBridge는 이 파일을 append 모드로만 열고, 기존 내용을 overwrite
 }
 ```
 
+AiBridge는 AI 응답 자체가 출력 대상이므로 `message`를 포함한다. 기본 payload에는 `targetState`를 넣지 않고, DesktopMate의 `ai_chat_response` fallback이 `talk` 상태를 결정하게 둔다.
+
+## Provider 설정
+
+기본 provider는 `mock`이다.
+
+```powershell
+$env:AIBRIDGE_PROVIDER="mock"
+python src\main.py
+```
+
+OpenAI provider를 쓰려면 사용자가 직접 API key를 준비해야 한다. 보통 설정해야 하는 값은 다음 세 가지다.
+
+- `AIBRIDGE_PROVIDER=openai`
+- `AIBRIDGE_OPENAI_API_KEY`
+- `AIBRIDGE_OPENAI_MODEL`
+
+`AIBRIDGE_OPENAI_BASE_URL=https://api.openai.com/v1`은 브라우저로 접속하는 웹페이지 주소가 아니라 API 요청의 기준 주소다. 실제 호출 URL은 다음과 같다.
+
+```text
+https://api.openai.com/v1/responses
+```
+
+보통은 base URL을 바꾸지 않아도 된다. 바꿔야 하는 값은 API key와 model이다.
+
+PowerShell 실행 예시:
+
+```powershell
+cd C:\study\jabis\AiBridge
+$env:AIBRIDGE_PROVIDER="openai"
+$env:AIBRIDGE_OPENAI_API_KEY="여기에_실제_API_KEY"
+$env:AIBRIDGE_OPENAI_MODEL="gpt-4.1-mini"
+$env:AIBRIDGE_OPENAI_BASE_URL="https://api.openai.com/v1"
+python src\main.py
+```
+
+API key는 코드에 직접 쓰지 말고 PowerShell 환경변수나 로컬 `.env` 파일로 관리한다. 현재 구현은 환경변수 기준으로 동작하며, `.env` 자동 로딩은 구현하지 않는다.
+
+API key가 없거나 OpenAI 호출이 실패하면 AiBridge 프로세스는 종료되지 않고 mock 응답으로 fallback한다.
+
+## 환경변수
+
+| 이름 | 기본값 | 설명 |
+| --- | --- | --- |
+| `AIBRIDGE_PROVIDER` | `mock` | `mock` 또는 `openai` |
+| `AIBRIDGE_BRIDGE_FILE` | `C:\study\jabis\event-bridge\mate-events.jsonl` | DesktopMate JSONL bridge 파일 |
+| `AIBRIDGE_MAX_REPLY_CHARS` | `300` | 말풍선에 보낼 응답 최대 길이 |
+| `AIBRIDGE_OPENAI_API_KEY` | 없음 | OpenAI provider 사용 시 필요 |
+| `AIBRIDGE_OPENAI_BASE_URL` | `https://api.openai.com/v1` | API 요청 기준 주소 |
+| `AIBRIDGE_OPENAI_MODEL` | `gpt-4.1-mini` | OpenAI Responses API model |
+| `AIBRIDGE_REQUEST_TIMEOUT_SEC` | `20` | API 요청 timeout |
+
 ## message 정책
 
 - AiBridge는 AI 응답 자체가 출력 대상이므로 `message`를 포함한다.
-- 웹캠/화면인식 모듈은 DesktopMate DB/fallback 대사를 쓰기 위해 `message`를 생략할 수 있다.
+- 웹캠/화면인식 모듈은 DesktopMate DB/fallback에 맡기기 위해 `message`를 생략할 수 있다.
 - AiBridge는 기본적으로 확정된 응답 문장을 `message`로 보낸다.
-- 기본 payload에는 `targetState`를 넣지 않는다. DesktopMate의 `ai_chat_response` fallback이 `talk` 상태를 결정하게 둔다.
 
 ## 금지사항
 
