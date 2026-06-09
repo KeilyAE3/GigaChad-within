@@ -67,6 +67,31 @@ $env:AIBRIDGE_PROVIDER="mock"
 python src\main.py
 ```
 
+## 발표/시연용 .env 설정
+
+AiBridge는 시작 시 `C:\study\jabis\AiBridge\.env` 파일을 자동으로 읽는다. PowerShell 환경변수가 이미 설정되어 있으면 그 값이 `.env`보다 우선한다.
+
+`.env` 파일은 git에 커밋하면 안 된다. `.env.example`을 복사해서 `.env`를 만들고, 발표 전에 API key를 넣어두면 실행할 때마다 터미널에 key를 입력하지 않아도 된다.
+
+실행 명령은 단순하게 유지된다.
+
+```powershell
+cd C:\study\jabis\AiBridge
+python src\main.py
+```
+
+OpenAI provider용 `.env` 예시:
+
+```text
+AIBRIDGE_PROVIDER=openai
+AIBRIDGE_OPENAI_API_KEY=your_api_key_here
+AIBRIDGE_OPENAI_BASE_URL=https://api.openai.com/v1
+AIBRIDGE_OPENAI_MODEL=gpt-4.1-mini
+AIBRIDGE_REQUEST_TIMEOUT_SEC=20
+```
+
+실제 API key는 README, 코드, `.env.example`에 적지 말고 로컬 `.env`에만 둔다.
+
 OpenAI provider를 쓰려면 사용자가 직접 API key를 준비해야 한다. 보통 설정해야 하는 값은 다음 세 가지다.
 
 - `AIBRIDGE_PROVIDER=openai`
@@ -92,7 +117,7 @@ $env:AIBRIDGE_OPENAI_BASE_URL="https://api.openai.com/v1"
 python src\main.py
 ```
 
-API key는 코드에 직접 쓰지 말고 PowerShell 환경변수나 로컬 `.env` 파일로 관리한다. 현재 구현은 환경변수 기준으로 동작하며, `.env` 자동 로딩은 구현하지 않는다.
+API key는 코드에 직접 쓰지 말고 PowerShell 환경변수나 로컬 `.env` 파일로 관리한다.
 
 API key가 없거나 OpenAI 호출이 실패하면 AiBridge 프로세스는 종료되지 않고 mock 응답으로 fallback한다.
 

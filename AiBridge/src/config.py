@@ -4,6 +4,37 @@ import os
 from pathlib import Path
 
 
+def _strip_env_quotes(value: str) -> str:
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+        return value[1:-1]
+    return value
+
+
+def _load_env_file(env_path: Path) -> None:
+    if not env_path.exists():
+        return
+
+    try:
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        print(f"[AiBridge] .env 파일을 읽지 못했습니다: {error}")
+        return
+
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+
+        key, value = stripped.split("=", 1)
+        key = key.strip()
+        if not key:
+            continue
+
+        os.environ.setdefault(key, _strip_env_quotes(value.strip()))
+
+
+_load_env_file(Path(__file__).resolve().parents[1] / ".env")
+
 PROJECT_ROOT = Path(os.environ.get("AIBRIDGE_PROJECT_ROOT", r"C:\study\jabis"))
 BRIDGE_FILE = Path(
     os.environ.get(
