@@ -101,6 +101,76 @@ function resolveWorkspacePath(...segments) {
   return path.join(path.dirname(appRoot), ...segments);
 }
 
+const dialogueDatabaseFiles = {
+  characterProfiles: "add_character_profile.json",
+  eventTriggers: "add_event_trigger.json",
+  scoreTypes: "add_score_type.json",
+  dialogues: "add_dialogue.json",
+  dialogueEventConditions: "add_dialogue_event_condition.json",
+  dialogueScoreConditions: "add_dialogue_score_condition.json",
+};
+
+function getDialogueDirCandidates() {
+  const envDir = process.env.DESKTOPMATE_DIALOGUE_DIR?.trim();
+  const appRoot = app.getAppPath();
+  const candidates = [
+    envDir,
+    resolveWorkspacePath("dialouges_byJSON"),
+    path.resolve(process.cwd(), "..", "dialouges_byJSON"),
+    path.resolve(appRoot, "..", "dialouges_byJSON"),
+    path.resolve(__dirname, "..", "..", "dialouges_byJSON"),
+  ].filter(Boolean);
+
+  return [...new Set(candidates.map((candidate) => path.resolve(candidate)))];
+}
+
+function hasDialogueDatabaseFiles(candidateDir) {
+  return Object.values(dialogueDatabaseFiles).every((fileName) => fs.existsSync(path.join(candidateDir, fileName)));
+}
+
+function resolveDialogueDatabaseDir() {
+  const candidates = getDialogueDirCandidates();
+  const found = candidates.find((candidate) => hasDialogueDatabaseFiles(candidate));
+  return {
+    dir: found,
+    searchedPaths: candidates,
+  };
+}
+
+function readDialogueDatabase() {
+  const resolved = resolveDialogueDatabaseDir();
+  if (!resolved.dir) {
+    return {
+      ok: false,
+      error: "dialogue_dir_not_found",
+      searchedPaths: resolved.searchedPaths,
+    };
+  }
+
+  try {
+    const data = {};
+    for (const [key, fileName] of Object.entries(dialogueDatabaseFiles)) {
+      const filePath = path.join(resolved.dir, fileName);
+      data[key] = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    }
+
+    return {
+      ok: true,
+      dir: resolved.dir,
+      searchedPaths: resolved.searchedPaths,
+      data,
+    };
+  } catch (error) {
+    console.warn("[DialogueDatabase] Failed to read external dialogue DB.", error);
+    return {
+      ok: false,
+      dir: resolved.dir,
+      error: error.message,
+      searchedPaths: resolved.searchedPaths,
+    };
+  }
+}
+
 const webcamPoseModelCandidates = [
   ["HealthModule", "posemodel.py"],
   ["WebcamModule", "posemodel.py"],
@@ -1028,6 +1098,7 @@ ipcMain.on("settings:open", () => createSettingsWindow());
 
 ipcMain.handle("webcam:launch", (event) => launchWebcamModule(event.sender));
 ipcMain.handle("webcam:stop", (event) => stopWebcamModule(event.sender));
+ipcMain.handle("dialogue-db:load", () => readDialogueDatabase());
 
 app.whenReady().then(() => {
   createMateWindow();

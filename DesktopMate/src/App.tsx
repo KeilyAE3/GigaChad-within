@@ -1,6 +1,7 @@
 import { FormEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DesktopMate } from "./components/DesktopMate";
 import { SpeechBubble } from "./components/SpeechBubble";
+import { getDialogueDatabaseDiagnostics, setDialogueDatabaseData } from "./engine/dialogueDatabase";
 import { externalMessageToMateEvent } from "./engine/externalMessageAdapter";
 import { emitMateEvent } from "./engine/mateEvents";
 import { mateWebSocketClient } from "./engine/mateWebSocketClient";
@@ -79,6 +80,20 @@ type WebcamLaunchResult = {
   searchedPaths?: string[];
 };
 
+type DialogueDatabaseLoadResult =
+  | {
+      ok: true;
+      dir: string;
+      searchedPaths: string[];
+      data: unknown;
+    }
+  | {
+      ok: false;
+      dir?: string;
+      error?: string;
+      searchedPaths: string[];
+    };
+
 type MateWindowCssProperties = CSSProperties & {
   "--mate-size": string;
 };
@@ -116,6 +131,7 @@ declare global {
       holdReaction?: (payload: { durationMs: number }) => void;
       launchWebcamModule?: () => Promise<WebcamLaunchResult>;
       stopWebcamModule?: () => Promise<WebcamLaunchResult>;
+      loadDialogueDatabase?: () => Promise<DialogueDatabaseLoadResult>;
       onWebcamStatus?: (callback: (payload: WebcamLaunchResult) => void) => () => void;
       onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
       onMateEvent?: (callback: (payload: MateEventPayload) => void) => () => void;
@@ -374,6 +390,28 @@ function MateWindow() {
     setMateState: setState,
     setVisualEvent: showVisualEvent,
   });
+
+  useEffect(() => {
+    let disposed = false;
+    window.desktopMate?.loadDialogueDatabase?.()
+      .then((result) => {
+        if (disposed) return;
+        if (result.ok && setDialogueDatabaseData(result.data, result.dir)) {
+          console.info("[DialogueDatabase] Loaded external dialogue DB.", getDialogueDatabaseDiagnostics());
+          return;
+        }
+        console.warn("[DialogueDatabase] Using bundled fallback dialogue DB.", result);
+      })
+      .catch((error) => {
+        if (!disposed) {
+          console.warn("[DialogueDatabase] Failed to load runtime dialogue DB. Using bundled fallback.", error);
+        }
+      });
+
+    return () => {
+      disposed = true;
+    };
+  }, []);
 
   useEffect(() => {
     return window.desktopMate?.onMateEvent?.((payload) => {

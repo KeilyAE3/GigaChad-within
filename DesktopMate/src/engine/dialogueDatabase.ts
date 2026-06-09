@@ -51,6 +51,15 @@ type DialogueScoreConditionRecord = {
   max_score: number;
 };
 
+export type DialogueDatabaseData = {
+  characterProfiles: CharacterProfileRecord[];
+  eventTriggers: EventTriggerRecord[];
+  scoreTypes: ScoreTypeRecord[];
+  dialogues: DialogueRecord[];
+  dialogueEventConditions: DialogueEventConditionRecord[];
+  dialogueScoreConditions: DialogueScoreConditionRecord[];
+};
+
 export type DialogueLookupResult = {
   message: string;
   dialogueCode: string;
@@ -107,32 +116,83 @@ const defaultScores: Required<MateEventScores> = {
   affection: 50,
 };
 
-const characterProfileRecords = characterProfiles as CharacterProfileRecord[];
-const scoreTypeRecords = scoreTypes as ScoreTypeRecord[];
-const eventTriggerRecords = eventTriggers as EventTriggerRecord[];
-const dialogueRecords = dialogues as DialogueRecord[];
-const eventConditionRecords = dialogueEventConditions as DialogueEventConditionRecord[];
-const scoreConditionRecords = dialogueScoreConditions as DialogueScoreConditionRecord[];
+const bundledDialogueDatabaseData: DialogueDatabaseData = {
+  characterProfiles: characterProfiles as CharacterProfileRecord[],
+  eventTriggers: eventTriggers as EventTriggerRecord[],
+  scoreTypes: scoreTypes as ScoreTypeRecord[],
+  dialogues: dialogues as DialogueRecord[],
+  dialogueEventConditions: dialogueEventConditions as DialogueEventConditionRecord[],
+  dialogueScoreConditions: dialogueScoreConditions as DialogueScoreConditionRecord[],
+};
 
-export const dialogueCharacterCodes = new Set(characterProfileRecords.map((profile) => profile.character_code));
-export const dialogueScoreCodes = new Set(scoreTypeRecords.map((scoreType) => scoreType.score_code));
+let dialogueDatabaseSource = "bundled-fallback";
+let activeDialogueDatabaseData = bundledDialogueDatabaseData;
+let dialogueCharacterCodes = new Set<string>();
+let dialogueScoreCodes = new Set<ScoreCode>();
+let eventTriggersByCode = new Map<string, EventTriggerRecord>();
+let dialoguesByCode = new Map<string, DialogueRecord>();
+let eventConditionsByEventCode = new Map<string, string[]>();
+let scoreConditionsByDialogueCode = new Map<string, DialogueScoreConditionRecord[]>();
 
-const eventTriggersByCode = new Map(eventTriggerRecords.map((eventTrigger) => [eventTrigger.event_code, eventTrigger]));
-const dialoguesByCode = new Map(dialogueRecords.map((dialogue) => [dialogue.dialogue_code, dialogue]));
+function buildDialogueIndexes(data: DialogueDatabaseData) {
+  dialogueCharacterCodes = new Set(data.characterProfiles.map((profile) => profile.character_code));
+  dialogueScoreCodes = new Set(data.scoreTypes.map((scoreType) => scoreType.score_code));
+  eventTriggersByCode = new Map(data.eventTriggers.map((eventTrigger) => [eventTrigger.event_code, eventTrigger]));
+  dialoguesByCode = new Map(data.dialogues.map((dialogue) => [dialogue.dialogue_code, dialogue]));
 
-const eventConditionsByEventCode = eventConditionRecords.reduce((conditionsByEventCode, condition) => {
-  const dialogueCodes = conditionsByEventCode.get(condition.event_code) ?? [];
-  dialogueCodes.push(condition.dialogue_code);
-  conditionsByEventCode.set(condition.event_code, dialogueCodes);
-  return conditionsByEventCode;
-}, new Map<string, string[]>());
+  eventConditionsByEventCode = data.dialogueEventConditions.reduce((conditionsByEventCode, condition) => {
+    const dialogueCodes = conditionsByEventCode.get(condition.event_code) ?? [];
+    dialogueCodes.push(condition.dialogue_code);
+    conditionsByEventCode.set(condition.event_code, dialogueCodes);
+    return conditionsByEventCode;
+  }, new Map<string, string[]>());
 
-const scoreConditionsByDialogueCode = scoreConditionRecords.reduce((conditionsByDialogueCode, condition) => {
-  const conditions = conditionsByDialogueCode.get(condition.dialogue_code) ?? [];
-  conditions.push(condition);
-  conditionsByDialogueCode.set(condition.dialogue_code, conditions);
-  return conditionsByDialogueCode;
-}, new Map<string, DialogueScoreConditionRecord[]>());
+  scoreConditionsByDialogueCode = data.dialogueScoreConditions.reduce((conditionsByDialogueCode, condition) => {
+    const conditions = conditionsByDialogueCode.get(condition.dialogue_code) ?? [];
+    conditions.push(condition);
+    conditionsByDialogueCode.set(condition.dialogue_code, conditions);
+    return conditionsByDialogueCode;
+  }, new Map<string, DialogueScoreConditionRecord[]>());
+}
+
+buildDialogueIndexes(activeDialogueDatabaseData);
+
+function isDialogueDatabaseData(data: unknown): data is DialogueDatabaseData {
+  if (!data || typeof data !== "object") return false;
+  const candidate = data as Partial<Record<keyof DialogueDatabaseData, unknown>>;
+  return (
+    Array.isArray(candidate.characterProfiles) &&
+    Array.isArray(candidate.eventTriggers) &&
+    Array.isArray(candidate.scoreTypes) &&
+    Array.isArray(candidate.dialogues) &&
+    Array.isArray(candidate.dialogueEventConditions) &&
+    Array.isArray(candidate.dialogueScoreConditions)
+  );
+}
+
+export function setDialogueDatabaseData(data: unknown, source = "runtime") {
+  if (!isDialogueDatabaseData(data)) {
+    console.warn("[DialogueDatabase] Invalid runtime dialogue DB payload. Bundled fallback remains active.");
+    return false;
+  }
+
+  activeDialogueDatabaseData = data;
+  dialogueDatabaseSource = source;
+  buildDialogueIndexes(activeDialogueDatabaseData);
+  return true;
+}
+
+export function getDialogueDatabaseDiagnostics() {
+  return {
+    source: dialogueDatabaseSource,
+    characterCount: dialogueCharacterCodes.size,
+    eventTriggerCount: activeDialogueDatabaseData.eventTriggers.length,
+    scoreTypeCount: dialogueScoreCodes.size,
+    dialogueCount: activeDialogueDatabaseData.dialogues.length,
+    eventConditionCount: activeDialogueDatabaseData.dialogueEventConditions.length,
+    scoreConditionCount: activeDialogueDatabaseData.dialogueScoreConditions.length,
+  };
+}
 
 function clampScore(value: number) {
   return Math.min(100, Math.max(0, value));
