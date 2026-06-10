@@ -1,2 +1,4 @@
 opencv-python
 mediapipe
+speech_recognition
+keyboard
