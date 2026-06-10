@@ -1,282 +1,642 @@
 [
   {
-    "dialogue_code": "idle_default_01",
-    "score_code": "anger",
-    "min_score": 0,
-    "max_score": 40,
-    "condition_description": "분노도가 낮을 때 자연스러운 대기 반응"
-  },
-  {
-    "dialogue_code": "idle_default_02",
-    "score_code": "anger",
-    "min_score": 0,
-    "max_score": 40,
-    "condition_description": "분노도가 낮을 때 자연스러운 대기 반응"
-  },
-  {
-    "dialogue_code": "idle_default_03",
-    "score_code": "anger",
-    "min_score": 0,
-    "max_score": 40,
-    "condition_description": "분노도가 낮을 때 자연스러운 대기 반응"
-  },
-  {
-    "dialogue_code": "idle_default_04",
-    "score_code": "anger",
-    "min_score": 0,
-    "max_score": 40,
-    "condition_description": "분노도가 낮을 때 자연스러운 대기 반응"
-  },
-  {
-    "dialogue_code": "idle_default_05",
-    "score_code": "anger",
-    "min_score": 0,
-    "max_score": 40,
-    "condition_description": "분노도가 낮을 때 자연스러운 대기 반응"
-  },
-  {
-    "dialogue_code": "sleepy_no_face_01",
+    "event_code": "idle_default",
+    "dialogue_code": "bocchi_idle_default_fatigue_01",
+    "condition_type": "score",
     "score_code": "fatigue",
-    "min_score": 30,
+    "min_score": 60,
     "max_score": 100,
-    "condition_description": "피로도 또는 졸림 가능성이 있을 때 자연스러운 반응"
+    "priority": 10,
+    "condition_description": "피로도가 60~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "sleepy_no_face_02",
-    "score_code": "fatigue",
-    "min_score": 30,
+    "event_code": "idle_default",
+    "dialogue_code": "bocchi_idle_default_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
     "max_score": 100,
-    "condition_description": "피로도 또는 졸림 가능성이 있을 때 자연스러운 반응"
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "sleepy_no_face_03",
-    "score_code": "fatigue",
-    "min_score": 30,
-    "max_score": 100,
-    "condition_description": "피로도 또는 졸림 가능성이 있을 때 자연스러운 반응"
-  },
-  {
-    "dialogue_code": "sleepy_no_face_04",
-    "score_code": "fatigue",
-    "min_score": 30,
-    "max_score": 100,
-    "condition_description": "피로도 또는 졸림 가능성이 있을 때 자연스러운 반응"
-  },
-  {
-    "dialogue_code": "sleepy_no_face_05",
-    "score_code": "fatigue",
-    "min_score": 30,
-    "max_score": 100,
-    "condition_description": "피로도 또는 졸림 가능성이 있을 때 자연스러운 반응"
-  },
-  {
-    "dialogue_code": "focus_low_motion_01",
+    "event_code": "walk_default",
+    "dialogue_code": "bocchi_walk_default_focus_01",
+    "condition_type": "score",
     "score_code": "focus",
     "min_score": 60,
     "max_score": 100,
-    "condition_description": "집중도가 높을 때 출력되는 몰입 응원 대사"
+    "priority": 10,
+    "condition_description": "집중도가 60~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "focus_low_motion_01",
+    "event_code": "walk_default",
+    "dialogue_code": "bocchi_walk_default_fatigue_01",
+    "condition_type": "score",
     "score_code": "fatigue",
-    "min_score": 0,
-    "max_score": 70,
-    "condition_description": "피로도가 과도하지 않을 때의 집중 유지 반응"
-  },
-  {
-    "dialogue_code": "focus_low_motion_02",
-    "score_code": "focus",
     "min_score": 60,
     "max_score": 100,
-    "condition_description": "집중도가 높을 때 출력되는 몰입 응원 대사"
+    "priority": 10,
+    "condition_description": "피로도가 60~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "focus_low_motion_02",
+    "event_code": "jump_hand_up",
+    "dialogue_code": "bocchi_jump_hand_up_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 특수 대사"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "dialogue_code": "bocchi_jump_hand_up_fatigue_01",
+    "condition_type": "score",
     "score_code": "fatigue",
-    "min_score": 0,
-    "max_score": 70,
-    "condition_description": "피로도가 과도하지 않을 때의 집중 유지 반응"
-  },
-  {
-    "dialogue_code": "focus_low_motion_03",
-    "score_code": "focus",
     "min_score": 60,
     "max_score": 100,
-    "condition_description": "집중도가 높을 때 출력되는 몰입 응원 대사"
+    "priority": 10,
+    "condition_description": "피로도가 60~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "focus_low_motion_03",
+    "event_code": "sleepy_no_face",
+    "dialogue_code": "bocchi_sleepy_no_face_fatigue_01",
+    "condition_type": "score",
     "score_code": "fatigue",
-    "min_score": 0,
-    "max_score": 70,
-    "condition_description": "피로도가 과도하지 않을 때의 집중 유지 반응"
-  },
-  {
-    "dialogue_code": "focus_low_motion_04",
-    "score_code": "focus",
     "min_score": 60,
     "max_score": 100,
-    "condition_description": "집중도가 높을 때 출력되는 몰입 응원 대사"
+    "priority": 10,
+    "condition_description": "피로도가 60~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "focus_low_motion_04",
-    "score_code": "fatigue",
-    "min_score": 0,
-    "max_score": 70,
-    "condition_description": "피로도가 과도하지 않을 때의 집중 유지 반응"
+    "event_code": "sleepy_no_face",
+    "dialogue_code": "bocchi_sleepy_no_face_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "focus_low_motion_05",
-    "score_code": "focus",
+    "event_code": "grab_click",
+    "dialogue_code": "bocchi_grab_click_anger_01",
+    "condition_type": "score",
+    "score_code": "anger",
     "min_score": 60,
     "max_score": 100,
-    "condition_description": "집중도가 높을 때 출력되는 몰입 응원 대사"
+    "priority": 10,
+    "condition_description": "분노도가 60~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "focus_low_motion_05",
+    "event_code": "grab_click",
+    "dialogue_code": "bocchi_grab_click_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 특수 대사"
+  },
+  {
+    "event_code": "greeting_wave",
+    "dialogue_code": "bocchi_greeting_wave_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 특수 대사"
+  },
+  {
+    "event_code": "greeting_wave",
+    "dialogue_code": "bocchi_greeting_wave_fatigue_01",
+    "condition_type": "score",
     "score_code": "fatigue",
-    "min_score": 0,
-    "max_score": 70,
-    "condition_description": "피로도가 과도하지 않을 때의 집중 유지 반응"
-  },
-  {
-    "dialogue_code": "angry_turtle_neck_01",
-    "score_code": "anger",
-    "min_score": 40,
+    "min_score": 60,
     "max_score": 100,
-    "condition_description": "자세 경고로 인해 분노도 또는 불만도가 높을 때 자연스러운 반응"
+    "priority": 10,
+    "condition_description": "피로도가 60~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "angry_turtle_neck_02",
+    "event_code": "surprised_double_click",
+    "dialogue_code": "bocchi_surprised_double_click_anger_01",
+    "condition_type": "score",
     "score_code": "anger",
-    "min_score": 40,
+    "min_score": 60,
     "max_score": 100,
-    "condition_description": "자세 경고로 인해 분노도 또는 불만도가 높을 때 자연스러운 반응"
+    "priority": 10,
+    "condition_description": "분노도가 60~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "angry_turtle_neck_03",
-    "score_code": "anger",
-    "min_score": 40,
+    "event_code": "surprised_double_click",
+    "dialogue_code": "bocchi_surprised_double_click_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
     "max_score": 100,
-    "condition_description": "자세 경고로 인해 분노도 또는 불만도가 높을 때 자연스러운 반응"
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "angry_turtle_neck_04",
+    "event_code": "angry_turtle_neck",
+    "dialogue_code": "bocchi_angry_turtle_neck_anger_01",
+    "condition_type": "score",
     "score_code": "anger",
-    "min_score": 40,
+    "min_score": 60,
     "max_score": 100,
-    "condition_description": "자세 경고로 인해 분노도 또는 불만도가 높을 때 자연스러운 반응"
+    "priority": 10,
+    "condition_description": "분노도가 60~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "angry_turtle_neck_05",
-    "score_code": "anger",
-    "min_score": 40,
+    "event_code": "angry_turtle_neck",
+    "dialogue_code": "bocchi_angry_turtle_neck_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
     "max_score": 100,
-    "condition_description": "자세 경고로 인해 분노도 또는 불만도가 높을 때 자연스러운 반응"
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 특수 대사"
   },
   {
-    "dialogue_code": "greeting_wave_01",
-    "score_code": "anger",
-    "min_score": 0,
-    "max_score": 60,
-    "condition_description": "분노도가 너무 높지 않을 때 밝은 인사 반응"
-  },
-  {
-    "dialogue_code": "greeting_wave_02",
-    "score_code": "anger",
-    "min_score": 0,
-    "max_score": 60,
-    "condition_description": "분노도가 너무 높지 않을 때 밝은 인사 반응"
-  },
-  {
-    "dialogue_code": "greeting_wave_03",
-    "score_code": "anger",
-    "min_score": 0,
-    "max_score": 60,
-    "condition_description": "분노도가 너무 높지 않을 때 밝은 인사 반응"
-  },
-  {
-    "dialogue_code": "greeting_wave_04",
-    "score_code": "anger",
-    "min_score": 0,
-    "max_score": 60,
-    "condition_description": "분노도가 너무 높지 않을 때 밝은 인사 반응"
-  },
-  {
-    "dialogue_code": "greeting_wave_05",
-    "score_code": "anger",
-    "min_score": 0,
-    "max_score": 60,
-    "condition_description": "분노도가 너무 높지 않을 때 밝은 인사 반응"
-  },
-  {
-    "dialogue_code": "jump_hand_up_01",
-    "score_code": "focus",
+    "event_code": "idle_default",
+    "dialogue_code": "bocchi_idle_default_01",
+    "condition_type": "default",
+    "score_code": "affection",
     "min_score": 0,
     "max_score": 100,
-    "condition_description": "집중도와 무관하게 큰 동작에 반응 가능"
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   },
   {
-    "dialogue_code": "jump_hand_up_02",
-    "score_code": "focus",
+    "event_code": "idle_default",
+    "dialogue_code": "bocchi_idle_default_02",
+    "condition_type": "default",
+    "score_code": "affection",
     "min_score": 0,
     "max_score": 100,
-    "condition_description": "집중도와 무관하게 큰 동작에 반응 가능"
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   },
   {
-    "dialogue_code": "jump_hand_up_03",
-    "score_code": "focus",
+    "event_code": "idle_default",
+    "dialogue_code": "bocchi_idle_default_03",
+    "condition_type": "default",
+    "score_code": "affection",
     "min_score": 0,
     "max_score": 100,
-    "condition_description": "집중도와 무관하게 큰 동작에 반응 가능"
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   },
   {
-    "dialogue_code": "jump_hand_up_04",
-    "score_code": "focus",
+    "event_code": "sleepy_no_face",
+    "dialogue_code": "bocchi_sleepy_no_face_01",
+    "condition_type": "default",
+    "score_code": "affection",
     "min_score": 0,
     "max_score": 100,
-    "condition_description": "집중도와 무관하게 큰 동작에 반응 가능"
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   },
   {
-    "dialogue_code": "jump_hand_up_05",
-    "score_code": "focus",
+    "event_code": "sleepy_no_face",
+    "dialogue_code": "bocchi_sleepy_no_face_02",
+    "condition_type": "default",
+    "score_code": "affection",
     "min_score": 0,
     "max_score": 100,
-    "condition_description": "집중도와 무관하게 큰 동작에 반응 가능"
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   },
   {
-    "dialogue_code": "surprised_face_close_01",
-    "score_code": "anger",
+    "event_code": "sleepy_no_face",
+    "dialogue_code": "bocchi_sleepy_no_face_03",
+    "condition_type": "default",
+    "score_code": "affection",
     "min_score": 0,
-    "max_score": 70,
-    "condition_description": "분노도가 지나치게 높지 않을 때 놀람 위주로 반응"
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   },
   {
-    "dialogue_code": "surprised_face_close_02",
-    "score_code": "anger",
+    "event_code": "focus_low_motion",
+    "dialogue_code": "bocchi_focus_low_motion_01",
+    "condition_type": "default",
+    "score_code": "affection",
     "min_score": 0,
-    "max_score": 70,
-    "condition_description": "분노도가 지나치게 높지 않을 때 놀람 위주로 반응"
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   },
   {
-    "dialogue_code": "surprised_face_close_03",
-    "score_code": "anger",
+    "event_code": "focus_low_motion",
+    "dialogue_code": "bocchi_focus_low_motion_02",
+    "condition_type": "default",
+    "score_code": "affection",
     "min_score": 0,
-    "max_score": 70,
-    "condition_description": "분노도가 지나치게 높지 않을 때 놀람 위주로 반응"
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   },
   {
-    "dialogue_code": "surprised_face_close_04",
-    "score_code": "anger",
+    "event_code": "focus_low_motion",
+    "dialogue_code": "bocchi_focus_low_motion_03",
+    "condition_type": "default",
+    "score_code": "affection",
     "min_score": 0,
-    "max_score": 70,
-    "condition_description": "분노도가 지나치게 높지 않을 때 놀람 위주로 반응"
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   },
   {
-    "dialogue_code": "surprised_face_close_05",
-    "score_code": "anger",
+    "event_code": "angry_turtle_neck",
+    "dialogue_code": "bocchi_angry_turtle_neck_01",
+    "condition_type": "default",
+    "score_code": "affection",
     "min_score": 0,
-    "max_score": 70,
-    "condition_description": "분노도가 지나치게 높지 않을 때 놀람 위주로 반응"
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "dialogue_code": "bocchi_angry_turtle_neck_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "dialogue_code": "bocchi_angry_turtle_neck_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "greeting_wave",
+    "dialogue_code": "bocchi_greeting_wave_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "greeting_wave",
+    "dialogue_code": "bocchi_greeting_wave_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "greeting_wave",
+    "dialogue_code": "bocchi_greeting_wave_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "dialogue_code": "bocchi_jump_hand_up_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "dialogue_code": "bocchi_jump_hand_up_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "dialogue_code": "bocchi_jump_hand_up_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "dialogue_code": "bocchi_surprised_face_close_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "dialogue_code": "bocchi_surprised_face_close_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "dialogue_code": "bocchi_surprised_face_close_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "head_down",
+    "dialogue_code": "bocchi_head_down_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "head_down",
+    "dialogue_code": "bocchi_head_down_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "head_down",
+    "dialogue_code": "bocchi_head_down_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "posture_recovered",
+    "dialogue_code": "bocchi_posture_recovered_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "posture_recovered",
+    "dialogue_code": "bocchi_posture_recovered_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "posture_recovered",
+    "dialogue_code": "bocchi_posture_recovered_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_head",
+    "dialogue_code": "bocchi_character_touch_head_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_head",
+    "dialogue_code": "bocchi_character_touch_head_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_head",
+    "dialogue_code": "bocchi_character_touch_head_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_body",
+    "dialogue_code": "bocchi_character_touch_body_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_body",
+    "dialogue_code": "bocchi_character_touch_body_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_body",
+    "dialogue_code": "bocchi_character_touch_body_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_legs",
+    "dialogue_code": "bocchi_character_touch_legs_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_legs",
+    "dialogue_code": "bocchi_character_touch_legs_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_legs",
+    "dialogue_code": "bocchi_character_touch_legs_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "user_returned",
+    "dialogue_code": "bocchi_user_returned_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "user_returned",
+    "dialogue_code": "bocchi_user_returned_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "user_returned",
+    "dialogue_code": "bocchi_user_returned_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "walk_default",
+    "dialogue_code": "bocchi_walk_default_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "walk_default",
+    "dialogue_code": "bocchi_walk_default_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "walk_default",
+    "dialogue_code": "bocchi_walk_default_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "grab_click",
+    "dialogue_code": "bocchi_grab_click_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "grab_click",
+    "dialogue_code": "bocchi_grab_click_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "grab_click",
+    "dialogue_code": "bocchi_grab_click_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "dialogue_code": "bocchi_surprised_double_click_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "dialogue_code": "bocchi_surprised_double_click_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "dialogue_code": "bocchi_surprised_double_click_03",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 기본 후보 대사"
   }
 ]

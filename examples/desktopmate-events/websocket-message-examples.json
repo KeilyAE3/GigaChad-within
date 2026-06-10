@@ -1,0 +1,30 @@
+[
+  {
+    "type": "ai_text",
+    "text": "좋아요. 잠깐 쉬었다가 다시 시작해요."
+  },
+  {
+    "type": "voice_text",
+    "text": "오늘 일정 알려줘"
+  },
+  {
+    "type": "screen_context",
+    "gameName": "NIKKE",
+    "confidence": 0.86,
+    "message": "게임 중이시네요. 너무 오래 하진 말아요!"
+  },
+  {
+    "type": "mate_event",
+    "payload": {
+      "eventType": "ai_chat_response",
+      "source": "external_ai",
+      "message": "외부 AI 응답입니다.",
+      "targetState": "talk"
+    }
+  },
+  {
+    "type": "connection_status",
+    "status": "open",
+    "message": "connected"
+  }
+]

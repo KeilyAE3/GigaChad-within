@@ -6,6 +6,7 @@ import { emitMateEvent } from "./engine/mateEvents";
 import { mateWebSocketClient } from "./engine/mateWebSocketClient";
 import { useMateEvents } from "./hooks/useMateEvents";
 import { useMateController } from "./hooks/useMateController";
+import { useMateTts } from "./hooks/useMateTts";
 import { PROACTIVE_SPEAK_COOLDOWN_MS, useProactiveSpeak } from "./hooks/useProactiveSpeak";
 import {
   clickLines,
@@ -44,6 +45,7 @@ const JUMP_VISUAL_EVENT_TYPES = new Set(["jump_hand_up", "hands_up_detected", "h
 const JUMP_VISUAL_DURATION_MS = 1260;
 const ENABLE_EXTERNAL_WS = false;
 const EXTERNAL_WS_URL = "ws://127.0.0.1:12393/client-ws";
+const ENABLE_BROWSER_TTS = false;
 
 type SpeechSource = "event" | "routine" | "schedule" | "touch" | "click" | "idle";
 
@@ -413,6 +415,15 @@ function MateWindow() {
         cooldownMs: PROACTIVE_SPEAK_COOLDOWN_MS,
       });
     },
+  });
+
+  useMateTts({
+    enabled: ENABLE_BROWSER_TTS,
+    text: activeSpeech?.message,
+    lang: "ko-KR",
+    rate: 1,
+    pitch: 1,
+    volume: 1,
   });
 
   useEffect(() => {
