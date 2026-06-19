@@ -1,0 +1,47 @@
+[
+  {
+    "dialogue_code": "tmp_ai_connection_failed_001",
+    "dialogue_text": "AI 연결이 잠깐 불안정해요. 잠시 후 다시 시도해 주세요.",
+    "tone": "soft",
+    "emotion": "sorry",
+    "source": "temporary_ai_failure_dialogues",
+    "is_active": true,
+    "conditions": {
+      "events": [
+        {
+          "event_code": "ai_connection_failed"
+        }
+      ]
+    }
+  },
+  {
+    "dialogue_code": "tmp_ai_connection_failed_002",
+    "dialogue_text": "지금은 AI 응답을 가져오지 못했어요. 조금 뒤에 다시 말해 주세요.",
+    "tone": "soft",
+    "emotion": "sorry",
+    "source": "temporary_ai_failure_dialogues",
+    "is_active": true,
+    "conditions": {
+      "events": [
+        {
+          "event_code": "ai_connection_failed"
+        }
+      ]
+    }
+  },
+  {
+    "dialogue_code": "tmp_ai_connection_failed_003",
+    "dialogue_text": "AI 응답을 준비하지 못했어요. 잠시 후 다시 시도해 볼까요?",
+    "tone": "soft",
+    "emotion": "sorry",
+    "source": "temporary_ai_failure_dialogues",
+    "is_active": true,
+    "conditions": {
+      "events": [
+        {
+          "event_code": "ai_connection_failed"
+        }
+      ]
+    }
+  }
+]

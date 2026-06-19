@@ -96,6 +96,54 @@ function resolveEventBridgePath() {
   return path.join(bridgeDir, "mate-events.jsonl");
 }
 
+function resolveAiRequestPath() {
+  const appRoot = app.getAppPath();
+  const bridgeDirCandidates = [
+    path.join(path.dirname(appRoot), "event-bridge"),
+    path.resolve(process.cwd(), "..", "event-bridge"),
+  ];
+  const existingBridgeDir = bridgeDirCandidates.find((candidate) => fs.existsSync(candidate));
+  const bridgeDir = existingBridgeDir ?? bridgeDirCandidates[0];
+
+  return path.join(bridgeDir, "ai-requests.jsonl");
+}
+
+function appendAiChatRequest(payload) {
+  const rawMessage = typeof payload?.message === "string" ? payload.message.trim() : "";
+  const requestId = typeof payload?.requestId === "string" ? payload.requestId.trim() : "";
+  const createdAt = typeof payload?.createdAt === "string" ? payload.createdAt : new Date().toISOString();
+
+  if (!rawMessage) {
+    return { ok: false, error: "empty_message" };
+  }
+
+  if (rawMessage.length > 1000) {
+    return { ok: false, error: "message_too_long" };
+  }
+
+  if (!requestId) {
+    return { ok: false, error: "missing_request_id" };
+  }
+
+  const request = {
+    requestType: "ai_chat_request",
+    requestId,
+    source: "desktopmate_chat",
+    message: rawMessage,
+    createdAt,
+  };
+
+  try {
+    const requestPath = resolveAiRequestPath();
+    fs.mkdirSync(path.dirname(requestPath), { recursive: true });
+    fs.appendFileSync(requestPath, `${JSON.stringify(request)}\n`, "utf8");
+    return { ok: true, requestId };
+  } catch (error) {
+    console.warn("[AiChatRequest] Failed to append AI request.", error);
+    return { ok: false, error: "append_failed" };
+  }
+}
+
 function resolveWorkspacePath(...segments) {
   const appRoot = app.getAppPath();
   return path.join(path.dirname(appRoot), ...segments);
@@ -1099,6 +1147,7 @@ ipcMain.on("settings:open", () => createSettingsWindow());
 ipcMain.handle("webcam:launch", (event) => launchWebcamModule(event.sender));
 ipcMain.handle("webcam:stop", (event) => stopWebcamModule(event.sender));
 ipcMain.handle("dialogue-db:load", () => readDialogueDatabase());
+ipcMain.handle("ai-chat:send-request", (_event, payload) => appendAiChatRequest(payload));
 
 app.whenReady().then(() => {
   createMateWindow();

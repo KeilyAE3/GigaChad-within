@@ -4,6 +4,7 @@ import dialogueEventConditions from "../data/dialogues/add_dialogue_event_condit
 import dialogueScoreConditions from "../data/dialogues/add_dialogue_score_condition.json";
 import eventTriggers from "../data/dialogues/add_event_trigger.json";
 import scoreTypes from "../data/dialogues/add_score_type.json";
+import temporaryAiFailureDialogues from "../data/dialogues/temporary_ai_failure_dialogues.json";
 import type { MateEventPayload, MateEventScores, MateState } from "../types";
 
 type ScoreCode = keyof Required<MateEventScores>;
@@ -49,6 +50,14 @@ type DialogueScoreConditionRecord = {
   score_code: ScoreCode;
   min_score: number;
   max_score: number;
+};
+
+type TemporaryDialogueEntry = DialogueRecord & {
+  conditions?: {
+    events?: Array<{
+      event_code?: string;
+    }>;
+  };
 };
 
 export type DialogueDatabaseData = {
@@ -125,6 +134,8 @@ const bundledDialogueDatabaseData: DialogueDatabaseData = {
   dialogueScoreConditions: dialogueScoreConditions as DialogueScoreConditionRecord[],
 };
 
+const temporaryDialogueEntries = temporaryAiFailureDialogues as TemporaryDialogueEntry[];
+
 let dialogueDatabaseSource = "bundled-fallback";
 let activeDialogueDatabaseData = bundledDialogueDatabaseData;
 let dialogueCharacterCodes = new Set<string>();
@@ -155,6 +166,68 @@ function buildDialogueIndexes(data: DialogueDatabaseData) {
   }, new Map<string, DialogueScoreConditionRecord[]>());
 }
 
+function withTemporaryDialogueEntries(data: DialogueDatabaseData): DialogueDatabaseData {
+  const eventCodes = new Set(data.eventTriggers.map((eventTrigger) => eventTrigger.event_code));
+  const dialogueCodes = new Set(data.dialogues.map((dialogue) => dialogue.dialogue_code));
+  const eventConditionKeys = new Set(
+    data.dialogueEventConditions.map((condition) => `${condition.dialogue_code}\u0000${condition.event_code}`),
+  );
+
+  const nextData: DialogueDatabaseData = {
+    characterProfiles: [...data.characterProfiles],
+    eventTriggers: [...data.eventTriggers],
+    scoreTypes: [...data.scoreTypes],
+    dialogues: [...data.dialogues],
+    dialogueEventConditions: [...data.dialogueEventConditions],
+    dialogueScoreConditions: [...data.dialogueScoreConditions],
+  };
+
+  for (const entry of temporaryDialogueEntries) {
+    if (!entry.dialogue_code || !entry.dialogue_text) continue;
+
+    if (!dialogueCodes.has(entry.dialogue_code)) {
+      nextData.dialogues.push({
+        dialogue_code: entry.dialogue_code,
+        character_code: entry.character_code,
+        dialogue_text: entry.dialogue_text,
+        tone: entry.tone,
+        emotion: entry.emotion,
+        source: entry.source,
+        is_active: entry.is_active,
+      });
+      dialogueCodes.add(entry.dialogue_code);
+    }
+
+    for (const eventCondition of entry.conditions?.events ?? []) {
+      const eventCode = eventCondition.event_code;
+      if (!eventCode) continue;
+
+      if (!eventCodes.has(eventCode)) {
+        nextData.eventTriggers.push({
+          event_code: eventCode,
+          event_name: eventCode,
+          target_state: "talk",
+          fallback_state: "talk",
+          cooldown_ms: 5000,
+        });
+        eventCodes.add(eventCode);
+      }
+
+      const conditionKey = `${entry.dialogue_code}\u0000${eventCode}`;
+      if (!eventConditionKeys.has(conditionKey)) {
+        nextData.dialogueEventConditions.push({
+          dialogue_code: entry.dialogue_code,
+          event_code: eventCode,
+        });
+        eventConditionKeys.add(conditionKey);
+      }
+    }
+  }
+
+  return nextData;
+}
+
+activeDialogueDatabaseData = withTemporaryDialogueEntries(activeDialogueDatabaseData);
 buildDialogueIndexes(activeDialogueDatabaseData);
 
 function isDialogueDatabaseData(data: unknown): data is DialogueDatabaseData {
@@ -176,7 +249,7 @@ export function setDialogueDatabaseData(data: unknown, source = "runtime") {
     return false;
   }
 
-  activeDialogueDatabaseData = data;
+  activeDialogueDatabaseData = withTemporaryDialogueEntries(data);
   dialogueDatabaseSource = source;
   buildDialogueIndexes(activeDialogueDatabaseData);
   return true;

@@ -37,6 +37,9 @@ contextBridge.exposeInMainWorld("desktopMate", {
   loadDialogueDatabase() {
     return ipcRenderer.invoke("dialogue-db:load");
   },
+  sendAiChatRequest(payload) {
+    return ipcRenderer.invoke("ai-chat:send-request", payload);
+  },
   onWebcamStatus(callback) {
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on("webcam:status", listener);
