@@ -1,1 +1,162 @@
-[]
+[
+  {
+    "event_code": "idle_default",
+    "dialogue_code": "idle_default_fatigue_01",
+    "condition_type": "score",
+    "score_code": "fatigue",
+    "min_score": 60,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "피로도가 60~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "idle_default",
+    "dialogue_code": "idle_default_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "focus_low_motion",
+    "dialogue_code": "focus_low_motion_focus_01",
+    "condition_type": "score",
+    "score_code": "focus",
+    "min_score": 60,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "집중도가 60~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "focus_low_motion",
+    "dialogue_code": "focus_low_motion_fatigue_01",
+    "condition_type": "score",
+    "score_code": "fatigue",
+    "min_score": 60,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "피로도가 60~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "dialogue_code": "jump_hand_up_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "dialogue_code": "jump_hand_up_fatigue_01",
+    "condition_type": "score",
+    "score_code": "fatigue",
+    "min_score": 60,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "피로도가 60~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "sleepy_no_face",
+    "dialogue_code": "sleepy_no_face_fatigue_01",
+    "condition_type": "score",
+    "score_code": "fatigue",
+    "min_score": 60,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "피로도가 60~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "sleepy_no_face",
+    "dialogue_code": "sleepy_no_face_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "grab_click",
+    "dialogue_code": "grab_click_anger_01",
+    "condition_type": "score",
+    "score_code": "anger",
+    "min_score": 60,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "분노도가 60~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "grab_click",
+    "dialogue_code": "grab_click_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "greeting_wave",
+    "dialogue_code": "greeting_wave_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "greeting_wave",
+    "dialogue_code": "greeting_wave_fatigue_01",
+    "condition_type": "score",
+    "score_code": "fatigue",
+    "min_score": 60,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "피로도가 60~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "dialogue_code": "surprised_face_close_anger_01",
+    "condition_type": "score",
+    "score_code": "anger",
+    "min_score": 60,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "분노도가 60~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "dialogue_code": "surprised_face_close_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "dialogue_code": "angry_turtle_neck_anger_01",
+    "condition_type": "score",
+    "score_code": "anger",
+    "min_score": 60,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "분노도가 60~100일 때 우선 출력되는 즌다몬 특수 대사"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "dialogue_code": "angry_turtle_neck_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 70~100일 때 우선 출력되는 즌다몬 특수 대사"
+  }
+]
