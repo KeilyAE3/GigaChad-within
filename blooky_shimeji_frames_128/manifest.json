@@ -1,0 +1,663 @@
+{
+  "source": "Blooky Shimeji.png",
+  "source_size": {
+    "width": 1024,
+    "height": 1152
+  },
+  "grid": {
+    "columns": 8,
+    "rows": 9,
+    "cell_width": 128,
+    "cell_height": 128
+  },
+  "frame_count": 38,
+  "note": "Each PNG preserves the original 128x128 transparent canvas. This maintains a stable animation anchor/pivot.",
+  "frames": [
+    {
+      "file": "blooky_r00_c00.png",
+      "row": 0,
+      "column": 0,
+      "source_rect": {
+        "x": 0,
+        "y": 0,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 24,
+        "y": 28,
+        "width": 79,
+        "height": 99
+      }
+    },
+    {
+      "file": "blooky_r01_c00.png",
+      "row": 1,
+      "column": 0,
+      "source_rect": {
+        "x": 0,
+        "y": 128,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 24,
+        "y": 28,
+        "width": 79,
+        "height": 99
+      }
+    },
+    {
+      "file": "blooky_r01_c01.png",
+      "row": 1,
+      "column": 1,
+      "source_rect": {
+        "x": 128,
+        "y": 128,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 24,
+        "y": 26,
+        "width": 79,
+        "height": 99
+      }
+    },
+    {
+      "file": "blooky_r01_c02.png",
+      "row": 1,
+      "column": 2,
+      "source_rect": {
+        "x": 256,
+        "y": 128,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 24,
+        "y": 28,
+        "width": 79,
+        "height": 99
+      }
+    },
+    {
+      "file": "blooky_r01_c03.png",
+      "row": 1,
+      "column": 3,
+      "source_rect": {
+        "x": 384,
+        "y": 128,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 24,
+        "y": 25,
+        "width": 79,
+        "height": 99
+      }
+    },
+    {
+      "file": "blooky_r02_c00.png",
+      "row": 2,
+      "column": 0,
+      "source_rect": {
+        "x": 0,
+        "y": 256,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 13,
+        "y": 7,
+        "width": 96,
+        "height": 120
+      }
+    },
+    {
+      "file": "blooky_r02_c01.png",
+      "row": 2,
+      "column": 1,
+      "source_rect": {
+        "x": 128,
+        "y": 256,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 9,
+        "y": 4,
+        "width": 100,
+        "height": 123
+      }
+    },
+    {
+      "file": "blooky_r02_c02.png",
+      "row": 2,
+      "column": 2,
+      "source_rect": {
+        "x": 256,
+        "y": 256,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 9,
+        "y": 4,
+        "width": 100,
+        "height": 123
+      }
+    },
+    {
+      "file": "blooky_r02_c03.png",
+      "row": 2,
+      "column": 3,
+      "source_rect": {
+        "x": 384,
+        "y": 256,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 13,
+        "y": 7,
+        "width": 96,
+        "height": 120
+      }
+    },
+    {
+      "file": "blooky_r02_c04.png",
+      "row": 2,
+      "column": 4,
+      "source_rect": {
+        "x": 512,
+        "y": 256,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 13,
+        "y": 7,
+        "width": 96,
+        "height": 120
+      }
+    },
+    {
+      "file": "blooky_r02_c05.png",
+      "row": 2,
+      "column": 5,
+      "source_rect": {
+        "x": 640,
+        "y": 256,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 9,
+        "y": 4,
+        "width": 100,
+        "height": 123
+      }
+    },
+    {
+      "file": "blooky_r02_c06.png",
+      "row": 2,
+      "column": 6,
+      "source_rect": {
+        "x": 768,
+        "y": 256,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 9,
+        "y": 4,
+        "width": 100,
+        "height": 123
+      }
+    },
+    {
+      "file": "blooky_r02_c07.png",
+      "row": 2,
+      "column": 7,
+      "source_rect": {
+        "x": 896,
+        "y": 256,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 24,
+        "y": 22,
+        "width": 78,
+        "height": 105
+      }
+    },
+    {
+      "file": "blooky_r03_c00.png",
+      "row": 3,
+      "column": 0,
+      "source_rect": {
+        "x": 0,
+        "y": 384,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 24,
+        "y": 22,
+        "width": 78,
+        "height": 105
+      }
+    },
+    {
+      "file": "blooky_r03_c01.png",
+      "row": 3,
+      "column": 1,
+      "source_rect": {
+        "x": 128,
+        "y": 384,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 24,
+        "y": 22,
+        "width": 78,
+        "height": 105
+      }
+    },
+    {
+      "file": "blooky_r03_c02.png",
+      "row": 3,
+      "column": 2,
+      "source_rect": {
+        "x": 256,
+        "y": 384,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 24,
+        "y": 22,
+        "width": 78,
+        "height": 105
+      }
+    },
+    {
+      "file": "blooky_r03_c03.png",
+      "row": 3,
+      "column": 3,
+      "source_rect": {
+        "x": 384,
+        "y": 384,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 24,
+        "y": 22,
+        "width": 78,
+        "height": 105
+      }
+    },
+    {
+      "file": "blooky_r04_c00.png",
+      "row": 4,
+      "column": 0,
+      "source_rect": {
+        "x": 0,
+        "y": 512,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 10,
+        "y": 16,
+        "width": 95,
+        "height": 107
+      }
+    },
+    {
+      "file": "blooky_r05_c00.png",
+      "row": 5,
+      "column": 0,
+      "source_rect": {
+        "x": 0,
+        "y": 640,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 14,
+        "y": 1,
+        "width": 99,
+        "height": 120
+      }
+    },
+    {
+      "file": "blooky_r05_c01.png",
+      "row": 5,
+      "column": 1,
+      "source_rect": {
+        "x": 128,
+        "y": 640,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 7,
+        "y": 19,
+        "width": 112,
+        "height": 107
+      }
+    },
+    {
+      "file": "blooky_r05_c02.png",
+      "row": 5,
+      "column": 2,
+      "source_rect": {
+        "x": 256,
+        "y": 640,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 10,
+        "y": 29,
+        "width": 111,
+        "height": 96
+      }
+    },
+    {
+      "file": "blooky_r06_c00.png",
+      "row": 6,
+      "column": 0,
+      "source_rect": {
+        "x": 0,
+        "y": 768,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 38,
+        "y": 20,
+        "width": 76,
+        "height": 107
+      }
+    },
+    {
+      "file": "blooky_r07_c00.png",
+      "row": 7,
+      "column": 0,
+      "source_rect": {
+        "x": 0,
+        "y": 896,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 12,
+        "y": 0,
+        "width": 103,
+        "height": 52
+      }
+    },
+    {
+      "file": "blooky_r07_c01.png",
+      "row": 7,
+      "column": 1,
+      "source_rect": {
+        "x": 128,
+        "y": 896,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 12,
+        "y": 0,
+        "width": 103,
+        "height": 52
+      }
+    },
+    {
+      "file": "blooky_r07_c02.png",
+      "row": 7,
+      "column": 2,
+      "source_rect": {
+        "x": 256,
+        "y": 896,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 12,
+        "y": 0,
+        "width": 103,
+        "height": 52
+      }
+    },
+    {
+      "file": "blooky_r07_c03.png",
+      "row": 7,
+      "column": 3,
+      "source_rect": {
+        "x": 384,
+        "y": 896,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 12,
+        "y": 0,
+        "width": 103,
+        "height": 52
+      }
+    },
+    {
+      "file": "blooky_r07_c04.png",
+      "row": 7,
+      "column": 4,
+      "source_rect": {
+        "x": 512,
+        "y": 896,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 12,
+        "y": 0,
+        "width": 103,
+        "height": 52
+      }
+    },
+    {
+      "file": "blooky_r07_c05.png",
+      "row": 7,
+      "column": 5,
+      "source_rect": {
+        "x": 640,
+        "y": 896,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 12,
+        "y": 0,
+        "width": 103,
+        "height": 52
+      }
+    },
+    {
+      "file": "blooky_r07_c06.png",
+      "row": 7,
+      "column": 6,
+      "source_rect": {
+        "x": 768,
+        "y": 896,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 12,
+        "y": 0,
+        "width": 103,
+        "height": 52
+      }
+    },
+    {
+      "file": "blooky_r07_c07.png",
+      "row": 7,
+      "column": 7,
+      "source_rect": {
+        "x": 896,
+        "y": 896,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 12,
+        "y": 0,
+        "width": 103,
+        "height": 52
+      }
+    },
+    {
+      "file": "blooky_r08_c00.png",
+      "row": 8,
+      "column": 0,
+      "source_rect": {
+        "x": 0,
+        "y": 1024,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 72,
+        "y": 22,
+        "width": 56,
+        "height": 100
+      }
+    },
+    {
+      "file": "blooky_r08_c01.png",
+      "row": 8,
+      "column": 1,
+      "source_rect": {
+        "x": 128,
+        "y": 1024,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 72,
+        "y": 22,
+        "width": 56,
+        "height": 100
+      }
+    },
+    {
+      "file": "blooky_r08_c02.png",
+      "row": 8,
+      "column": 2,
+      "source_rect": {
+        "x": 256,
+        "y": 1024,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 72,
+        "y": 22,
+        "width": 56,
+        "height": 100
+      }
+    },
+    {
+      "file": "blooky_r08_c03.png",
+      "row": 8,
+      "column": 3,
+      "source_rect": {
+        "x": 384,
+        "y": 1024,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 72,
+        "y": 22,
+        "width": 56,
+        "height": 100
+      }
+    },
+    {
+      "file": "blooky_r08_c04.png",
+      "row": 8,
+      "column": 4,
+      "source_rect": {
+        "x": 512,
+        "y": 1024,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 72,
+        "y": 22,
+        "width": 56,
+        "height": 100
+      }
+    },
+    {
+      "file": "blooky_r08_c05.png",
+      "row": 8,
+      "column": 5,
+      "source_rect": {
+        "x": 640,
+        "y": 1024,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 72,
+        "y": 22,
+        "width": 56,
+        "height": 100
+      }
+    },
+    {
+      "file": "blooky_r08_c06.png",
+      "row": 8,
+      "column": 6,
+      "source_rect": {
+        "x": 768,
+        "y": 1024,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 72,
+        "y": 22,
+        "width": 56,
+        "height": 100
+      }
+    },
+    {
+      "file": "blooky_r08_c07.png",
+      "row": 8,
+      "column": 7,
+      "source_rect": {
+        "x": 896,
+        "y": 1024,
+        "width": 128,
+        "height": 128
+      },
+      "visible_bbox_in_frame": {
+        "x": 72,
+        "y": 22,
+        "width": 56,
+        "height": 100
+      }
+    }
+  ]
+}

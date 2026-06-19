@@ -1,24 +1,45 @@
 [
   {
-    "update_code": "blooky_jump_hand_up_score_update",
-    "event_code": "jump_hand_up",
+    "update_code": "blooky_idle_default_score_update",
+    "event_code": "idle_default",
     "state_code": null,
     "state_time": null,
     "score_updates": [
       {
         "score_code": "affection",
-        "value": 1
+        "value": 0
       },
       {
         "score_code": "fatigue",
-        "value": 2
+        "value": 0
       },
       {
         "score_code": "anger",
-        "value": -1
+        "value": 0
       }
     ],
-    "condition_description": "손들기 감지 이벤트가 발생했을 때 블루키의 친밀감, 무기력, 부담감을 갱신하는 조건"
+    "condition_description": "기본 대기 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "blooky_walk_default_score_update",
+    "event_code": "walk_default",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 0
+      },
+      {
+        "score_code": "fatigue",
+        "value": 0
+      },
+      {
+        "score_code": "anger",
+        "value": 0
+      }
+    ],
+    "condition_description": "기본 걷기 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   },
   {
     "update_code": "blooky_sleepy_no_face_score_update",
@@ -39,7 +60,28 @@
         "value": 1
       }
     ],
-    "condition_description": "사용자 부재 또는 얼굴 미검출 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
+    "condition_description": "얼굴 장시간 미검출 졸기 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "blooky_focus_low_motion_score_update",
+    "event_code": "focus_low_motion",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 0
+      },
+      {
+        "score_code": "fatigue",
+        "value": 2
+      },
+      {
+        "score_code": "anger",
+        "value": 0
+      }
+    ],
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   },
   {
     "update_code": "blooky_angry_turtle_neck_score_update",
@@ -60,7 +102,7 @@
         "value": 5
       }
     ],
-    "condition_description": "거북목 감지 이벤트가 발생했을 때 블루키가 걱정과 부담을 느끼도록 감정 수치를 갱신하는 조건"
+    "condition_description": "거북목 감지 화내기 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   },
   {
     "update_code": "blooky_greeting_wave_score_update",
@@ -81,11 +123,11 @@
         "value": -2
       }
     ],
-    "condition_description": "인사 또는 손 흔들기 이벤트가 발생했을 때 블루키의 친밀감을 높이고 부담감을 낮추는 조건"
+    "condition_description": "손 흔들기 인사 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   },
   {
-    "update_code": "blooky_surprised_face_close_score_update",
-    "event_code": "surprised_face_close",
+    "update_code": "blooky_jump_hand_up_score_update",
+    "event_code": "jump_hand_up",
     "state_code": null,
     "state_time": null,
     "score_updates": [
@@ -95,14 +137,14 @@
       },
       {
         "score_code": "fatigue",
-        "value": 3
+        "value": 2
       },
       {
         "score_code": "anger",
-        "value": 2
+        "value": -1
       }
     ],
-    "condition_description": "얼굴 가까이 이벤트가 발생했을 때 블루키가 살짝 놀라도록 감정 수치를 갱신하는 조건"
+    "condition_description": "손 들기 감지 점프 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   },
   {
     "update_code": "blooky_grab_click_score_update",
@@ -123,7 +165,91 @@
         "value": -1
       }
     ],
-    "condition_description": "일반 터치 또는 클릭 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
+    "condition_description": "마우스 클릭 잡기 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "blooky_surprised_double_click_score_update",
+    "event_code": "surprised_double_click",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 0
+      },
+      {
+        "score_code": "fatigue",
+        "value": 2
+      },
+      {
+        "score_code": "anger",
+        "value": 3
+      }
+    ],
+    "condition_description": "더블클릭 깜짝 놀람 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "blooky_surprised_face_close_score_update",
+    "event_code": "surprised_face_close",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 1
+      },
+      {
+        "score_code": "fatigue",
+        "value": 3
+      },
+      {
+        "score_code": "anger",
+        "value": 2
+      }
+    ],
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "blooky_head_down_score_update",
+    "event_code": "head_down",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": -1
+      },
+      {
+        "score_code": "fatigue",
+        "value": 1
+      },
+      {
+        "score_code": "anger",
+        "value": 1
+      }
+    ],
+    "condition_description": "고개 숙임 감지 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "blooky_posture_recovered_score_update",
+    "event_code": "posture_recovered",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 1
+      },
+      {
+        "score_code": "fatigue",
+        "value": -2
+      },
+      {
+        "score_code": "anger",
+        "value": -4
+      }
+    ],
+    "condition_description": "자세 교정 완료 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   },
   {
     "update_code": "blooky_character_touch_head_score_update",
@@ -133,7 +259,7 @@
     "score_updates": [
       {
         "score_code": "affection",
-        "value": 2
+        "value": 1
       },
       {
         "score_code": "fatigue",
@@ -141,10 +267,10 @@
       },
       {
         "score_code": "anger",
-        "value": 1
+        "value": 2
       }
     ],
-    "condition_description": "머리 터치를 블루키의 유령 몸 터치로 통합하여 감정 수치를 갱신하는 조건"
+    "condition_description": "머리 클릭 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   },
   {
     "update_code": "blooky_character_touch_body_score_update",
@@ -154,7 +280,7 @@
     "score_updates": [
       {
         "score_code": "affection",
-        "value": 2
+        "value": 1
       },
       {
         "score_code": "fatigue",
@@ -162,10 +288,10 @@
       },
       {
         "score_code": "anger",
-        "value": 1
+        "value": 2
       }
     ],
-    "condition_description": "몸 터치를 블루키의 유령 몸 터치로 통합하여 감정 수치를 갱신하는 조건"
+    "condition_description": "몸 클릭 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   },
   {
     "update_code": "blooky_character_touch_legs_score_update",
@@ -175,7 +301,7 @@
     "score_updates": [
       {
         "score_code": "affection",
-        "value": 2
+        "value": 1
       },
       {
         "score_code": "fatigue",
@@ -183,10 +309,10 @@
       },
       {
         "score_code": "anger",
-        "value": 1
+        "value": 2
       }
     ],
-    "condition_description": "다리 터치를 블루키의 유령 몸 터치로 통합하여 감정 수치를 갱신하는 조건"
+    "condition_description": "다리 클릭 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   },
   {
     "update_code": "blooky_user_returned_score_update",
@@ -207,27 +333,27 @@
         "value": -2
       }
     ],
-    "condition_description": "사용자 복귀 이벤트가 발생했을 때 블루키가 안도하도록 감정 수치를 갱신하는 조건"
+    "condition_description": "사용자 복귀 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   },
   {
-    "update_code": "blooky_long_user_absence_score_update",
-    "event_code": null,
-    "state_code": "long_user_absence",
-    "state_time": 1800,
+    "update_code": "blooky_water_drink_score_update",
+    "event_code": "water_drink",
+    "state_code": null,
+    "state_time": null,
     "score_updates": [
       {
         "score_code": "affection",
-        "value": -5
+        "value": 2
       },
       {
         "score_code": "fatigue",
-        "value": -10
+        "value": -3
       },
       {
         "score_code": "anger",
-        "value": 3
+        "value": -2
       }
     ],
-    "condition_description": "장시간 사용자 부재 상태가 지속되었을 때 블루키의 친밀감, 무기력, 부담감을 갱신하는 조건"
+    "condition_description": "물 마시기 감지 이벤트가 발생했을 때 블루키의 감정 수치를 갱신하는 조건"
   }
 ]
