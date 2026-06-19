@@ -1,0 +1,359 @@
+[
+  {
+    "update_code": "bocchi_gotoh_jump_hand_up_score_update",
+    "event_code": "jump_hand_up",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 1
+      },
+      {
+        "score_code": "fatigue",
+        "value": 2
+      },
+      {
+        "score_code": "anger",
+        "value": -1
+      }
+    ],
+    "condition_description": "손들기 감지 점프 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_sleepy_no_face_score_update",
+    "event_code": "sleepy_no_face",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": -2
+      },
+      {
+        "score_code": "fatigue",
+        "value": -5
+      },
+      {
+        "score_code": "anger",
+        "value": 1
+      }
+    ],
+    "condition_description": "사용자 부재 또는 얼굴 미검출 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_angry_turtle_neck_score_update",
+    "event_code": "angry_turtle_neck",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 0
+      },
+      {
+        "score_code": "fatigue",
+        "value": 2
+      },
+      {
+        "score_code": "anger",
+        "value": 5
+      }
+    ],
+    "condition_description": "거북목 감지 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_greeting_wave_score_update",
+    "event_code": "greeting_wave",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 3
+      },
+      {
+        "score_code": "fatigue",
+        "value": -1
+      },
+      {
+        "score_code": "anger",
+        "value": -2
+      }
+    ],
+    "condition_description": "인사 또는 손 흔들기 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_head_down_score_update",
+    "event_code": "head_down",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": -1
+      },
+      {
+        "score_code": "fatigue",
+        "value": 1
+      },
+      {
+        "score_code": "anger",
+        "value": 1
+      }
+    ],
+    "condition_description": "고개 숙임 감지 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_surprised_face_close_score_update",
+    "event_code": "surprised_face_close",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 1
+      },
+      {
+        "score_code": "fatigue",
+        "value": 3
+      },
+      {
+        "score_code": "anger",
+        "value": 2
+      }
+    ],
+    "condition_description": "얼굴 가까이 접근 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_focus_low_motion_score_update",
+    "event_code": "focus_low_motion",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 0
+      },
+      {
+        "score_code": "fatigue",
+        "value": 2
+      },
+      {
+        "score_code": "anger",
+        "value": 0
+      }
+    ],
+    "condition_description": "집중 낮은 움직임 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_grab_click_score_update",
+    "event_code": "grab_click",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 1
+      },
+      {
+        "score_code": "fatigue",
+        "value": 1
+      },
+      {
+        "score_code": "anger",
+        "value": -1
+      }
+    ],
+    "condition_description": "일반 터치 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_character_touch_body_score_update",
+    "event_code": "character_touch_body",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 2
+      },
+      {
+        "score_code": "fatigue",
+        "value": 2
+      },
+      {
+        "score_code": "anger",
+        "value": 1
+      }
+    ],
+    "condition_description": "몸 터치 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_character_touch_legs_score_update",
+    "event_code": "character_touch_legs",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 0
+      },
+      {
+        "score_code": "fatigue",
+        "value": 2
+      },
+      {
+        "score_code": "anger",
+        "value": 4
+      }
+    ],
+    "condition_description": "다리 터치 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_character_touch_head_score_update",
+    "event_code": "character_touch_head",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 4
+      },
+      {
+        "score_code": "fatigue",
+        "value": 1
+      },
+      {
+        "score_code": "anger",
+        "value": -3
+      }
+    ],
+    "condition_description": "머리 터치 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_user_returned_score_update",
+    "event_code": "user_returned",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 3
+      },
+      {
+        "score_code": "fatigue",
+        "value": -2
+      },
+      {
+        "score_code": "anger",
+        "value": -2
+      }
+    ],
+    "condition_description": "사용자 돌아오기 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_posture_recovered_score_update",
+    "event_code": "posture_recovered",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 1
+      },
+      {
+        "score_code": "fatigue",
+        "value": -2
+      },
+      {
+        "score_code": "anger",
+        "value": -4
+      }
+    ],
+    "condition_description": "자세 정상 감지 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_water_drink_score_update",
+    "event_code": "water_drink",
+    "state_code": null,
+    "state_time": null,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 2
+      },
+      {
+        "score_code": "fatigue",
+        "value": -3
+      },
+      {
+        "score_code": "anger",
+        "value": -2
+      }
+    ],
+    "condition_description": "물 마시기 이벤트가 발생했을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_long_user_absence_score_update",
+    "event_code": null,
+    "state_code": "long_user_absence",
+    "state_time": 1800,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": -5
+      },
+      {
+        "score_code": "fatigue",
+        "value": -10
+      },
+      {
+        "score_code": "anger",
+        "value": 3
+      }
+    ],
+    "condition_description": "장시간 사용자 부재 상태가 1800초 이상 지속되었을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_long_focus_score_update",
+    "event_code": null,
+    "state_code": "long_focus",
+    "state_time": 3600,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": 2
+      },
+      {
+        "score_code": "fatigue",
+        "value": 5
+      },
+      {
+        "score_code": "anger",
+        "value": -2
+      }
+    ],
+    "condition_description": "장시간 집중 상태가 3600초 이상 지속되었을 때 감정 수치를 갱신하는 조건"
+  },
+  {
+    "update_code": "bocchi_gotoh_long_bad_posture_score_update",
+    "event_code": null,
+    "state_code": "long_bad_posture",
+    "state_time": 600,
+    "score_updates": [
+      {
+        "score_code": "affection",
+        "value": -1
+      },
+      {
+        "score_code": "fatigue",
+        "value": 3
+      },
+      {
+        "score_code": "anger",
+        "value": 8
+      }
+    ],
+    "condition_description": "장시간 나쁜 자세 상태가 600초 이상 지속되었을 때 감정 수치를 갱신하는 조건"
+  }
+]

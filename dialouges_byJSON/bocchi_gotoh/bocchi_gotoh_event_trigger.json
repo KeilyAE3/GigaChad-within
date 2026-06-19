@@ -1,0 +1,87 @@
+[
+  {
+    "event_code": "idle_default",
+    "event_name": "기본 대기",
+    "description": "웹캠 또는 마우스 입력에서 특별한 상호작용이 감지되지 않을 때 실행되는 기본 대기 상태"
+  },
+  {
+    "event_code": "walk_default",
+    "event_name": "기본 걷기",
+    "description": "특별한 웹캠 상호작용이나 마우스 입력이 없을 때 캐릭터가 화면 위를 자연스럽게 걸어다니는 상태"
+  },
+  {
+    "event_code": "sleepy_no_face",
+    "event_name": "얼굴 장시간 미검출 졸기",
+    "description": "웹캠에서 사용자의 얼굴이 일정 시간 이상 감지되지 않을 때 졸기 또는 잠자는 애니메이션을 실행하는 이벤트"
+  },
+  {
+    "event_code": "focus_low_motion",
+    "event_name": "집중 움직임 적음",
+    "description": "사용자의 움직임이 적어 집중 상태로 추정될 때"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "event_name": "거북목 감지 화내기",
+    "description": "웹캠에서 사용자의 목이 앞으로 나온 거북목 자세가 일정 시간 이상 감지될 때 캐릭터가 화를 내거나 자세 교정을 유도하는 애니메이션을 실행하는 이벤트"
+  },
+  {
+    "event_code": "greeting_wave",
+    "event_name": "손 흔들기 인사",
+    "description": "웹캠에서 사용자의 손 흔들기 동작이 감지되거나 프로그램 실행 직후 사용자를 맞이할 때 인사 애니메이션을 실행하는 이벤트"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "event_name": "손 들기 감지 점프",
+    "description": "웹캠에서 사용자가 손을 들거나 크게 반응하는 hands up 동작이 감지될 때 점프 애니메이션을 실행하는 이벤트"
+  },
+  {
+    "event_code": "grab_click",
+    "event_name": "마우스 클릭 잡기",
+    "description": "사용자가 마우스로 캐릭터를 클릭했을 때 캐릭터가 잡힌 상태로 전환되는 이벤트"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "event_name": "더블클릭 깜짝 놀람",
+    "description": "사용자가 캐릭터를 마우스로 더블클릭했을 때 캐릭터가 깜짝 놀라는 애니메이션을 실행하는 이벤트"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "event_name": "놀람 얼굴 접근",
+    "description": "사용자의 얼굴이 카메라에 가까이 접근했을 때"
+  },
+  {
+    "event_code": "head_down",
+    "event_name": "고개 숙임 감지",
+    "description": "사용자가 고개를 숙이고 있는 상태가 감지되었을 때"
+  },
+  {
+    "event_code": "posture_recovered",
+    "event_name": "자세 교정 완료",
+    "description": "사용자의 자세가 교정되었을 때"
+  },
+  {
+    "event_code": "character_touch_head",
+    "event_name": "머리 클릭",
+    "description": "캐릭터의 머리 부분을 클릭했을 때"
+  },
+  {
+    "event_code": "character_touch_body",
+    "event_name": "몸 클릭",
+    "description": "캐릭터의 몸 부분을 클릭했을 때"
+  },
+  {
+    "event_code": "character_touch_legs",
+    "event_name": "다리 클릭",
+    "description": "캐릭터의 다리 부분을 클릭했을 때"
+  },
+  {
+    "event_code": "user_returned",
+    "event_name": "사용자 복귀",
+    "description": "방치 이벤트에서 사용자가 다시 돌아왔을 때"
+  },
+  {
+    "event_code": "water_drink",
+    "event_name": "물 마시기 감지",
+    "description": "사용자가 물을 마시는 행동이 감지되었을 때 캐릭터가 긍정적으로 반응하기 위한 이벤트"
+  }
+]
