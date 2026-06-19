@@ -1,4 +1,4 @@
-import { FormEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { FormEvent, KeyboardEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DesktopMate } from "./components/DesktopMate";
 import { SpeechBubble } from "./components/SpeechBubble";
 import { getDialogueDatabaseDiagnostics, setDialogueDatabaseData } from "./engine/dialogueDatabase";
@@ -47,6 +47,8 @@ const JUMP_VISUAL_DURATION_MS = 1260;
 const ENABLE_EXTERNAL_WS = false;
 const EXTERNAL_WS_URL = "ws://127.0.0.1:12393/client-ws";
 const ENABLE_BROWSER_TTS = false;
+const aiChatDraftStorageKey = "desktopmate:ai-chat:draft";
+const aiChatPendingRequestStorageKey = "desktopmate:ai-chat:pending-request-id";
 
 type SpeechSource = "event" | "routine" | "schedule" | "touch" | "click" | "idle";
 
@@ -94,6 +96,24 @@ type DialogueDatabaseLoadResult =
       searchedPaths: string[];
     };
 
+type AiChatRequestInput = {
+  requestId: string;
+  message: string;
+  createdAt: string;
+};
+
+type AiChatRequestResult =
+  | {
+      ok: true;
+      requestId: string;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+type AiChatPanelStatus = "idle" | "sending" | "waiting" | "error";
+
 type MateWindowCssProperties = CSSProperties & {
   "--mate-size": string;
 };
@@ -132,6 +152,7 @@ declare global {
       launchWebcamModule?: () => Promise<WebcamLaunchResult>;
       stopWebcamModule?: () => Promise<WebcamLaunchResult>;
       loadDialogueDatabase?: () => Promise<DialogueDatabaseLoadResult>;
+      sendAiChatRequest?: (payload: AiChatRequestInput) => Promise<AiChatRequestResult>;
       onWebcamStatus?: (callback: (payload: WebcamLaunchResult) => void) => () => void;
       onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
       onMateEvent?: (callback: (payload: MateEventPayload) => void) => () => void;
@@ -211,6 +232,160 @@ function getTouchMessage(zone: MateTouchZone) {
   if (zone === "head") return "헤헤...";
   if (zone === "body") return "불렀어?";
   return "앗, 간지러워!";
+}
+
+function createRequestId() {
+  return crypto.randomUUID?.() ?? `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function readStorageString(key: string) {
+  try {
+    return localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeStorageString(key: string, value: string) {
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    // Keep the chat UI usable even if storage is unavailable.
+  }
+}
+
+function getRequestIdFromPayload(payload: MateEventPayload) {
+  return typeof payload.context?.requestId === "string" ? payload.context.requestId : null;
+}
+
+function useAiChatController() {
+  const [aiInput, setAiInputState] = useState(() => readStorageString(aiChatDraftStorageKey));
+  const [pendingRequestId, setPendingRequestIdState] = useState<string | null>(() => {
+    const saved = readStorageString(aiChatPendingRequestStorageKey);
+    return saved || null;
+  });
+  const [aiStatus, setAiStatus] = useState<AiChatPanelStatus>(() =>
+    readStorageString(aiChatPendingRequestStorageKey) ? "waiting" : "idle",
+  );
+  const [aiStatusText, setAiStatusText] = useState(() =>
+    readStorageString(aiChatPendingRequestStorageKey) ? "응답을 기다리는 중..." : "",
+  );
+  const pendingRequestIdRef = useRef<string | null>(pendingRequestId);
+
+  const setAiInput = useCallback((value: string) => {
+    setAiInputState(value);
+    writeStorageString(aiChatDraftStorageKey, value);
+  }, []);
+
+  const setPendingRequestId = useCallback((requestId: string | null) => {
+    pendingRequestIdRef.current = requestId;
+    setPendingRequestIdState(requestId);
+    writeStorageString(aiChatPendingRequestStorageKey, requestId ?? "");
+  }, []);
+
+  useEffect(() => {
+    pendingRequestIdRef.current = pendingRequestId;
+  }, [pendingRequestId]);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === aiChatDraftStorageKey) {
+        setAiInputState(event.newValue ?? "");
+      }
+      if (event.key === aiChatPendingRequestStorageKey) {
+        const nextPending = event.newValue || null;
+        pendingRequestIdRef.current = nextPending;
+        setPendingRequestIdState(nextPending);
+        if (nextPending) {
+          setAiStatus("waiting");
+          setAiStatusText("응답을 기다리는 중...");
+        } else if (aiStatus !== "error") {
+          setAiStatus("idle");
+          setAiStatusText("");
+        }
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [aiStatus]);
+
+  const handleMateEvent = useCallback(
+    (payload: MateEventPayload) => {
+      const requestId = getRequestIdFromPayload(payload);
+      if (!requestId || requestId !== pendingRequestIdRef.current) return;
+      setPendingRequestId(null);
+      setAiStatus("idle");
+      setAiStatusText("응답을 받았어요.");
+    },
+    [setPendingRequestId],
+  );
+
+  useEffect(() => {
+    return window.desktopMate?.onMateEvent?.(handleMateEvent);
+  }, [handleMateEvent]);
+
+  const submit = useCallback(async () => {
+    const message = aiInput.trim();
+    if (!message) {
+      setAiStatus("error");
+      setAiStatusText("메시지를 입력해 주세요.");
+      return;
+    }
+    if (message.length > 1000) {
+      setAiStatus("error");
+      setAiStatusText("메시지는 1000자 이하로 입력해 주세요.");
+      return;
+    }
+    if (pendingRequestIdRef.current || aiStatus === "sending" || aiStatus === "waiting") return;
+
+    const requestId = createRequestId();
+    setAiStatus("sending");
+    setAiStatusText("요청을 보내는 중...");
+
+    try {
+      const result = await window.desktopMate?.sendAiChatRequest?.({
+        requestId,
+        message,
+        createdAt: new Date().toISOString(),
+      });
+
+      if (!result?.ok) {
+        setAiStatus("error");
+        setAiStatusText(result?.error ?? "요청을 저장하지 못했어요.");
+        return;
+      }
+
+      setPendingRequestId(requestId);
+      setAiInput("");
+      setAiStatus("waiting");
+      setAiStatusText("응답을 기다리는 중...");
+    } catch (error) {
+      setAiStatus("error");
+      setAiStatusText(error instanceof Error ? error.message : "요청 전송에 실패했어요.");
+    }
+  }, [aiInput, aiStatus, setAiInput, setPendingRequestId]);
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (event.nativeEvent.isComposing) return;
+      if (event.key !== "Enter" || event.shiftKey) return;
+      event.preventDefault();
+      void submit();
+    },
+    [submit],
+  );
+
+  return {
+    aiInput,
+    aiStatus,
+    aiStatusText,
+    handleKeyDown,
+    isPending: Boolean(pendingRequestId),
+    pendingRequestId,
+    setAiInput,
+    submit,
+  };
 }
 
 function createReminder(type: ReminderType, tone: Tone): RoutineReminder {
@@ -296,6 +471,7 @@ function MateWindow() {
   const mateController = useMateController(settings.focusMode);
   const { cancelDrag, drag, holdReaction, setState, snapshot, talk } = mateController;
   const [visualEvent, setVisualEvent] = useState<string | null>(null);
+  useAiChatController();
   const [activeSpeech, setActiveSpeech] = useState<ActiveSpeech | null>({
     message: "오늘도 같이 있어요.",
     source: "idle",
@@ -647,6 +823,7 @@ function SettingsWindow() {
   const [isLaunchingWebcam, setIsLaunchingWebcam] = useState(false);
   const [isStoppingWebcam, setIsStoppingWebcam] = useState(false);
   const [webcamLaunchStatus, setWebcamLaunchStatus] = useState<WebcamLaunchResult | null>(null);
+  const aiChat = useAiChatController();
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -917,6 +1094,32 @@ function SettingsWindow() {
                 {webcamLaunchStatus.message}
               </p>
             )}
+          </div>
+        </section>
+
+        <section className="panel-section settings-ai-chat-section">
+          <h2>AI 대화</h2>
+          <p className="settings-ai-chat-description">현재 실행 중인 캐릭터에게 메시지를 보냅니다.</p>
+          <textarea
+            className="settings-ai-chat-textarea"
+            disabled={aiChat.aiStatus === "sending" || aiChat.aiStatus === "waiting"}
+            maxLength={1000}
+            onChange={(event) => aiChat.setAiInput(event.target.value)}
+            onKeyDown={aiChat.handleKeyDown}
+            placeholder="메시지를 입력하세요..."
+            value={aiChat.aiInput}
+          />
+          <div className="settings-ai-chat-actions">
+            <span className={`settings-ai-chat-status is-${aiChat.aiStatus}`}>
+              {aiChat.aiStatusText || `${aiChat.aiInput.trim().length}/1000`}
+            </span>
+            <button
+              disabled={!aiChat.aiInput.trim() || aiChat.aiStatus === "sending" || aiChat.aiStatus === "waiting"}
+              onClick={() => void aiChat.submit()}
+              type="button"
+            >
+              {aiChat.aiStatus === "sending" ? "전송 중..." : aiChat.aiStatus === "waiting" ? "대기 중..." : "전송"}
+            </button>
           </div>
         </section>
 

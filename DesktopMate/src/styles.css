@@ -321,6 +321,7 @@ button {
 .settings-shell button,
 .settings-shell input,
 .settings-shell select,
+.settings-shell textarea,
 .settings-shell label,
 .settings-shell summary,
 .settings-shell details {
@@ -330,6 +331,7 @@ button {
 .focus-toggle,
 .webcam-launch-button,
 .schedule-form button,
+.settings-ai-chat-actions button,
 .button-row button {
   min-height: 42px;
   border-radius: 8px;
@@ -362,16 +364,20 @@ button {
   order: 2;
 }
 
-.settings-grid > .settings-panel:nth-of-type(2) {
+.settings-grid > .settings-ai-chat-section {
   order: 3;
 }
 
-.settings-grid > .schedule-panel {
+.settings-grid > .settings-panel:nth-of-type(2) {
   order: 4;
 }
 
-.settings-grid > .management-panel {
+.settings-grid > .schedule-panel {
   order: 5;
+}
+
+.settings-grid > .management-panel {
+  order: 6;
 }
 
 .panel-section {
@@ -462,6 +468,55 @@ button {
 .integration-actions {
   display: grid;
   gap: 8px;
+}
+
+.settings-ai-chat-section {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.settings-ai-chat-description {
+  margin: 0;
+  color: #a9c5c6;
+  font-size: 0.9rem;
+}
+
+.settings-ai-chat-textarea {
+  width: 100%;
+  min-height: 108px;
+  max-height: 180px;
+  resize: vertical;
+  border: 1px solid rgba(174, 255, 244, 0.18);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #efffff;
+  background: rgba(6, 13, 16, 0.72);
+  font: inherit;
+  line-height: 1.45;
+}
+
+.settings-ai-chat-textarea:disabled,
+.settings-ai-chat-actions button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.settings-ai-chat-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.settings-ai-chat-status {
+  min-width: 0;
+  color: #a9c5c6;
+  font-size: 0.82rem;
+}
+
+.settings-ai-chat-status.is-error {
+  color: #ffd8d8;
 }
 
 .management-panel {
