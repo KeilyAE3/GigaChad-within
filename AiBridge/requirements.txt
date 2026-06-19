@@ -1,0 +1,2 @@
+# AiBridge 2차 구현은 외부 dependency가 없다.
+# OpenAI provider도 Python 표준 라이브러리 urllib.request를 사용한다.
