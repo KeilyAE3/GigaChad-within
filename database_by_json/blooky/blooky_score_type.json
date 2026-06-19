@@ -1,0 +1,23 @@
+[
+  {
+    "score_code": "affection",
+    "score_name": "친밀감",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "블루키가 사용자에게 마음을 연 정도. 높을수록 사용자의 접근과 인사를 편안하게 받아들이고 작게 기뻐한다."
+  },
+  {
+    "score_code": "anger",
+    "score_name": "부담감",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "블루키가 느끼는 부담감, 당황, 불안의 정도. 기존 anger 점수와 호환되지만 블루키에게는 공격적 분노가 아니라 위축감으로 해석한다."
+  },
+  {
+    "score_code": "fatigue",
+    "score_name": "무기력",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "블루키의 축 처짐과 무기력함 정도. 높을수록 바닥에 눕거나 조용히 기다리는 반응이 어울린다."
+  }
+]

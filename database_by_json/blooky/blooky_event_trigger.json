@@ -1,0 +1,67 @@
+[
+  {
+    "event_code": "idle_default",
+    "event_name": "기본 대기",
+    "description": "웹캠 또는 마우스 입력에서 특별한 상호작용이 감지되지 않을 때 블루키가 조용히 대기하는 상태"
+  },
+  {
+    "event_code": "walk_default",
+    "event_name": "기본 걷기",
+    "description": "특별한 상호작용이 없을 때 블루키가 화면 위를 천천히 떠다니는 상태"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "event_name": "손 들기 감지 점프",
+    "description": "웹캠에서 사용자가 손을 들거나 크게 반응하는 hands up 동작이 감지될 때 블루키가 작게 기뻐하는 이벤트"
+  },
+  {
+    "event_code": "sleepy_no_face",
+    "event_name": "얼굴 장시간 미검출 졸기",
+    "description": "웹캠에서 사용자의 얼굴이 감지되지 않거나 사용자가 자리를 비운 것으로 판단될 때 블루키가 혼자 남아 기다리는 이벤트"
+  },
+  {
+    "event_code": "long_user_absence",
+    "event_name": "장시간 사용자 부재",
+    "description": "사용자 부재 상태가 장시간 지속되어 state_type의 long_user_absence가 갱신될 때 대사와 모션을 연결하기 위한 상태-이벤트 브리지"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "event_name": "거북목 감지 화내기",
+    "description": "웹캠에서 사용자의 목이 앞으로 나온 거북목 자세가 감지될 때 블루키가 조용히 걱정하는 이벤트"
+  },
+  {
+    "event_code": "greeting_wave",
+    "event_name": "손 흔들기 인사",
+    "description": "웹캠에서 사용자의 손 흔들기 동작이 감지되거나 프로그램 실행 직후 사용자를 맞이할 때 블루키가 작게 반응하는 이벤트"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "event_name": "놀람 얼굴 접근",
+    "description": "사용자의 얼굴이 카메라에 가까이 접근했을 때 블루키가 살짝 놀라는 이벤트"
+  },
+  {
+    "event_code": "grab_click",
+    "event_name": "마우스 클릭 잡기",
+    "description": "사용자가 마우스로 블루키를 일반 클릭했을 때 유령 특유의 통과당하는 듯한 반응을 하는 이벤트"
+  },
+  {
+    "event_code": "character_touch_head",
+    "event_name": "머리 클릭",
+    "description": "캐릭터의 머리 부분을 클릭했을 때 발생한다. 블루키에서는 유령 몸 터치 통합 반응으로 처리한다."
+  },
+  {
+    "event_code": "character_touch_body",
+    "event_name": "몸 클릭",
+    "description": "캐릭터의 몸 부분을 클릭했을 때 발생한다. 블루키에서는 유령 몸 터치 통합 반응으로 처리한다."
+  },
+  {
+    "event_code": "character_touch_legs",
+    "event_name": "다리 클릭",
+    "description": "캐릭터의 다리 부분을 클릭했을 때 발생한다. 블루키는 다리 구분이 약하므로 유령 몸 터치 통합 반응으로 처리한다."
+  },
+  {
+    "event_code": "user_returned",
+    "event_name": "사용자 복귀",
+    "description": "부재 상태였던 사용자가 다시 감지되었을 때 블루키가 조용히 안도하는 이벤트"
+  }
+]
