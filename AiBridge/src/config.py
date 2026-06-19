@@ -42,19 +42,37 @@ BRIDGE_FILE = Path(
         str(PROJECT_ROOT / "event-bridge" / "mate-events.jsonl"),
     )
 )
+REQUEST_FILE = Path(
+    os.environ.get(
+        "AIBRIDGE_REQUEST_FILE",
+        str(PROJECT_ROOT / "event-bridge" / "ai-requests.jsonl"),
+    )
+)
 PROVIDER = os.environ.get("AIBRIDGE_PROVIDER", "mock").strip().lower() or "mock"
-if PROVIDER not in {"mock", "openai"}:
+if PROVIDER not in {"mock", "gemini"}:
     print(f"[AiBridge] 지원하지 않는 provider입니다: {PROVIDER}. mock으로 대체합니다.")
     PROVIDER = "mock"
 
-OPENAI_API_KEY = os.environ.get("AIBRIDGE_OPENAI_API_KEY", "").strip()
-OPENAI_BASE_URL = (
-    os.environ.get("AIBRIDGE_OPENAI_BASE_URL", "https://api.openai.com/v1").strip()
-    or "https://api.openai.com/v1"
+INPUT_MODE = os.environ.get("AIBRIDGE_INPUT_MODE", "both").strip().lower() or "both"
+if INPUT_MODE not in {"cli", "jsonl", "both"}:
+    print(f"[AiBridge] Unsupported input mode: {INPUT_MODE}. Falling back to both.")
+    INPUT_MODE = "both"
+
+GEMINI_API_KEY = (
+    os.environ.get("AIBRIDGE_GEMINI_API_KEY", "").strip()
+    or os.environ.get("GEMINI_API_KEY", "").strip()
+    or os.environ.get("GOOGLE_API_KEY", "").strip()
 )
-OPENAI_MODEL = (
-    os.environ.get("AIBRIDGE_OPENAI_MODEL", "gpt-4.1-mini").strip()
-    or "gpt-4.1-mini"
+GEMINI_BASE_URL = (
+    os.environ.get(
+        "AIBRIDGE_GEMINI_BASE_URL",
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+    ).strip()
+    or "https://generativelanguage.googleapis.com/v1beta/openai"
+)
+GEMINI_MODEL = (
+    os.environ.get("AIBRIDGE_GEMINI_MODEL", "gemini-2.5-flash").strip()
+    or "gemini-2.5-flash"
 )
 
 try:
@@ -69,3 +87,11 @@ try:
     MAX_REPLY_CHARS = max(1, int(os.environ.get("AIBRIDGE_MAX_REPLY_CHARS", "300")))
 except ValueError:
     MAX_REPLY_CHARS = 300
+
+try:
+    REQUEST_POLL_INTERVAL_MS = max(
+        50,
+        int(os.environ.get("AIBRIDGE_REQUEST_POLL_INTERVAL_MS", "300")),
+    )
+except ValueError:
+    REQUEST_POLL_INTERVAL_MS = 300
