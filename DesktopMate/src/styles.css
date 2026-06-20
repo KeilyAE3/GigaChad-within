@@ -474,6 +474,25 @@ button {
   gap: 8px;
 }
 
+.integration-actions h3 {
+  margin: 8px 0 0;
+  color: #eaffff;
+  font-size: 0.98rem;
+  letter-spacing: 0;
+}
+
+.integration-help {
+  margin: 0;
+  color: #a9c5c6;
+  font-size: 0.88rem;
+}
+
+.integration-button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .settings-ai-chat-section {
   display: grid;
   gap: 10px;
