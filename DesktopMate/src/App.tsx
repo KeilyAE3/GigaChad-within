@@ -1,7 +1,24 @@
 import { FormEvent, KeyboardEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DesktopMate } from "./components/DesktopMate";
 import { SpeechBubble } from "./components/SpeechBubble";
-import { getDialogueDatabaseDiagnostics, setDialogueDatabaseData } from "./engine/dialogueDatabase";
+import {
+  applyEventScoreUpdates,
+  applyStateScoreUpdates,
+  loadCharacterScores,
+  saveCharacterScores,
+  type CharacterScores,
+  type ScoreType,
+  type ScoreUpdateCondition,
+} from "./engine/characterScoreEngine";
+import {
+  startOrRefreshState,
+  stopState,
+  markStateApplied,
+  type CharacterTrackedStates,
+  type TrackedCharacterState,
+  type StateType,
+} from "./engine/characterStateTracker";
+import { getDialogueDatabaseDiagnostics, normalizeDialogueEventCode, setDialogueDatabaseData } from "./engine/dialogueDatabase";
 import { externalMessageToMateEvent } from "./engine/externalMessageAdapter";
 import { emitMateEvent } from "./engine/mateEvents";
 import { mateWebSocketClient } from "./engine/mateWebSocketClient";
@@ -44,6 +61,8 @@ const MATE_WINDOW_PADDING = { x: 48, y: 190 };
 const MATE_WINDOW_EDGE = { right: 24, bottom: 14 };
 const JUMP_VISUAL_EVENT_TYPES = new Set(["jump_hand_up", "hands_up_detected", "hands_up", "hand_up", "user_hand_up"]);
 const JUMP_VISUAL_DURATION_MS = 1260;
+const SCORE_UPDATE_COOLDOWN_MS = 5000;
+const STATE_SCORE_UPDATE_CHECK_INTERVAL_MS = 5000;
 const ENABLE_EXTERNAL_WS = false;
 const EXTERNAL_WS_URL = "ws://127.0.0.1:12393/client-ws";
 const ENABLE_BROWSER_TTS = false;
@@ -85,13 +104,20 @@ type WebcamLaunchResult = {
 type DialogueDatabaseLoadResult =
   | {
       ok: true;
-      dir: string;
+      source: "external";
+      characterCode: string;
+      databaseRoot: string;
+      characterDirectory: string;
       searchedPaths: string[];
+      rowCounts: Record<string, number>;
       data: unknown;
     }
   | {
       ok: false;
-      dir?: string;
+      source?: "fallback";
+      characterCode?: string;
+      databaseRoot?: string;
+      characterDirectory?: string;
       error?: string;
       searchedPaths: string[];
     };
@@ -113,6 +139,12 @@ type AiChatRequestResult =
     };
 
 type AiChatPanelStatus = "idle" | "sending" | "waiting" | "error";
+
+type DialogueDatabasePayload = {
+  scoreTypes?: unknown;
+  scoreUpdateConditions?: unknown;
+  stateTypes?: unknown;
+};
 
 type MateWindowCssProperties = CSSProperties & {
   "--mate-size": string;
@@ -151,7 +183,7 @@ declare global {
       holdReaction?: (payload: { durationMs: number }) => void;
       launchWebcamModule?: () => Promise<WebcamLaunchResult>;
       stopWebcamModule?: () => Promise<WebcamLaunchResult>;
-      loadDialogueDatabase?: () => Promise<DialogueDatabaseLoadResult>;
+      loadDialogueDatabase?: (options?: { characterCode?: string }) => Promise<DialogueDatabaseLoadResult>;
       sendAiChatRequest?: (payload: AiChatRequestInput) => Promise<AiChatRequestResult>;
       onWebcamStatus?: (callback: (payload: WebcamLaunchResult) => void) => () => void;
       onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
@@ -168,6 +200,94 @@ function readJson<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function isScoreType(value: unknown): value is ScoreType {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<ScoreType>;
+  return (
+    typeof candidate.score_code === "string" &&
+    typeof candidate.min_value === "number" &&
+    typeof candidate.max_value === "number"
+  );
+}
+
+function getScoreTypesFromDialogueData(data: unknown): ScoreType[] {
+  if (!data || typeof data !== "object") return [];
+  const scoreTypes = (data as DialogueDatabasePayload).scoreTypes;
+  return Array.isArray(scoreTypes) ? scoreTypes.filter(isScoreType) : [];
+}
+
+function isScoreUpdateCondition(value: unknown): value is ScoreUpdateCondition {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<ScoreUpdateCondition>;
+  return (
+    typeof candidate.update_code === "string" &&
+    (typeof candidate.event_code === "string" || candidate.event_code === null) &&
+    (typeof candidate.state_code === "string" || candidate.state_code === null) &&
+    (typeof candidate.state_time === "number" || candidate.state_time === null) &&
+    Array.isArray(candidate.score_updates)
+  );
+}
+
+function getScoreUpdateConditionsFromDialogueData(data: unknown): ScoreUpdateCondition[] {
+  if (!data || typeof data !== "object") return [];
+  const scoreUpdateConditions = (data as DialogueDatabasePayload).scoreUpdateConditions;
+  return Array.isArray(scoreUpdateConditions) ? scoreUpdateConditions.filter(isScoreUpdateCondition) : [];
+}
+
+function isStateType(value: unknown): value is StateType {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<StateType>;
+  return typeof candidate.state_code === "string" && typeof candidate.update_time === "number";
+}
+
+function getStateTypesFromDialogueData(data: unknown): StateType[] {
+  if (!data || typeof data !== "object") return [];
+  const stateTypes = (data as DialogueDatabasePayload).stateTypes;
+  return Array.isArray(stateTypes) ? stateTypes.filter(isStateType) : [];
+}
+
+function getScoreUpdateEventCode(payload: MateEventPayload) {
+  if (payload.eventType === "character_touch" && payload.zone) {
+    return `character_touch_${payload.zone}`;
+  }
+
+  return normalizeDialogueEventCode(payload.eventType) ?? payload.eventType;
+}
+
+function getTrackedStateChange(eventCode: string) {
+  if (eventCode === "sleepy_no_face") return { action: "start" as const, stateCode: "long_user_absence" };
+  if (eventCode === "user_returned") return { action: "stop" as const, stateCode: "long_user_absence" };
+  if (eventCode === "angry_turtle_neck" || eventCode === "head_down") {
+    return { action: "start" as const, stateCode: "long_bad_posture" };
+  }
+  if (eventCode === "posture_recovered") return { action: "stop" as const, stateCode: "long_bad_posture" };
+  if (eventCode === "focus_low_motion") return { action: "start" as const, stateCode: "long_focus" };
+  return undefined;
+}
+
+function isValidStateIntervalSeconds(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+function getStateTypeByCode(stateTypes: StateType[], stateCode: string) {
+  return stateTypes.find((stateType) => stateType.state_code === stateCode);
+}
+
+function getStateUpdateIntervalMs(condition: ScoreUpdateCondition, stateType: StateType | undefined) {
+  if (isValidStateIntervalSeconds(condition.state_time)) return condition.state_time * 1000;
+  if (isValidStateIntervalSeconds(stateType?.update_time)) return stateType.update_time * 1000;
+  return null;
+}
+
+function isStateUpdateConditionForState(condition: ScoreUpdateCondition, stateCode: string) {
+  return condition.event_code === null && condition.state_code === stateCode;
+}
+
+function isStateUpdateDue(state: TrackedCharacterState, intervalMs: number, now: number) {
+  const baseTime = state.lastAppliedAt ?? state.startedAt;
+  return typeof baseTime === "number" && Number.isFinite(baseTime) && baseTime + intervalMs <= now;
 }
 
 function loadSettings(): UserSettings {
@@ -471,6 +591,8 @@ function MateWindow() {
   const mateController = useMateController(settings.focusMode);
   const { cancelDrag, drag, holdReaction, setState, snapshot, talk } = mateController;
   const [visualEvent, setVisualEvent] = useState<string | null>(null);
+  const [characterScores, setCharacterScores] = useState<CharacterScores>({});
+  const [trackedStates, setTrackedStates] = useState<CharacterTrackedStates>({});
   useAiChatController();
   const [activeSpeech, setActiveSpeech] = useState<ActiveSpeech | null>({
     message: "오늘도 같이 있어요.",
@@ -484,6 +606,15 @@ function MateWindow() {
   const activeSpeechRef = useRef<ActiveSpeech | null>(activeSpeech);
   const speechTimerRef = useRef<number | null>(null);
   const visualEventTimerRef = useRef<number | null>(null);
+  const characterScoresRef = useRef<CharacterScores>(characterScores);
+  const scoreRuntimeRef = useRef<{
+    characterCode: string;
+    scoreTypes: ScoreType[];
+    scoreUpdateConditions: ScoreUpdateCondition[];
+    stateTypes: StateType[];
+  } | null>(null);
+  const scoreUpdateAppliedAtRef = useRef(new Map<string, number>());
+  const trackedStatesRef = useRef<CharacterTrackedStates>(trackedStates);
   const [lastActivityAt, setLastActivityAt] = useState(() => Date.now());
   const lastRoutineAt = useRef<Record<ReminderType, number>>({
     water: Date.now(),
@@ -493,6 +624,150 @@ function MateWindow() {
 
   const markActivity = useCallback(() => {
     setLastActivityAt(Date.now());
+  }, []);
+
+  useEffect(() => {
+    characterScoresRef.current = characterScores;
+  }, [characterScores]);
+
+  useEffect(() => {
+    trackedStatesRef.current = trackedStates;
+  }, [trackedStates]);
+
+  const updateTrackedStatesForPayload = useCallback((payload: MateEventPayload) => {
+    const scoreRuntime = scoreRuntimeRef.current;
+    if (!scoreRuntime) return;
+
+    const eventCode = getScoreUpdateEventCode(payload);
+    const stateChange = getTrackedStateChange(eventCode);
+    if (!stateChange) return;
+    if (!getStateTypeByCode(scoreRuntime.stateTypes, stateChange.stateCode)) {
+      if (import.meta.env.DEV) {
+        console.info("[CharacterStates] Missing state type; ignoring tracked state update.", {
+          characterCode: scoreRuntime.characterCode,
+          stateCode: stateChange.stateCode,
+          eventCode,
+        });
+      }
+      return;
+    }
+
+    const nextStates =
+      stateChange.action === "start"
+        ? startOrRefreshState(trackedStatesRef.current, scoreRuntime.characterCode, stateChange.stateCode)
+        : stopState(trackedStatesRef.current, scoreRuntime.characterCode, stateChange.stateCode);
+
+    if (nextStates === trackedStatesRef.current) return;
+    trackedStatesRef.current = nextStates;
+    setTrackedStates(nextStates);
+  }, []);
+
+  const applyScoreUpdatesForPayload = useCallback((payload: MateEventPayload) => {
+    const scoreRuntime = scoreRuntimeRef.current;
+    if (!scoreRuntime) return;
+
+    const eventCode = getScoreUpdateEventCode(payload);
+    const cooldownKey = `${scoreRuntime.characterCode}:${eventCode}`;
+    const now = Date.now();
+    const lastAppliedAt = scoreUpdateAppliedAtRef.current.get(cooldownKey) ?? 0;
+    if (now - lastAppliedAt < SCORE_UPDATE_COOLDOWN_MS) return;
+
+    const nextScores = applyEventScoreUpdates({
+      eventCode,
+      currentScores: characterScoresRef.current,
+      scoreTypes: scoreRuntime.scoreTypes,
+      scoreUpdateConditions: scoreRuntime.scoreUpdateConditions,
+    });
+
+    if (nextScores === characterScoresRef.current) return;
+
+    scoreUpdateAppliedAtRef.current.set(cooldownKey, now);
+    characterScoresRef.current = nextScores;
+    setCharacterScores(nextScores);
+    saveCharacterScores(scoreRuntime.characterCode, nextScores);
+  }, []);
+
+  const emitAndApplyScoreUpdates = useCallback(
+    (payload: MateEventPayload) => {
+      const payloadWithCurrentScores = {
+        ...payload,
+        scores: characterScoresRef.current,
+      };
+      const result = emitMateEvent(payloadWithCurrentScores);
+      if (result.accepted) {
+        updateTrackedStatesForPayload(payload);
+        applyScoreUpdatesForPayload(payload);
+      }
+      return result;
+    },
+    [applyScoreUpdatesForPayload, updateTrackedStatesForPayload],
+  );
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const scoreRuntime = scoreRuntimeRef.current;
+      if (!scoreRuntime) return;
+
+      const now = Date.now();
+      const { characterCode, scoreTypes, scoreUpdateConditions, stateTypes } = scoreRuntime;
+      const characterStates = trackedStatesRef.current[characterCode];
+      if (!characterStates) return;
+
+      let nextScores = characterScoresRef.current;
+      let nextTrackedStates = trackedStatesRef.current;
+      let didApplyScoreUpdate = false;
+      let didUpdateTrackedStates = false;
+
+      for (const [stateCode, state] of Object.entries(characterStates)) {
+        const stateType = getStateTypeByCode(stateTypes, stateCode);
+        if (!stateType) {
+          if (import.meta.env.DEV) {
+            console.info("[CharacterStates] Missing state type; skipping state score update.", { characterCode, stateCode });
+          }
+          continue;
+        }
+
+        const dueConditions = scoreUpdateConditions.filter((condition) => {
+          if (!isStateUpdateConditionForState(condition, stateCode)) return false;
+
+          const intervalMs = getStateUpdateIntervalMs(condition, stateType);
+          if (intervalMs === null) return false;
+          return isStateUpdateDue(state, intervalMs, now);
+        });
+
+        if (dueConditions.length === 0) continue;
+
+        const updatedScores = applyStateScoreUpdates({
+          stateCode,
+          currentScores: nextScores,
+          scoreTypes,
+          scoreUpdateConditions: dueConditions,
+        });
+
+        if (updatedScores === nextScores) continue;
+
+        nextScores = updatedScores;
+        didApplyScoreUpdate = true;
+        const markedStates = markStateApplied(nextTrackedStates, characterCode, stateCode, now);
+        if (markedStates !== nextTrackedStates) {
+          nextTrackedStates = markedStates;
+          didUpdateTrackedStates = true;
+        }
+      }
+
+      if (didApplyScoreUpdate) {
+        characterScoresRef.current = nextScores;
+        setCharacterScores(nextScores);
+        saveCharacterScores(characterCode, nextScores);
+      }
+
+      if (didUpdateTrackedStates) {
+        trackedStatesRef.current = nextTrackedStates;
+        setTrackedStates(nextTrackedStates);
+      }
+    }, STATE_SCORE_UPDATE_CHECK_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
   }, []);
 
   const say = useCallback(
@@ -572,15 +847,49 @@ function MateWindow() {
     window.desktopMate?.loadDialogueDatabase?.()
       .then((result) => {
         if (disposed) return;
-        if (result.ok && setDialogueDatabaseData(result.data, result.dir)) {
-          console.info("[DialogueDatabase] Loaded external dialogue DB.", getDialogueDatabaseDiagnostics());
+        if (result.ok && setDialogueDatabaseData(result.data, result.source, { characterCode: result.characterCode })) {
+          const scoreTypes = getScoreTypesFromDialogueData(result.data);
+          const scoreUpdateConditions = getScoreUpdateConditionsFromDialogueData(result.data);
+          const stateTypes = getStateTypesFromDialogueData(result.data);
+          const scores = loadCharacterScores(result.characterCode, scoreTypes);
+          scoreRuntimeRef.current = {
+            characterCode: result.characterCode,
+            scoreTypes,
+            scoreUpdateConditions,
+            stateTypes,
+          };
+          characterScoresRef.current = scores;
+          setCharacterScores(scores);
+          console.info("[DialogueDatabase] Loaded external dialogue DB.", {
+            characterCode: result.characterCode,
+            databaseRoot: result.databaseRoot,
+            characterDirectory: result.characterDirectory,
+            rowCounts: result.rowCounts,
+            diagnostics: getDialogueDatabaseDiagnostics(),
+          });
+          console.info("[CharacterScores] Loaded character scores.", {
+            characterCode: result.characterCode,
+            scoreCount: Object.keys(scores).length,
+            scoreUpdateConditionCount: scoreUpdateConditions.length,
+            stateTypeCount: stateTypes.length,
+          });
           return;
         }
-        console.warn("[DialogueDatabase] Using bundled fallback dialogue DB.", result);
+        scoreRuntimeRef.current = null;
+        characterScoresRef.current = {};
+        trackedStatesRef.current = {};
+        setCharacterScores({});
+        setTrackedStates({});
+        console.warn("[DialogueDatabase] Using code fallback dialogue DB.", result);
       })
       .catch((error) => {
         if (!disposed) {
-          console.warn("[DialogueDatabase] Failed to load runtime dialogue DB. Using bundled fallback.", error);
+          scoreRuntimeRef.current = null;
+          characterScoresRef.current = {};
+          trackedStatesRef.current = {};
+          setCharacterScores({});
+          setTrackedStates({});
+          console.warn("[DialogueDatabase] Failed to load runtime dialogue DB. Using code fallback.", error);
         }
       });
 
@@ -592,9 +901,9 @@ function MateWindow() {
   useEffect(() => {
     return window.desktopMate?.onMateEvent?.((payload) => {
       markActivity();
-      emitMateEvent(payload);
+      emitAndApplyScoreUpdates(payload);
     });
-  }, [markActivity]);
+  }, [emitAndApplyScoreUpdates, markActivity]);
 
   useEffect(() => {
     if (!ENABLE_EXTERNAL_WS) return;
@@ -604,7 +913,7 @@ function MateWindow() {
       if (!payload) return;
 
       markActivity();
-      emitMateEvent(payload);
+      emitAndApplyScoreUpdates(payload);
     });
 
     mateWebSocketClient.connect(EXTERNAL_WS_URL);
@@ -613,7 +922,7 @@ function MateWindow() {
       unsubscribe();
       mateWebSocketClient.disconnect();
     };
-  }, [markActivity]);
+  }, [emitAndApplyScoreUpdates, markActivity]);
 
   useProactiveSpeak({
     enabled: !settings.focusMode,
@@ -622,7 +931,7 @@ function MateWindow() {
     mateState: snapshot.state,
     onProactiveSpeak: () => {
       markActivity();
-      emitMateEvent({
+      emitAndApplyScoreUpdates({
         eventType: "proactive_speak",
         source: "desktopmate",
         targetState: "talk",
@@ -776,7 +1085,7 @@ function MateWindow() {
     }
     if (touchPayload) {
       markActivity();
-      emitMateEvent(touchPayload);
+      emitAndApplyScoreUpdates(touchPayload);
     }
   }
 
