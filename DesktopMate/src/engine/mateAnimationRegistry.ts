@@ -34,6 +34,15 @@ type ManifestAnimationDefinition =
       loop?: boolean;
       next?: string;
       frames?: ManifestFrame[];
+      variants?: ManifestAnimationVariant[];
+    };
+type ManifestAnimationVariant =
+  | LegacyAnimationDefinition
+  | {
+      enabled?: boolean;
+      loop?: boolean;
+      next?: string;
+      frames?: ManifestFrame[];
     };
 type CharacterManifest = {
   name: string;
@@ -109,6 +118,17 @@ function normalizeFrames(characterCode: string, animationKey: string, frames: Ma
     .filter((frame): frame is MateAnimationFrame => Boolean(frame));
 }
 
+function chooseAnimationVariant(rawAnimation: { variants?: ManifestAnimationVariant[] }) {
+  const variants = rawAnimation.variants?.filter((variant) => {
+    if (!variant) return false;
+    if (Array.isArray(variant)) return variant.length > 0;
+    return variant.enabled !== false && Array.isArray(variant.frames) && variant.frames.length > 0;
+  });
+
+  if (!variants || variants.length === 0) return undefined;
+  return variants[Math.floor(Math.random() * variants.length)];
+}
+
 function normalizeAnimation(characterCode: string, animationKey: string): MateAnimationDefinition | undefined {
   const rawAnimations = getRawAnimations(characterCode);
   const rawAnimation = rawAnimations[animationKey];
@@ -119,6 +139,24 @@ function normalizeAnimation(characterCode: string, animationKey: string): MateAn
       key: animationKey,
       loop: true,
       frames: normalizeFrames(characterCode, animationKey, rawAnimation),
+    };
+  }
+
+  const selectedVariant = chooseAnimationVariant(rawAnimation);
+  if (selectedVariant) {
+    if (Array.isArray(selectedVariant)) {
+      return {
+        key: animationKey,
+        loop: true,
+        frames: normalizeFrames(characterCode, animationKey, selectedVariant),
+      };
+    }
+
+    return {
+      key: animationKey,
+      loop: selectedVariant.loop ?? rawAnimation.loop ?? true,
+      next: selectedVariant.next ?? rawAnimation.next,
+      frames: normalizeFrames(characterCode, animationKey, selectedVariant.frames),
     };
   }
 

@@ -118,6 +118,11 @@ export const dialogueEventCodeAliases: Record<string, string> = {
   face_too_close: "surprised_face_close",
 
   head_down_detected: "head_down",
+
+  drink_completed: "water_drink",
+  water_drinking: "water_drink",
+  drink_water: "water_drink",
+  happy: "water_drink",
 };
 
 const defaultScores: Required<MateEventScores> = {
