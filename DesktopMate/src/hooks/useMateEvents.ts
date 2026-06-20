@@ -8,12 +8,20 @@ type UseMateEventsOptions = {
   setVisualEvent?: (eventType: string, durationMs?: number) => void;
 };
 
+function getVisualEventType(result: MateEventResult) {
+  const { payload } = result;
+  if (payload.eventType === "character_touch" && payload.zone) {
+    return `character_touch_${payload.zone}`;
+  }
+  return payload.eventType;
+}
+
 export function useMateEvents({ say, setMateState, setVisualEvent }: UseMateEventsOptions) {
   useEffect(() => {
     return subscribeMateEvents((result: MateEventResult) => {
       if (!result.accepted || result.reason === "reset") return;
 
-      setVisualEvent?.(result.payload.eventType, result.resolvedDurationMs);
+      setVisualEvent?.(getVisualEventType(result), result.resolvedDurationMs);
 
       if (result.resolvedState) {
         setMateState(result.resolvedState, result.resolvedDurationMs);

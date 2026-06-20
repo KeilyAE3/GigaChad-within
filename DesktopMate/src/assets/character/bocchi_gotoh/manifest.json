@@ -11,7 +11,17 @@
       "idle/walk_right_2.png",
       "idle/right_walk_middle_fix.png"
     ],
-    "sit": ["idle/idle.png"],
+    "sit": {
+      "loop": false,
+      "next": "idle",
+      "frames": [
+        { "src": "idle/idle.png", "durationMs": 200 },
+        { "src": "events/sit.png", "durationMs": 350 },
+        { "src": "events/sit2.png", "durationMs": 1200 },
+        { "src": "events/sit.png", "durationMs": 350 },
+        { "src": "idle/idle.png", "durationMs": 200 }
+      ]
+    },
     "crawl-wall-left": {
       "enabled": false,
       "loop": false,
@@ -33,8 +43,30 @@
     "drag": ["drag/grab.png"],
     "fall": ["events/jump_hand_up_2.png"],
     "landing": ["idle/idle.png"],
-    "talk": ["idle/idle.png"],
-    "focus": ["idle/idle.png"],
+    "talk": {
+      "loop": false,
+      "next": "idle",
+      "variants": [
+        {
+          "frames": [{ "src": "events/talk_A.png", "durationMs": 2000 }]
+        },
+        {
+          "frames": [{ "src": "events/talk_B.png", "durationMs": 2000 }]
+        }
+      ]
+    },
+    "focus": {
+      "loop": false,
+      "next": "idle",
+      "variants": [
+        {
+          "frames": [{ "src": "events/focus_1.png", "durationMs": 3000 }]
+        },
+        {
+          "frames": [{ "src": "events/focus_2.png", "durationMs": 3000 }]
+        }
+      ]
+    },
     "greeting_wave": ["events/greeting_wave_1.png", "events/greeting_wave_2.png"],
     "jump_hand_up": {
       "loop": false,
@@ -59,7 +91,88 @@
     },
     "sleepy_no_face": ["events/sleepy_no_face_1.png", "events/sleepy_no_face_2.png"],
     "angry_turtle_neck": ["events/angry_turtle_neck.png"],
+    "head_down": {
+      "loop": false,
+      "next": "idle",
+      "frames": [{ "src": "events/head_down.png", "durationMs": 1800 }]
+    },
+    "happy": {
+      "loop": false,
+      "next": "idle",
+      "frames": [{ "src": "events/happy.png", "durationMs": 1800 }]
+    },
+    "surprised": {
+      "loop": false,
+      "next": "idle",
+      "frames": [{ "src": "events/surprised.png", "durationMs": 1800 }]
+    },
+    "pout": {
+      "loop": false,
+      "next": "idle",
+      "frames": [{ "src": "events/pout_leg_touch.png", "durationMs": 1800 }]
+    },
+    "shy": {
+      "loop": false,
+      "next": "idle",
+      "frames": [
+        { "src": "events/shy.png", "durationMs": 180 },
+        { "src": "events/shy2.png", "durationMs": 180 },
+        { "src": "events/shy.png", "durationMs": 180 },
+        { "src": "events/shy2.png", "durationMs": 180 },
+        { "src": "events/shy.png", "durationMs": 180 },
+        { "src": "events/shy2.png", "durationMs": 180 },
+        { "src": "idle/idle.png", "durationMs": 200 }
+      ]
+    },
+    "dance": {
+      "loop": false,
+      "next": "idle",
+      "frames": [{ "src": "events/dancegame_detected.png", "durationMs": 2200 }]
+    },
+    "look_around": {
+      "loop": false,
+      "next": "idle",
+      "variants": [
+        {
+          "frames": [
+            { "src": "idle/idle.png", "durationMs": 160 },
+            { "src": "events/left.png", "durationMs": 360 },
+            { "src": "events/left_middle.png", "durationMs": 520 },
+            { "src": "idle/idle.png", "durationMs": 180 }
+          ]
+        },
+        {
+          "frames": [
+            { "src": "idle/idle.png", "durationMs": 160 },
+            { "src": "events/right.png", "durationMs": 360 },
+            { "src": "events/right_middle.png", "durationMs": 520 },
+            { "src": "idle/idle.png", "durationMs": 180 }
+          ]
+        }
+      ]
+    },
     "kira": ["events/kira.png"]
+  },
+  "eventAliases": {
+    "head_down": "head_down",
+    "head_down_detected": "head_down",
+    "focus_low_motion": "focus",
+    "water_drink": "happy",
+    "drink_completed": "happy",
+    "water_drinking": "happy",
+    "drink_water": "happy",
+    "happy": "happy",
+    "game_detected": "dance",
+    "dancegame_detected": "dance",
+    "screen_context_detected": "look_around",
+    "app_detected": "look_around",
+    "character_touch_head": "shy",
+    "head_touch": "shy",
+    "character_touch_body": "surprised",
+    "body_touch": "surprised",
+    "character_touch_legs": "pout",
+    "leg_touch": "pout",
+    "character_touch": "kira"
   },
   "fps": {
     "idle": 1,
@@ -77,6 +190,13 @@
     "jump_hand_up": 3,
     "sleepy_no_face": 2,
     "angry_turtle_neck": 1,
+    "head_down": 1,
+    "happy": 1,
+    "surprised": 1,
+    "pout": 1,
+    "shy": 6,
+    "dance": 1,
+    "look_around": 3,
     "kira": 1
   }
 }
