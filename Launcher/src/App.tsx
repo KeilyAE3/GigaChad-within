@@ -1,41 +1,248 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-type TabId = "home" | "library" | "settings";
+type TabId = "setup" | "home" | "apps" | "server" | "settings";
+
+type DownloadState = Record<DownloadTargetKey, DownloadTestResult | null>;
+type LoadingState = {
+  setup: boolean;
+  appInstall: boolean;
+  launchApp: boolean;
+  devRun: boolean;
+  pythonCheck: boolean;
+  pythonInstall: boolean;
+  html: boolean;
+  sampleImage: boolean;
+  simpleZip: boolean;
+  apiZip: boolean;
+};
 
 const tabs: Array<{ id: TabId; label: string; title: string; body: string }> = [
+  {
+    id: "setup",
+    label: "런처 최초 설정",
+    title: "런처 최초 설정",
+    body: "런처를 Program Files에 복사하고 시작 메뉴에서 실행할 수 있게 준비합니다.",
+  },
   {
     id: "home",
     label: "Home",
     title: "런처 홈",
-    body: "앱 실행 버튼과 기본 상태를 확인하는 첫 화면입니다.",
+    body: "설치된 본 앱 상태를 확인하고 실행합니다.",
   },
   {
-    id: "library",
+    id: "apps",
     label: "Apps",
-    title: "앱 목록",
-    body: "나중에 서버에서 내려받은 앱이나 캐릭터 목록이 들어갈 자리입니다.",
+    title: "앱 설치 및 업데이트",
+    body: "서버에서 본 앱 패키지를 내려받아 AppData에 설치합니다.",
+  },
+  {
+    id: "server",
+    label: "서버 연결 테스트",
+    title: "서버 연결 테스트",
+    body: "HTML 응답, 단순 파일 다운로드, 서버 API 다운로드 요청을 확인합니다.",
   },
   {
     id: "settings",
     label: "Settings",
     title: "설정",
-    body: "실행 경로, 버전, 업데이트 옵션 같은 항목을 배치할 자리입니다.",
+    body: "설치 경로와 실행 환경을 확인합니다.",
   },
 ];
 
+const initialDownloadState: DownloadState = {
+  sampleImage: null,
+  simpleZip: null,
+  apiZip: null,
+};
+
+const initialLoadingState: LoadingState = {
+  setup: false,
+  appInstall: false,
+  launchApp: false,
+  devRun: false,
+  pythonCheck: false,
+  pythonInstall: false,
+  html: false,
+  sampleImage: false,
+  simpleZip: false,
+  apiZip: false,
+};
+
+function formatBytes(bytes?: number) {
+  if (typeof bytes !== "number") return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function ResultNotice({ result }: { result: ActionResult | null }) {
+  if (!result) return null;
+
+  return (
+    <div className={result.ok ? "success-box" : "error-box"} role={result.ok ? "status" : "alert"}>
+      <strong>{result.ok ? "완료" : "문제가 생겼습니다"}</strong>
+      <p>{result.message ?? (result.ok ? "작업이 완료되었습니다." : "작업을 완료하지 못했습니다.")}</p>
+      {result.detail && <code>{result.detail}</code>}
+    </div>
+  );
+}
+
+function DownloadResultView({ result }: { result: DownloadTestResult | null }) {
+  if (!result) return null;
+
+  if (!result.ok) {
+    return (
+      <div className="error-box" role="alert">
+        <strong>다운로드 실패</strong>
+        <p>{result.error ?? "파일을 받을 수 없습니다."}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="download-result">
+      <strong>{result.filename} 저장 완료</strong>
+      <span>{formatBytes(result.bytes)}</span>
+      {result.savedPath && <code>{result.savedPath}</code>}
+      {result.previewDataUrl && <img src={result.previewDataUrl} alt="sample preview" />}
+    </div>
+  );
+}
+
+function StatusRow({ label, value }: { label: string; value?: string | boolean }) {
+  return (
+    <div className="status-row">
+      <span>{label}</span>
+      <strong>{typeof value === "boolean" ? (value ? "확인됨" : "없음") : value || "-"}</strong>
+    </div>
+  );
+}
+
 function App() {
-  const [activeTab, setActiveTab] = useState<TabId>("home");
-  const [lastAction, setLastAction] = useState("아직 실행된 동작이 없습니다.");
+  const [activeTab, setActiveTab] = useState<TabId>("setup");
+  const [createDesktopShortcut, setCreateDesktopShortcut] = useState(true);
+  const [status, setStatus] = useState<LauncherStatus | null>(null);
+  const [pythonStatus, setPythonStatus] = useState<PythonStatus | null>(null);
+  const [setupResult, setSetupResult] = useState<ActionResult | null>(null);
+  const [appInstallResult, setAppInstallResult] = useState<ActionResult | null>(null);
+  const [launchResult, setLaunchResult] = useState<ActionResult | null>(null);
+  const [devRunResult, setDevRunResult] = useState<ActionResult | null>(null);
+  const [pythonInstallResult, setPythonInstallResult] = useState<ActionResult | null>(null);
+  const [htmlResult, setHtmlResult] = useState<HtmlTestResult | null>(null);
+  const [downloadResults, setDownloadResults] = useState<DownloadState>(initialDownloadState);
+  const [loading, setLoading] = useState<LoadingState>(initialLoadingState);
 
   const currentTab = useMemo(() => tabs.find((tab) => tab.id === activeTab) ?? tabs[0], [activeTab]);
 
-  const handleLaunchClick = () => {
-    setLastAction("실행 버튼이 눌렸습니다. 실제 실행 로직은 아직 연결하지 않았습니다.");
+  const refreshStatus = async () => {
+    const nextStatus = await window.launcher?.getStatus();
+    if (nextStatus) {
+      setStatus(nextStatus);
+      if (nextStatus.launcher.installed && activeTab === "setup") {
+        setActiveTab("home");
+      }
+    }
+  };
+
+  useEffect(() => {
+    refreshStatus();
+    void handlePythonCheck();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const withLoading = async <T extends keyof LoadingState>(key: T, task: () => Promise<void>) => {
+    setLoading((current) => ({ ...current, [key]: true }));
+    try {
+      await task();
+    } finally {
+      setLoading((current) => ({ ...current, [key]: false }));
+    }
+  };
+
+  async function handlePythonCheck() {
+    await withLoading("pythonCheck", async () => {
+      const result = await window.launcher?.checkPython();
+      if (result) setPythonStatus(result);
+    });
+  }
+
+  const handleSetupClick = async () => {
+    await withLoading("setup", async () => {
+      setSetupResult(null);
+      const result = await window.launcher?.installSelf({ createDesktopShortcut });
+      setSetupResult(result ?? { ok: false, message: "런처 연결 객체를 찾지 못했습니다." });
+      await refreshStatus();
+    });
+  };
+
+  const handleAppInstallClick = async () => {
+    await withLoading("appInstall", async () => {
+      setAppInstallResult(null);
+      const result = await window.launcher?.installAppPackage();
+      setAppInstallResult(result ?? { ok: false, message: "런처 연결 객체를 찾지 못했습니다." });
+      await refreshStatus();
+    });
+  };
+
+  const handleLaunchClick = async () => {
+    await withLoading("launchApp", async () => {
+      setLaunchResult(null);
+      const result = await window.launcher?.launchInstalledApp();
+      setLaunchResult(result ?? { ok: false, message: "런처 연결 객체를 찾지 못했습니다." });
+      await refreshStatus();
+    });
+  };
+
+  const handleDevRunClick = async () => {
+    await withLoading("devRun", async () => {
+      setDevRunResult(null);
+      const result = await window.launcher?.runDevelopmentApp();
+      setDevRunResult(result ?? { ok: false, message: "런처 연결 객체를 찾지 못했습니다." });
+    });
+  };
+
+  const handlePythonInstallClick = async () => {
+    await withLoading("pythonInstall", async () => {
+      setPythonInstallResult(null);
+      const result = await window.launcher?.startPythonInstaller();
+      setPythonInstallResult(result ?? { ok: false, message: "런처 연결 객체를 찾지 못했습니다." });
+    });
+  };
+
+  const handleHtmlTestClick = async () => {
+    await withLoading("html", async () => {
+      setHtmlResult(null);
+      const result = await window.launcher?.testServer();
+      setHtmlResult(
+        result ?? {
+          ok: false,
+          url: "http://2243104.dauswc.org/",
+          error: "런처 연결 객체를 찾을 수 없습니다.",
+        },
+      );
+    });
+  };
+
+  const handleDownloadClick = async (targetKey: DownloadTargetKey) => {
+    await withLoading(targetKey, async () => {
+      setDownloadResults((current) => ({ ...current, [targetKey]: null }));
+      const result = await window.launcher?.downloadTestFile(targetKey);
+      setDownloadResults((current) => ({
+        ...current,
+        [targetKey]: result ?? {
+          ok: false,
+          error: "런처 연결 객체를 찾을 수 없습니다.",
+        },
+      }));
+    });
   };
 
   const handleQuitClick = () => {
     window.launcher?.quit();
   };
+
+  const appMissing = status ? !status.app.installed : true;
+  const appLaunchUnavailable = status ? !status.app.canLaunch : true;
 
   return (
     <main className="launcher-shell">
@@ -44,7 +251,7 @@ function App() {
           <span className="brand-mark">G</span>
           <div>
             <strong>GigaChad Within</strong>
-            <span>Launcher Draft</span>
+            <span>Launcher</span>
           </div>
         </div>
 
@@ -65,28 +272,277 @@ function App() {
       <section className="content">
         <header className="topbar">
           <div>
-            <p className="eyebrow">Prototype</p>
+            <p className="eyebrow">Installer</p>
             <h1>{currentTab.title}</h1>
+            <p>{currentTab.body}</p>
           </div>
           <button className="secondary-button" type="button" onClick={handleQuitClick}>
             종료
           </button>
         </header>
 
-        <section className="panel" aria-live="polite">
-          <div>
-            <p className="panel-label">현재 탭</p>
-            <h2>{currentTab.label}</h2>
-            <p>{currentTab.body}</p>
-          </div>
+        {activeTab === "setup" && (
+          <section className="server-stack">
+            {!status?.launcher.installed && (
+              <article className="welcome-card">
+                <p className="eyebrow">Welcome</p>
+                <h2>환영합니다!</h2>
+                <p>처음 실행한 런처를 Program Files에 복사하고 시작 메뉴에서 실행할 수 있게 설정합니다.</p>
+              </article>
+            )}
 
-          <div className="action-row">
-            <button className="primary-button" type="button" onClick={handleLaunchClick}>
-              앱 실행
-            </button>
-            <span>{lastAction}</span>
-          </div>
-        </section>
+            <article className="test-card">
+              <div>
+                <p className="panel-label">런처 설치 위치</p>
+                <h2>Program Files 등록</h2>
+                <p>관리자 권한 승인이 필요할 수 있습니다. 설치가 끝나면 시작 메뉴 바로가기가 만들어집니다.</p>
+              </div>
+
+              <div className="status-grid">
+                <StatusRow label="설치 상태" value={status?.launcher.installed ?? false} />
+                <StatusRow label="설치 대상" value={status?.launcher.installDir} />
+                <StatusRow label="복사 원본" value={status?.launcher.sourceDir} />
+              </div>
+
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={createDesktopShortcut}
+                  onChange={(event) => setCreateDesktopShortcut(event.target.checked)}
+                />
+                바탕 화면 바로가기 만들기
+              </label>
+
+              <div className="action-row">
+                <button className="primary-button" type="button" onClick={handleSetupClick} disabled={loading.setup}>
+                  {loading.setup ? "설정 중..." : "런처 최초 설정 실행"}
+                </button>
+                <button className="secondary-button" type="button" onClick={refreshStatus}>
+                  상태 새로고침
+                </button>
+              </div>
+
+              <ResultNotice result={setupResult} />
+            </article>
+          </section>
+        )}
+
+        {activeTab === "home" && (
+          <section className="server-stack">
+            <article className="test-card">
+              <div>
+                <p className="panel-label">본 앱 상태</p>
+                <h2>{appMissing ? "아직 앱을 다운받은 상태가 아닙니다." : "설치된 앱이 감지되었습니다."}</h2>
+                <p>
+                  설치 위치는 Roaming AppData의 GigaChadWithin 폴더입니다. 배포용 실행 파일이 있으면 앱 실행 버튼이
+                  활성화됩니다.
+                </p>
+              </div>
+
+              <div className="status-grid">
+                <StatusRow label="앱 폴더" value={status?.app.appDir} />
+                <StatusRow label="앱 폴더 존재" value={status?.app.installed ?? false} />
+                <StatusRow label="실행 파일" value={status?.app.exe || "실행에 문제가 생겼습니다. 재설치 해주십시오."} />
+              </div>
+
+              {appMissing && (
+                <div className="warning-box">
+                  <strong>앱 미설치</strong>
+                  <p>Apps 탭에서 GigaChadWithin 패키지를 먼저 설치해 주세요.</p>
+                </div>
+              )}
+
+              <div className="button-grid">
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={handleLaunchClick}
+                  disabled={loading.launchApp || appLaunchUnavailable}
+                >
+                  {loading.launchApp ? "실행 중..." : "앱 실행"}
+                </button>
+                <button className="secondary-button" type="button" onClick={handleDevRunClick} disabled={loading.devRun}>
+                  {loading.devRun ? "테스트용 실행 중..." : "테스트용 실행"}
+                </button>
+                <button className="secondary-button" type="button" onClick={refreshStatus}>
+                  상태 새로고침
+                </button>
+              </div>
+
+              <ResultNotice result={launchResult} />
+              <ResultNotice result={devRunResult} />
+            </article>
+          </section>
+        )}
+
+        {activeTab === "apps" && (
+          <section className="server-stack">
+            <article className="test-card">
+              <div>
+                <p className="panel-label">Python 권장 환경</p>
+                <h2>Python 3.11 설치 권장</h2>
+                <p>웹캠/자세 인식과 일부 개발 실행은 Python 3.11 및 가상환경 구성이 필요합니다.</p>
+              </div>
+
+              <div className="status-grid">
+                <StatusRow label="Python 확인" value={pythonStatus?.ok ?? false} />
+                <StatusRow label="권장 버전" value={pythonStatus?.recommended ?? false} />
+                <StatusRow label="감지 결과" value={pythonStatus?.version || pythonStatus?.message} />
+              </div>
+
+              <div className="button-grid">
+                <button className="secondary-button" type="button" onClick={handlePythonCheck} disabled={loading.pythonCheck}>
+                  {loading.pythonCheck ? "확인 중..." : "Python 상태 확인"}
+                </button>
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={handlePythonInstallClick}
+                  disabled={loading.pythonInstall}
+                >
+                  {loading.pythonInstall ? "설치 명령 실행 중..." : "Python 3.11 설치 명령 실행"}
+                </button>
+              </div>
+
+              <ResultNotice result={pythonInstallResult} />
+            </article>
+
+            <article className="test-card">
+              <div>
+                <p className="panel-label">GigaChadWithin 패키지</p>
+                <h2>버전 0.1 패키지 설치</h2>
+                <p>
+                  서버에서 GigaChad-within-package.zip을 받아 압축을 풀고
+                  C:\Users\사용자\AppData\Roaming\GigaChadWithin에 설치합니다.
+                </p>
+              </div>
+
+              <div className="status-grid">
+                <StatusRow label="설치 폴더" value={status?.app.appDir} />
+                <StatusRow label="설치 상태" value={status?.app.installed ?? false} />
+                <StatusRow label="실행 가능" value={status?.app.canLaunch ?? false} />
+              </div>
+
+              <div className="action-row">
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={handleAppInstallClick}
+                  disabled={loading.appInstall}
+                >
+                  {loading.appInstall ? "패키지 설치 중..." : "서버에서 앱 설치/업데이트"}
+                </button>
+              </div>
+
+              <ResultNotice result={appInstallResult} />
+            </article>
+          </section>
+        )}
+
+        {activeTab === "server" && (
+          <section className="server-stack" aria-live="polite">
+            <article className="test-card">
+              <div>
+                <p className="panel-label">HTML 응답 테스트</p>
+                <h2>index.html 요청</h2>
+                <p>http://2243104.dauswc.org/ 로 GET 요청을 보내고 HTML 응답 본문을 확인합니다.</p>
+              </div>
+
+              <div className="action-row">
+                <button className="primary-button" type="button" onClick={handleHtmlTestClick} disabled={loading.html}>
+                  {loading.html ? "요청 중..." : "HTML 응답 테스트"}
+                </button>
+              </div>
+
+              {htmlResult?.ok && (
+                <div className="response-box">
+                  <div className="response-header">
+                    <strong>index.html 응답 확인</strong>
+                    <span>
+                      HTTP {htmlResult.status} {htmlResult.statusText}
+                    </span>
+                  </div>
+                  <textarea readOnly value={htmlResult.body ?? ""} />
+                </div>
+              )}
+
+              {htmlResult && !htmlResult.ok && (
+                <div className="error-box" role="alert">
+                  <strong>서버 연결 실패</strong>
+                  <p>{htmlResult.error ?? "응답을 받을 수 없습니다."}</p>
+                </div>
+              )}
+            </article>
+
+            <article className="test-card">
+              <div>
+                <p className="panel-label">파일 단순 요청 테스트</p>
+                <h2>파이썬 기본 웹서버 파일 다운로드</h2>
+                <p>100.109.235.82:8080 서버에서 이미지와 ZIP 파일을 직접 받아 저장합니다.</p>
+              </div>
+
+              <div className="button-grid">
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={() => handleDownloadClick("sampleImage")}
+                  disabled={loading.sampleImage}
+                >
+                  {loading.sampleImage ? "이미지 요청 중..." : "sample.png 받기"}
+                </button>
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={() => handleDownloadClick("simpleZip")}
+                  disabled={loading.simpleZip}
+                >
+                  {loading.simpleZip ? "ZIP 요청 중..." : "GigaChad-within.zip 받기"}
+                </button>
+              </div>
+
+              <DownloadResultView result={downloadResults.sampleImage} />
+              <DownloadResultView result={downloadResults.simpleZip} />
+            </article>
+
+            <article className="test-card">
+              <div>
+                <p className="panel-label">실행된 서버에 직접 API 요청 테스트</p>
+                <h2>도메인 매핑 다운로드 API</h2>
+                <p>도메인에 매핑된 다운로드 API로 ZIP 파일을 받을 수 있는지 확인합니다.</p>
+              </div>
+
+              <div className="action-row">
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={() => handleDownloadClick("apiZip")}
+                  disabled={loading.apiZip}
+                >
+                  {loading.apiZip ? "API 요청 중..." : "API로 ZIP 받기"}
+                </button>
+              </div>
+
+              <DownloadResultView result={downloadResults.apiZip} />
+            </article>
+          </section>
+        )}
+
+        {activeTab === "settings" && (
+          <section className="panel">
+            <div>
+              <p className="panel-label">현재 경로</p>
+              <h2>설치 및 실행 경로</h2>
+              <p>런처와 본 앱이 바라보는 기본 경로입니다.</p>
+            </div>
+
+            <div className="status-grid">
+              <StatusRow label="런처 설치 폴더" value={status?.launcher.installDir} />
+              <StatusRow label="런처 설치됨" value={status?.launcher.installed ?? false} />
+              <StatusRow label="앱 설치 폴더" value={status?.app.appDir} />
+              <StatusRow label="앱 실행 파일" value={status?.app.exe} />
+            </div>
+          </section>
+        )}
       </section>
     </main>
   );

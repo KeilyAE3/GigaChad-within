@@ -1,0 +1,18 @@
+{
+  "id": "gigachad-within",
+  "name": "GigaChad Within",
+  "version": "0.1.0",
+  "install": {
+    "windows": "install.ps1"
+  },
+  "python": {
+    "venv": ".venv",
+    "requirements": "python-runtime-requirements.txt",
+    "wheelhouse": "wheelhouse"
+  },
+  "entrypoints": {
+    "aiBridge": "AiBridge/src/main.py",
+    "webcamPose": "webcam_inbeom/posemodel.py",
+    "voiceInput": "webcam_inbeom/test.py"
+  }
+}

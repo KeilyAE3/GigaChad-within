@@ -1,0 +1,13 @@
+{
+  "name": "gigachad-within-file-service",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Minimal package download service for the GigaChad Within launcher.",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

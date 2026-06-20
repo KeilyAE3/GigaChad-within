@@ -45,3 +45,9 @@ WindowPet_backup*/
 
 event-bridge/*.jsonl
 !event-bridge/.gitkeep
+
+# Generated launcher package artifacts
+.package-staging/
+release-packages/
+wheelhouse/
+.venv/

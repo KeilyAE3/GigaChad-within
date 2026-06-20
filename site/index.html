@@ -210,6 +210,12 @@
         background: #eaf6f4;
       }
 
+      .download-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
       footer {
         border-top: 1px solid #dbe3e4;
         padding: 22px 20px;
@@ -259,7 +265,7 @@
             AI 응답 브리지를 연결하는 시메지 기반 데스크톱 런처입니다.
           </p>
           <div class="actions">
-            <a class="button primary" href="./downloads/gigachad-within-launcher-latest.zip">런처 다운로드</a>
+            <a class="button primary" href="http://2243104.dauswc.org/tester/download?filename=GigaChad_Launcher.zip">런처 다운로드</a>
             <a class="button secondary" href="#documents">문서 보기</a>
           </div>
         </div>
@@ -355,10 +361,13 @@
           <div>
             <strong>GigaChad-within Launcher 최신 빌드</strong>
             <p class="section-copy">
-              Windows용 런처 zip 또는 installer 파일을 서버의 `downloads` 폴더에 배치한 뒤 버튼 경로를 최신 파일명으로 연결하세요.
+              Windows용 런처 ZIP을 서버에서 바로 받아 설치를 시작할 수 있습니다.
             </p>
           </div>
-          <a class="button primary" href="./downloads/gigachad-within-launcher-latest.zip">다운로드</a>
+          <div class="download-actions">
+            <a class="button primary" href="http://2243104.dauswc.org/tester/download?filename=GigaChad_Launcher.zip">런처 다운로드</a>
+            <a class="button secondary" href="http://2243104.dauswc.org/tester/download?filename=GigaChad-within.zip">앱 패키지 다운로드</a>
+          </div>
         </div>
       </section>
     </main>

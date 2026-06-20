@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>다운로드 오류 - GigaChad-within</title>
+    <style>
+      :root {
+        color: #172026;
+        background: #f5f7f7;
+        font-family:
+          Inter, Pretendard, "Noto Sans KR", system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        line-height: 1.6;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .site-header {
+        border-bottom: 1px solid #dbe3e4;
+        background: rgba(245, 247, 247, 0.94);
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 14px 20px;
+      }
+
+      .brand {
+        font-weight: 800;
+      }
+
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 72px 20px 96px;
+      }
+
+      .eyebrow {
+        margin: 0 0 10px;
+        color: #9a4f2a;
+        font-weight: 700;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 3.7rem);
+        line-height: 1.08;
+      }
+
+      .section-copy {
+        max-width: 720px;
+        margin: 18px 0 0;
+        color: #52666d;
+        font-size: 1.05rem;
+      }
+
+      .error-panel {
+        margin-top: 28px;
+        border: 1px solid #e0c5b8;
+        border-radius: 8px;
+        padding: 20px;
+        background: #fff3ee;
+      }
+
+      .error-panel strong {
+        display: block;
+        margin-bottom: 8px;
+      }
+
+      code {
+        display: block;
+        margin-top: 12px;
+        padding: 12px 14px;
+        border: 1px solid #dbe3e4;
+        border-radius: 8px;
+        background: #ffffff;
+        overflow-wrap: anywhere;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 26px;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        border-radius: 8px;
+        padding: 0 18px;
+        font-weight: 800;
+      }
+
+      .button.primary {
+        color: #ffffff;
+        background: #1f7771;
+      }
+
+      .button.secondary {
+        border: 1px solid #c7d4d6;
+        color: #243239;
+        background: #ffffff;
+      }
+
+      footer {
+        border-top: 1px solid #dbe3e4;
+        padding: 22px 20px;
+        color: #52666d;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <nav class="nav" aria-label="주요 메뉴">
+        <a class="brand" href="/">GigaChad-within</a>
+      </nav>
+    </header>
+
+    <main>
+      <p class="eyebrow">Download Error</p>
+      <h1>요청한 파일을 찾을 수 없습니다.</h1>
+      <p class="section-copy">
+        다운로드 링크는 정상적으로 도착했지만, 서버의 패키지 폴더에 같은 이름의 파일이 없습니다.
+        파일명을 확인하거나 잠시 뒤 다시 시도해 주세요.
+      </p>
+
+      <section class="error-panel" aria-label="다운로드 오류 안내">
+        <strong>서버에서 확인한 위치</strong>
+        <p class="section-copy">요청 파일은 서버의 package 폴더에서 검색됩니다.</p>
+        <code>/tester/download?filename=파일명.zip</code>
+      </section>
+
+      <div class="actions">
+        <a class="button primary" href="/">홈으로 돌아가기</a>
+        <a class="button secondary" href="http://2243104.dauswc.org/tester/download?filename=GigaChad_Launcher.zip">런처 다시 받기</a>
+      </div>
+    </main>
+
+    <footer>
+      GigaChad-within Launcher. DesktopMate, AiBridge, character DB modules.
+    </footer>
+  </body>
+</html>
