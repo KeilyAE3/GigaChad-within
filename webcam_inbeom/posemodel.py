@@ -53,16 +53,24 @@ def set_cam_visibility(visible):
     if not visible:
         cv2.destroyAllWindows()
     print(f"[System] 캠 화면 표시: {show_window}")
-
+    
 def check_external_commands():
-    """다른 프로그램이 command_file_path에 쓴 명령을 읽어 처리"""
+    """외부 명령 확인 (TOGGLE 추가 버전)"""
+    global show_window
     if os.path.exists(command_file_path):
         try:
             with open(command_file_path, "r") as f:
                 cmd = f.read().strip().upper()
-                if cmd == "SHOW": set_cam_visibility(True)
-                elif cmd == "HIDE": set_cam_visibility(False)
-            os.remove(command_file_path) # 명령 확인 후 파일 삭제
+                
+                if cmd == "SHOW": 
+                    set_cam_visibility(True)
+                elif cmd == "HIDE": 
+                    set_cam_visibility(False)
+                elif cmd == "TOGGLE": 
+                    # 현재 상태의 반대로 설정
+                    set_cam_visibility(not show_window)
+                    
+            os.remove(command_file_path)
         except: pass
 
 def export_event_json(event_type, cooldownMs):
