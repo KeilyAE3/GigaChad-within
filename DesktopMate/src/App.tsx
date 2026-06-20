@@ -102,6 +102,17 @@ type WebcamLaunchResult = {
   searchedPaths?: string[];
 };
 
+type WebcamPreviewCommandResult =
+  | {
+      ok: true;
+      command: "SHOW" | "HIDE";
+      message?: string;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
 type DialogueDatabaseLoadResult =
   | {
       ok: true;
@@ -205,6 +216,8 @@ declare global {
       holdReaction?: (payload: { durationMs: number }) => void;
       launchWebcamModule?: () => Promise<WebcamLaunchResult>;
       stopWebcamModule?: () => Promise<WebcamLaunchResult>;
+      showWebcamPreview?: () => Promise<WebcamPreviewCommandResult>;
+      hideWebcamPreview?: () => Promise<WebcamPreviewCommandResult>;
       loadDialogueDatabase?: (options?: { characterCode?: string }) => Promise<DialogueDatabaseLoadResult>;
       sendAiChatRequest?: (payload: AiChatRequestInput) => Promise<AiChatRequestResult>;
       onWebcamStatus?: (callback: (payload: WebcamLaunchResult) => void) => () => void;
@@ -1190,6 +1203,10 @@ function SettingsWindow() {
   const [isLaunchingWebcam, setIsLaunchingWebcam] = useState(false);
   const [isStoppingWebcam, setIsStoppingWebcam] = useState(false);
   const [webcamLaunchStatus, setWebcamLaunchStatus] = useState<WebcamLaunchResult | null>(null);
+  const [webcamPreviewVisible, setWebcamPreviewVisible] = useState(false);
+  const [isSendingWebcamPreviewCommand, setIsSendingWebcamPreviewCommand] = useState(false);
+  const [webcamPreviewStatusMessage, setWebcamPreviewStatusMessage] = useState("");
+  const [webcamPreviewStatusOk, setWebcamPreviewStatusOk] = useState<boolean | null>(null);
   const aiChat = useAiChatController();
   const [desktopMateConfig, setDesktopMateConfig] = useState<DesktopMateConfig | null>(null);
   const [characterDraftCode, setCharacterDraftCode] = useState(defaultCharacterCode);
@@ -1206,6 +1223,10 @@ function SettingsWindow() {
       setWebcamLaunchStatus(status);
       setIsLaunchingWebcam(status.status === "launching");
       setIsStoppingWebcam(status.status === "stopping");
+      if (status.status !== "running" && status.status !== "launching") {
+        setWebcamPreviewVisible(false);
+        setWebcamPreviewStatusOk(null);
+      }
     });
   }, []);
 
@@ -1239,6 +1260,7 @@ function SettingsWindow() {
     desktopMateConfig?.availableCharacters.find((character) => character.characterCode === desktopMateConfig.selectedCharacterCode)?.displayName ??
     desktopMateConfig?.selectedCharacterCode ??
     defaultCharacterCode;
+  const isWebcamRunning = webcamLaunchStatus?.status === "running";
 
   function updateSettings(next: Partial<UserSettings>) {
     setSettings((current) => ({ ...current, ...next }));
@@ -1331,6 +1353,9 @@ function SettingsWindow() {
 
   async function handleLaunchWebcamModule() {
     setIsLaunchingWebcam(true);
+    setWebcamPreviewVisible(false);
+    setWebcamPreviewStatusMessage("");
+    setWebcamPreviewStatusOk(null);
     setWebcamLaunchStatus({
       ok: true,
       status: "launching",
@@ -1359,6 +1384,9 @@ function SettingsWindow() {
 
   async function handleStopWebcamModule() {
     setIsStoppingWebcam(true);
+    setWebcamPreviewVisible(false);
+    setWebcamPreviewStatusMessage("");
+    setWebcamPreviewStatusOk(null);
     setWebcamLaunchStatus({
       ok: true,
       status: "stopping",
@@ -1382,6 +1410,36 @@ function SettingsWindow() {
       });
     } finally {
       setIsStoppingWebcam(false);
+    }
+  }
+
+  async function sendWebcamPreviewCommand(visible: boolean) {
+    if (!isWebcamRunning) {
+      setWebcamPreviewStatusMessage("웹캠 모듈이 실행 중이 아닙니다.");
+      setWebcamPreviewStatusOk(false);
+      return;
+    }
+
+    setIsSendingWebcamPreviewCommand(true);
+    try {
+      const result = visible
+        ? await window.desktopMate?.showWebcamPreview?.()
+        : await window.desktopMate?.hideWebcamPreview?.();
+
+      if (!result?.ok) {
+        setWebcamPreviewStatusMessage(result?.error ?? "카메라 화면 명령을 전송하지 못했습니다.");
+        setWebcamPreviewStatusOk(false);
+        return;
+      }
+
+      setWebcamPreviewVisible(visible);
+      setWebcamPreviewStatusMessage(result.message ?? (visible ? "카메라 화면을 표시했습니다." : "카메라 화면을 숨겼습니다."));
+      setWebcamPreviewStatusOk(true);
+    } catch (error) {
+      setWebcamPreviewStatusMessage(error instanceof Error ? error.message : "카메라 화면 명령을 전송하지 못했습니다.");
+      setWebcamPreviewStatusOk(false);
+    } finally {
+      setIsSendingWebcamPreviewCommand(false);
     }
   }
 
@@ -1580,6 +1638,31 @@ function SettingsWindow() {
               <p className={`integration-status ${webcamLaunchStatus.ok ? "is-ok" : "is-error"}`}>
                 {webcamLaunchStatus.message}
               </p>
+            )}
+          </div>
+          <div className="integration-actions">
+            <h3>카메라 화면</h3>
+            <p className="integration-help">화면을 숨겨도 자세 인식은 계속됩니다.</p>
+            <div className="integration-button-row">
+              <button
+                className="webcam-launch-button"
+                disabled={!isWebcamRunning || isSendingWebcamPreviewCommand || webcamPreviewVisible}
+                onClick={() => void sendWebcamPreviewCommand(true)}
+                type="button"
+              >
+                화면 표시
+              </button>
+              <button
+                className="webcam-launch-button"
+                disabled={!isWebcamRunning || isSendingWebcamPreviewCommand || !webcamPreviewVisible}
+                onClick={() => void sendWebcamPreviewCommand(false)}
+                type="button"
+              >
+                화면 숨기기
+              </button>
+            </div>
+            {webcamPreviewStatusMessage && (
+              <p className={`integration-status ${webcamPreviewStatusOk ? "is-ok" : "is-error"}`}>{webcamPreviewStatusMessage}</p>
             )}
           </div>
         </section>

@@ -79,6 +79,16 @@ function isAutoMovementPaused() {
   return Date.now() < mate.autoMovementPausedUntil;
 }
 
+function resolveEventBridgeDir() {
+  const appRoot = app.getAppPath();
+  const bridgeDirCandidates = [
+    path.join(path.dirname(appRoot), "event-bridge"),
+    path.resolve(process.cwd(), "..", "event-bridge"),
+  ];
+  const existingBridgeDir = bridgeDirCandidates.find((candidate) => fs.existsSync(candidate));
+  return existingBridgeDir ?? bridgeDirCandidates[0];
+}
+
 function readCharacterCatalog() {
   try {
     const catalogPath = path.join(__dirname, "..", "src", "characters", "characterCatalog.json");
@@ -98,27 +108,15 @@ function pauseAutoMovement(durationMs = 2200) {
 }
 
 function resolveEventBridgePath() {
-  const appRoot = app.getAppPath();
-  const bridgeDirCandidates = [
-    path.join(path.dirname(appRoot), "event-bridge"),
-    path.resolve(process.cwd(), "..", "event-bridge"),
-  ];
-  const existingBridgeDir = bridgeDirCandidates.find((candidate) => fs.existsSync(candidate));
-  const bridgeDir = existingBridgeDir ?? bridgeDirCandidates[0];
-
-  return path.join(bridgeDir, "mate-events.jsonl");
+  return path.join(resolveEventBridgeDir(), "mate-events.jsonl");
 }
 
 function resolveAiRequestPath() {
-  const appRoot = app.getAppPath();
-  const bridgeDirCandidates = [
-    path.join(path.dirname(appRoot), "event-bridge"),
-    path.resolve(process.cwd(), "..", "event-bridge"),
-  ];
-  const existingBridgeDir = bridgeDirCandidates.find((candidate) => fs.existsSync(candidate));
-  const bridgeDir = existingBridgeDir ?? bridgeDirCandidates[0];
+  return path.join(resolveEventBridgeDir(), "ai-requests.jsonl");
+}
 
-  return path.join(bridgeDir, "ai-requests.jsonl");
+function resolveWebcamCommandPath() {
+  return path.join(resolveEventBridgeDir(), "mate-cam-command.txt");
 }
 
 function appendAiChatRequest(payload) {
@@ -593,6 +591,46 @@ function buildWebcamFailureMessage(reason, stderr, stdout) {
 function sendWebcamStatus(targetWebContents, payload) {
   if (!targetWebContents?.isDestroyed?.()) {
     targetWebContents.send("webcam:status", payload);
+  }
+}
+
+function sendWebcamPreviewCommand(command) {
+  const normalizedCommand = typeof command === "string" ? command.trim().toUpperCase() : "";
+  if (normalizedCommand !== "SHOW" && normalizedCommand !== "HIDE") {
+    return {
+      ok: false,
+      error: "지원하지 않는 카메라 화면 명령입니다.",
+    };
+  }
+
+  if (!webcamProcess) {
+    return {
+      ok: false,
+      error: "웹캠 모듈이 실행 중이 아닙니다.",
+    };
+  }
+
+  try {
+    const commandPath = resolveWebcamCommandPath();
+    const tempPath = `${commandPath}.${process.pid}.tmp`;
+    fs.mkdirSync(path.dirname(commandPath), { recursive: true });
+    fs.writeFileSync(tempPath, normalizedCommand, "utf8");
+    try {
+      if (fs.existsSync(commandPath)) fs.unlinkSync(commandPath);
+    } catch {
+      // The webcam process may consume the previous command between the existence check and unlink.
+    }
+    fs.renameSync(tempPath, commandPath);
+    return {
+      ok: true,
+      command: normalizedCommand,
+      message: normalizedCommand === "SHOW" ? "카메라 화면을 표시했습니다." : "카메라 화면을 숨겼습니다.",
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "카메라 화면 명령을 전송하지 못했습니다.",
+    };
   }
 }
 
@@ -1420,6 +1458,8 @@ ipcMain.on("settings:open", () => createSettingsWindow());
 
 ipcMain.handle("webcam:launch", (event) => launchWebcamModule(event.sender));
 ipcMain.handle("webcam:stop", (event) => stopWebcamModule(event.sender));
+ipcMain.handle("webcam:preview-show", () => sendWebcamPreviewCommand("SHOW"));
+ipcMain.handle("webcam:preview-hide", () => sendWebcamPreviewCommand("HIDE"));
 ipcMain.handle("dialogue-db:load", (_event, options) => readDialogueDatabase(options));
 ipcMain.handle("ai-chat:send-request", (_event, payload) => appendAiChatRequest(payload));
 ipcMain.handle("desktopmate:get-config", () => getDesktopMateConfig());

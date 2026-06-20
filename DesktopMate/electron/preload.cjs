@@ -34,6 +34,12 @@ contextBridge.exposeInMainWorld("desktopMate", {
   stopWebcamModule() {
     return ipcRenderer.invoke("webcam:stop");
   },
+  showWebcamPreview() {
+    return ipcRenderer.invoke("webcam:preview-show");
+  },
+  hideWebcamPreview() {
+    return ipcRenderer.invoke("webcam:preview-hide");
+  },
   loadDialogueDatabase(options) {
     return ipcRenderer.invoke("dialogue-db:load", options);
   },
