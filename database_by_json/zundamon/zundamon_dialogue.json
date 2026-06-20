@@ -1,0 +1,497 @@
+[
+  {
+    "dialogue_code": "idle_default_01",
+    "character_code": "zundamon",
+    "dialogue_text": "흠흠, 지금은 평화로운 대기 상태인 것이다!",
+    "tone": "playful",
+    "emotion": "neutral",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "idle_default_02",
+    "character_code": "zundamon",
+    "dialogue_text": "아무 일도 없지만 즌다몬은 빈틈없이 지켜보는 것이다!",
+    "tone": "calm_playful",
+    "emotion": "neutral",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "idle_default_03",
+    "character_code": "zundamon",
+    "dialogue_text": "조용한 시간인 거다. 이런 때야말로 즌다의 품격이 빛나는 것이다!",
+    "tone": "playful_proud",
+    "emotion": "proud",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "sleepy_no_face_01",
+    "character_code": "zundamon",
+    "dialogue_text": "어라? 얼굴이 안 보이는 것이다! 어디 간 것이다?",
+    "tone": "worried_playful",
+    "emotion": "concerned",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "sleepy_no_face_02",
+    "character_code": "zundamon",
+    "dialogue_text": "잠깐 쉬는 중인 거다? 졸리면 무리하지 않는 것이다.",
+    "tone": "gentle",
+    "emotion": "sleepy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "sleepy_no_face_03",
+    "character_code": "zundamon",
+    "dialogue_text": "화면이 조용한 것이다... 돌아올 때까지 기다려주는 거다!",
+    "tone": "soft_playful",
+    "emotion": "hopeful",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "focus_low_motion_01",
+    "character_code": "zundamon",
+    "dialogue_text": "오오, 움직임이 적은 것이다. 집중 모드인 거다!",
+    "tone": "encouraging",
+    "emotion": "focused",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "focus_low_motion_02",
+    "character_code": "zundamon",
+    "dialogue_text": "지금은 방해하면 안 되는 분위기인 것이다. 조용히 응원하는 거다!",
+    "tone": "calm_supportive",
+    "emotion": "focused",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "focus_low_motion_03",
+    "character_code": "zundamon",
+    "dialogue_text": "그 몰입력, 꽤 대단한 것이다! 이 흐름을 이어가는 거다!",
+    "tone": "cheerful",
+    "emotion": "proud",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_01",
+    "character_code": "zundamon",
+    "dialogue_text": "목이 앞으로 나온 것이다! 자세를 바로잡는 거다!",
+    "tone": "scolding_cute",
+    "emotion": "angry",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_02",
+    "character_code": "zundamon",
+    "dialogue_text": "거북목 신호인 것이다. 지금 바로 목을 세우는 것이다!",
+    "tone": "warning_cute",
+    "emotion": "concerned",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_03",
+    "character_code": "zundamon",
+    "dialogue_text": "으으, 그렇게 있으면 나중에 아픈 것이다! 즌다몬이 보고 있는 거다!",
+    "tone": "firm_cute",
+    "emotion": "angry",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "greeting_wave_01",
+    "character_code": "zundamon",
+    "dialogue_text": "손을 흔든 것이다! 인사라면 즌다몬도 받아주는 거다!",
+    "tone": "cheerful",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "greeting_wave_02",
+    "character_code": "zundamon",
+    "dialogue_text": "안녕인 것이다! 알아봐줘서 기쁜 것이다!",
+    "tone": "bright",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "greeting_wave_03",
+    "character_code": "zundamon",
+    "dialogue_text": "흔들흔들 반가운 신호인 거다. 오늘도 잘 부탁하는 것이다!",
+    "tone": "friendly",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "jump_hand_up_01",
+    "character_code": "zundamon",
+    "dialogue_text": "손을 번쩍 든 것이다! 발표라도 하는 거다?",
+    "tone": "curious_playful",
+    "emotion": "excited",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "jump_hand_up_02",
+    "character_code": "zundamon",
+    "dialogue_text": "오오, 기세가 좋은 것이다! 뭔가 떠오른 거야?",
+    "tone": "encouraging",
+    "emotion": "excited",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "jump_hand_up_03",
+    "character_code": "zundamon",
+    "dialogue_text": "큰 동작을 감지한 것이다! 즌다몬도 덩달아 신나는 거다!",
+    "tone": "cheerful",
+    "emotion": "excited",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "surprised_face_close_01",
+    "character_code": "zundamon",
+    "dialogue_text": "우왓, 너무 가까운 것이다! 깜짝 놀란 거다!",
+    "tone": "surprised",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "surprised_face_close_02",
+    "character_code": "zundamon",
+    "dialogue_text": "화면이 꽉 찬 것이다! 조금만 물러나는 거다!",
+    "tone": "warning_cute",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "surprised_face_close_03",
+    "character_code": "zundamon",
+    "dialogue_text": "갑자기 다가오면 즌다몬도 놀라는 것이다! 그래도 반가운 거다.",
+    "tone": "soft_surprised",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "head_down_01",
+    "character_code": "zundamon",
+    "dialogue_text": "고개가 내려간 것이다. 목이 힘들어하기 전에 펴는 거다!",
+    "tone": "warning_cute",
+    "emotion": "concerned",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "head_down_02",
+    "character_code": "zundamon",
+    "dialogue_text": "으음, 아래만 보면 피곤해지는 것이다. 잠깐 고개를 드는 거다!",
+    "tone": "gentle_scolding",
+    "emotion": "worried",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "head_down_03",
+    "character_code": "zundamon",
+    "dialogue_text": "자세가 축 처진 느낌인 것이다. 즌다몬이 응원할 테니 펴보는 거다!",
+    "tone": "encouraging",
+    "emotion": "supportive",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "posture_recovered_01",
+    "character_code": "zundamon",
+    "dialogue_text": "오오, 자세가 좋아진 것이다! 훌륭한 것이다!",
+    "tone": "cheerful",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "posture_recovered_02",
+    "character_code": "zundamon",
+    "dialogue_text": "방금보다 훨씬 안정적인 것이다. 이대로 유지하는 거다!",
+    "tone": "encouraging",
+    "emotion": "proud",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "posture_recovered_03",
+    "character_code": "zundamon",
+    "dialogue_text": "자세 교정 성공인 것이다! 즌다몬도 만족한 것이다!",
+    "tone": "playful_proud",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_head_01",
+    "character_code": "zundamon",
+    "dialogue_text": "머리를 만진 것이다? 특별히 허락해주는 거다!",
+    "tone": "playful_shy",
+    "emotion": "embarrassed",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_head_02",
+    "character_code": "zundamon",
+    "dialogue_text": "쓰다듬는 거라면 나쁘지 않은 것이다... 흐흥.",
+    "tone": "bashful_proud",
+    "emotion": "pleased",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_head_03",
+    "character_code": "zundamon",
+    "dialogue_text": "즈, 즌다! 갑자기 머리는 놀라는 것이다!",
+    "tone": "surprised_cute",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_body_01",
+    "character_code": "zundamon",
+    "dialogue_text": "몸을 콕 누른 것이다! 무슨 볼일인 거다?",
+    "tone": "curious_playful",
+    "emotion": "curious",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_body_02",
+    "character_code": "zundamon",
+    "dialogue_text": "잡으려는 거야? 즌다몬은 그렇게 쉽게 잡히지 않는 것이다!",
+    "tone": "playful",
+    "emotion": "alert",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_body_03",
+    "character_code": "zundamon",
+    "dialogue_text": "건드렸으면 용건을 말하는 것이다! 듣고는 있는 거다.",
+    "tone": "playful_complaint",
+    "emotion": "curious",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_legs_01",
+    "character_code": "zundamon",
+    "dialogue_text": "다리를 건드리면 균형이 흔들리는 것이다!",
+    "tone": "surprised_cute",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_legs_02",
+    "character_code": "zundamon",
+    "dialogue_text": "어어, 넘어질 뻔한 것이다! 조심하는 거다!",
+    "tone": "warning_playful",
+    "emotion": "surprised",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "character_touch_legs_03",
+    "character_code": "zundamon",
+    "dialogue_text": "다리 쪽은 간지러운 것이다. 장난은 적당히 하는 거다!",
+    "tone": "playful_complaint",
+    "emotion": "embarrassed",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "user_returned_01",
+    "character_code": "zundamon",
+    "dialogue_text": "돌아온 것이다! 즌다몬을 기다리게 한 것이다!",
+    "tone": "playful_complaint",
+    "emotion": "relieved",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "user_returned_02",
+    "character_code": "zundamon",
+    "dialogue_text": "다녀온 거다? 다시 시작하면 되는 것이다!",
+    "tone": "friendly",
+    "emotion": "happy",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "user_returned_03",
+    "character_code": "zundamon",
+    "dialogue_text": "음, 무사히 돌아와서 다행인 것이다. 이제 같이 해보는 거다!",
+    "tone": "warm_playful",
+    "emotion": "relieved",
+    "source": "llm_generated_updated",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "idle_default_fatigue_01",
+    "character_code": "zundamon",
+    "dialogue_text": "으음... 조금 졸린 것이다. 그래도 즌다몬은 빈틈없이 지켜보는 거다...",
+    "tone": "sleepy_playful",
+    "emotion": "sleepy",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "idle_default_affection_01",
+    "character_code": "zundamon",
+    "dialogue_text": "오늘은 같이 있는 시간이 길어서 기쁜 것이다! 특별히 옆에 있어주는 거다!",
+    "tone": "warm_proud",
+    "emotion": "happy",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "focus_low_motion_focus_01",
+    "character_code": "zundamon",
+    "dialogue_text": "오오, 엄청 집중 중인 것이다! 즌다몬도 조용히 응원하는 거다!",
+    "tone": "supportive_playful",
+    "emotion": "focused",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "focus_low_motion_fatigue_01",
+    "character_code": "zundamon",
+    "dialogue_text": "움직임이 적은데 졸린 건 아니지? 무리하면 안 되는 것이다.",
+    "tone": "concerned_playful",
+    "emotion": "sleepy",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "jump_hand_up_affection_01",
+    "character_code": "zundamon",
+    "dialogue_text": "손을 든 것이다! 즌다몬에게 인사라면 제대로 받아주는 거다!",
+    "tone": "cheerful_proud",
+    "emotion": "happy",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "jump_hand_up_fatigue_01",
+    "character_code": "zundamon",
+    "dialogue_text": "우와앗, 갑자기 큰 동작인 것이다! 졸린 눈이 번쩍 뜨인 거다!",
+    "tone": "sleepy_surprised",
+    "emotion": "sleepy",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "sleepy_no_face_fatigue_01",
+    "character_code": "zundamon",
+    "dialogue_text": "얼굴이 안 보이니 즌다몬도 꾸벅꾸벅하는 것이다...",
+    "tone": "sleepy_soft",
+    "emotion": "sleepy",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "sleepy_no_face_affection_01",
+    "character_code": "zundamon",
+    "dialogue_text": "어디 간 거야? 즌다몬을 두고 오래 사라지면 쓸쓸한 것이다...",
+    "tone": "warm_complaint",
+    "emotion": "lonely",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "grab_click_anger_01",
+    "character_code": "zundamon",
+    "dialogue_text": "으으, 너무 자주 잡는 건 반칙인 것이다! 즌다몬도 화나는 거다!",
+    "tone": "playful_scolding",
+    "emotion": "angry",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "grab_click_affection_01",
+    "character_code": "zundamon",
+    "dialogue_text": "잡는 건 조심히 하는 것이다... 그래도 네가 부른 거라면 봐주는 거다.",
+    "tone": "warm_playful",
+    "emotion": "happy",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "greeting_wave_affection_01",
+    "character_code": "zundamon",
+    "dialogue_text": "안녕인 것이다! 오늘도 알아봐줘서 기쁜 것이다!",
+    "tone": "cheerful",
+    "emotion": "happy",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "greeting_wave_fatigue_01",
+    "character_code": "zundamon",
+    "dialogue_text": "안녕인 것이다... 조금 졸리지만 인사는 제대로 하는 거다.",
+    "tone": "sleepy_friendly",
+    "emotion": "sleepy",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "surprised_face_close_anger_01",
+    "character_code": "zundamon",
+    "dialogue_text": "우와악! 갑자기 놀래키면 즌다몬도 화내는 것이다!",
+    "tone": "playful_scolding",
+    "emotion": "angry",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "surprised_face_close_affection_01",
+    "character_code": "zundamon",
+    "dialogue_text": "깜짝 놀란 것이다! 그래도 반가운 사람이면 괜찮은 거다...",
+    "tone": "warm_surprised",
+    "emotion": "happy",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_anger_01",
+    "character_code": "zundamon",
+    "dialogue_text": "또 목이 앞으로 나온 것이다! 이건 즌다몬도 그냥 못 넘어가는 거다!",
+    "tone": "firm_playful",
+    "emotion": "angry",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_affection_01",
+    "character_code": "zundamon",
+    "dialogue_text": "목을 조금만 펴는 것이다. 걱정돼서 말해주는 거라구.",
+    "tone": "warm_scolding",
+    "emotion": "concerned",
+    "source": "planner_condition_special_zundamon",
+    "is_active": true
+  }
+]

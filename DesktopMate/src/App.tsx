@@ -1,6 +1,24 @@
-import { FormEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { FormEvent, KeyboardEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { DesktopMate } from "./components/DesktopMate";
 import { SpeechBubble } from "./components/SpeechBubble";
+import {
+  applyEventScoreUpdates,
+  applyStateScoreUpdates,
+  loadCharacterScores,
+  saveCharacterScores,
+  type CharacterScores,
+  type ScoreType,
+  type ScoreUpdateCondition,
+} from "./engine/characterScoreEngine";
+import {
+  startOrRefreshState,
+  stopState,
+  markStateApplied,
+  type CharacterTrackedStates,
+  type TrackedCharacterState,
+  type StateType,
+} from "./engine/characterStateTracker";
+import { getDialogueDatabaseDiagnostics, normalizeDialogueEventCode, setDialogueDatabaseData } from "./engine/dialogueDatabase";
 import { externalMessageToMateEvent } from "./engine/externalMessageAdapter";
 import { emitMateEvent } from "./engine/mateEvents";
 import { mateWebSocketClient } from "./engine/mateWebSocketClient";
@@ -43,9 +61,13 @@ const MATE_WINDOW_PADDING = { x: 48, y: 190 };
 const MATE_WINDOW_EDGE = { right: 24, bottom: 14 };
 const JUMP_VISUAL_EVENT_TYPES = new Set(["jump_hand_up", "hands_up_detected", "hands_up", "hand_up", "user_hand_up"]);
 const JUMP_VISUAL_DURATION_MS = 1260;
+const SCORE_UPDATE_COOLDOWN_MS = 5000;
+const STATE_SCORE_UPDATE_CHECK_INTERVAL_MS = 5000;
 const ENABLE_EXTERNAL_WS = false;
 const EXTERNAL_WS_URL = "ws://127.0.0.1:12393/client-ws";
 const ENABLE_BROWSER_TTS = false;
+const aiChatDraftStorageKey = "desktopmate:ai-chat:draft";
+const aiChatPendingRequestStorageKey = "desktopmate:ai-chat:pending-request-id";
 
 type SpeechSource = "event" | "routine" | "schedule" | "touch" | "click" | "idle";
 
@@ -77,6 +99,51 @@ type WebcamLaunchResult = {
   cwd?: string;
   detectedPath?: string;
   searchedPaths?: string[];
+};
+
+type DialogueDatabaseLoadResult =
+  | {
+      ok: true;
+      source: "external";
+      characterCode: string;
+      databaseRoot: string;
+      characterDirectory: string;
+      searchedPaths: string[];
+      rowCounts: Record<string, number>;
+      data: unknown;
+    }
+  | {
+      ok: false;
+      source?: "fallback";
+      characterCode?: string;
+      databaseRoot?: string;
+      characterDirectory?: string;
+      error?: string;
+      searchedPaths: string[];
+    };
+
+type AiChatRequestInput = {
+  requestId: string;
+  message: string;
+  createdAt: string;
+};
+
+type AiChatRequestResult =
+  | {
+      ok: true;
+      requestId: string;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
+type AiChatPanelStatus = "idle" | "sending" | "waiting" | "error";
+
+type DialogueDatabasePayload = {
+  scoreTypes?: unknown;
+  scoreUpdateConditions?: unknown;
+  stateTypes?: unknown;
 };
 
 type MateWindowCssProperties = CSSProperties & {
@@ -116,6 +183,8 @@ declare global {
       holdReaction?: (payload: { durationMs: number }) => void;
       launchWebcamModule?: () => Promise<WebcamLaunchResult>;
       stopWebcamModule?: () => Promise<WebcamLaunchResult>;
+      loadDialogueDatabase?: (options?: { characterCode?: string }) => Promise<DialogueDatabaseLoadResult>;
+      sendAiChatRequest?: (payload: AiChatRequestInput) => Promise<AiChatRequestResult>;
       onWebcamStatus?: (callback: (payload: WebcamLaunchResult) => void) => () => void;
       onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
       onMateEvent?: (callback: (payload: MateEventPayload) => void) => () => void;
@@ -131,6 +200,94 @@ function readJson<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function isScoreType(value: unknown): value is ScoreType {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<ScoreType>;
+  return (
+    typeof candidate.score_code === "string" &&
+    typeof candidate.min_value === "number" &&
+    typeof candidate.max_value === "number"
+  );
+}
+
+function getScoreTypesFromDialogueData(data: unknown): ScoreType[] {
+  if (!data || typeof data !== "object") return [];
+  const scoreTypes = (data as DialogueDatabasePayload).scoreTypes;
+  return Array.isArray(scoreTypes) ? scoreTypes.filter(isScoreType) : [];
+}
+
+function isScoreUpdateCondition(value: unknown): value is ScoreUpdateCondition {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<ScoreUpdateCondition>;
+  return (
+    typeof candidate.update_code === "string" &&
+    (typeof candidate.event_code === "string" || candidate.event_code === null) &&
+    (typeof candidate.state_code === "string" || candidate.state_code === null) &&
+    (typeof candidate.state_time === "number" || candidate.state_time === null) &&
+    Array.isArray(candidate.score_updates)
+  );
+}
+
+function getScoreUpdateConditionsFromDialogueData(data: unknown): ScoreUpdateCondition[] {
+  if (!data || typeof data !== "object") return [];
+  const scoreUpdateConditions = (data as DialogueDatabasePayload).scoreUpdateConditions;
+  return Array.isArray(scoreUpdateConditions) ? scoreUpdateConditions.filter(isScoreUpdateCondition) : [];
+}
+
+function isStateType(value: unknown): value is StateType {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<StateType>;
+  return typeof candidate.state_code === "string" && typeof candidate.update_time === "number";
+}
+
+function getStateTypesFromDialogueData(data: unknown): StateType[] {
+  if (!data || typeof data !== "object") return [];
+  const stateTypes = (data as DialogueDatabasePayload).stateTypes;
+  return Array.isArray(stateTypes) ? stateTypes.filter(isStateType) : [];
+}
+
+function getScoreUpdateEventCode(payload: MateEventPayload) {
+  if (payload.eventType === "character_touch" && payload.zone) {
+    return `character_touch_${payload.zone}`;
+  }
+
+  return normalizeDialogueEventCode(payload.eventType) ?? payload.eventType;
+}
+
+function getTrackedStateChange(eventCode: string) {
+  if (eventCode === "sleepy_no_face") return { action: "start" as const, stateCode: "long_user_absence" };
+  if (eventCode === "user_returned") return { action: "stop" as const, stateCode: "long_user_absence" };
+  if (eventCode === "angry_turtle_neck" || eventCode === "head_down") {
+    return { action: "start" as const, stateCode: "long_bad_posture" };
+  }
+  if (eventCode === "posture_recovered") return { action: "stop" as const, stateCode: "long_bad_posture" };
+  if (eventCode === "focus_low_motion") return { action: "start" as const, stateCode: "long_focus" };
+  return undefined;
+}
+
+function isValidStateIntervalSeconds(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+function getStateTypeByCode(stateTypes: StateType[], stateCode: string) {
+  return stateTypes.find((stateType) => stateType.state_code === stateCode);
+}
+
+function getStateUpdateIntervalMs(condition: ScoreUpdateCondition, stateType: StateType | undefined) {
+  if (isValidStateIntervalSeconds(condition.state_time)) return condition.state_time * 1000;
+  if (isValidStateIntervalSeconds(stateType?.update_time)) return stateType.update_time * 1000;
+  return null;
+}
+
+function isStateUpdateConditionForState(condition: ScoreUpdateCondition, stateCode: string) {
+  return condition.event_code === null && condition.state_code === stateCode;
+}
+
+function isStateUpdateDue(state: TrackedCharacterState, intervalMs: number, now: number) {
+  const baseTime = state.lastAppliedAt ?? state.startedAt;
+  return typeof baseTime === "number" && Number.isFinite(baseTime) && baseTime + intervalMs <= now;
 }
 
 function loadSettings(): UserSettings {
@@ -195,6 +352,160 @@ function getTouchMessage(zone: MateTouchZone) {
   if (zone === "head") return "헤헤...";
   if (zone === "body") return "불렀어?";
   return "앗, 간지러워!";
+}
+
+function createRequestId() {
+  return crypto.randomUUID?.() ?? `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function readStorageString(key: string) {
+  try {
+    return localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeStorageString(key: string, value: string) {
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    // Keep the chat UI usable even if storage is unavailable.
+  }
+}
+
+function getRequestIdFromPayload(payload: MateEventPayload) {
+  return typeof payload.context?.requestId === "string" ? payload.context.requestId : null;
+}
+
+function useAiChatController() {
+  const [aiInput, setAiInputState] = useState(() => readStorageString(aiChatDraftStorageKey));
+  const [pendingRequestId, setPendingRequestIdState] = useState<string | null>(() => {
+    const saved = readStorageString(aiChatPendingRequestStorageKey);
+    return saved || null;
+  });
+  const [aiStatus, setAiStatus] = useState<AiChatPanelStatus>(() =>
+    readStorageString(aiChatPendingRequestStorageKey) ? "waiting" : "idle",
+  );
+  const [aiStatusText, setAiStatusText] = useState(() =>
+    readStorageString(aiChatPendingRequestStorageKey) ? "응답을 기다리는 중..." : "",
+  );
+  const pendingRequestIdRef = useRef<string | null>(pendingRequestId);
+
+  const setAiInput = useCallback((value: string) => {
+    setAiInputState(value);
+    writeStorageString(aiChatDraftStorageKey, value);
+  }, []);
+
+  const setPendingRequestId = useCallback((requestId: string | null) => {
+    pendingRequestIdRef.current = requestId;
+    setPendingRequestIdState(requestId);
+    writeStorageString(aiChatPendingRequestStorageKey, requestId ?? "");
+  }, []);
+
+  useEffect(() => {
+    pendingRequestIdRef.current = pendingRequestId;
+  }, [pendingRequestId]);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === aiChatDraftStorageKey) {
+        setAiInputState(event.newValue ?? "");
+      }
+      if (event.key === aiChatPendingRequestStorageKey) {
+        const nextPending = event.newValue || null;
+        pendingRequestIdRef.current = nextPending;
+        setPendingRequestIdState(nextPending);
+        if (nextPending) {
+          setAiStatus("waiting");
+          setAiStatusText("응답을 기다리는 중...");
+        } else if (aiStatus !== "error") {
+          setAiStatus("idle");
+          setAiStatusText("");
+        }
+      }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [aiStatus]);
+
+  const handleMateEvent = useCallback(
+    (payload: MateEventPayload) => {
+      const requestId = getRequestIdFromPayload(payload);
+      if (!requestId || requestId !== pendingRequestIdRef.current) return;
+      setPendingRequestId(null);
+      setAiStatus("idle");
+      setAiStatusText("응답을 받았어요.");
+    },
+    [setPendingRequestId],
+  );
+
+  useEffect(() => {
+    return window.desktopMate?.onMateEvent?.(handleMateEvent);
+  }, [handleMateEvent]);
+
+  const submit = useCallback(async () => {
+    const message = aiInput.trim();
+    if (!message) {
+      setAiStatus("error");
+      setAiStatusText("메시지를 입력해 주세요.");
+      return;
+    }
+    if (message.length > 1000) {
+      setAiStatus("error");
+      setAiStatusText("메시지는 1000자 이하로 입력해 주세요.");
+      return;
+    }
+    if (pendingRequestIdRef.current || aiStatus === "sending" || aiStatus === "waiting") return;
+
+    const requestId = createRequestId();
+    setAiStatus("sending");
+    setAiStatusText("요청을 보내는 중...");
+
+    try {
+      const result = await window.desktopMate?.sendAiChatRequest?.({
+        requestId,
+        message,
+        createdAt: new Date().toISOString(),
+      });
+
+      if (!result?.ok) {
+        setAiStatus("error");
+        setAiStatusText(result?.error ?? "요청을 저장하지 못했어요.");
+        return;
+      }
+
+      setPendingRequestId(requestId);
+      setAiInput("");
+      setAiStatus("waiting");
+      setAiStatusText("응답을 기다리는 중...");
+    } catch (error) {
+      setAiStatus("error");
+      setAiStatusText(error instanceof Error ? error.message : "요청 전송에 실패했어요.");
+    }
+  }, [aiInput, aiStatus, setAiInput, setPendingRequestId]);
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (event.nativeEvent.isComposing) return;
+      if (event.key !== "Enter" || event.shiftKey) return;
+      event.preventDefault();
+      void submit();
+    },
+    [submit],
+  );
+
+  return {
+    aiInput,
+    aiStatus,
+    aiStatusText,
+    handleKeyDown,
+    isPending: Boolean(pendingRequestId),
+    pendingRequestId,
+    setAiInput,
+    submit,
+  };
 }
 
 function createReminder(type: ReminderType, tone: Tone): RoutineReminder {
@@ -280,6 +591,9 @@ function MateWindow() {
   const mateController = useMateController(settings.focusMode);
   const { cancelDrag, drag, holdReaction, setState, snapshot, talk } = mateController;
   const [visualEvent, setVisualEvent] = useState<string | null>(null);
+  const [characterScores, setCharacterScores] = useState<CharacterScores>({});
+  const [trackedStates, setTrackedStates] = useState<CharacterTrackedStates>({});
+  useAiChatController();
   const [activeSpeech, setActiveSpeech] = useState<ActiveSpeech | null>({
     message: "오늘도 같이 있어요.",
     source: "idle",
@@ -292,6 +606,15 @@ function MateWindow() {
   const activeSpeechRef = useRef<ActiveSpeech | null>(activeSpeech);
   const speechTimerRef = useRef<number | null>(null);
   const visualEventTimerRef = useRef<number | null>(null);
+  const characterScoresRef = useRef<CharacterScores>(characterScores);
+  const scoreRuntimeRef = useRef<{
+    characterCode: string;
+    scoreTypes: ScoreType[];
+    scoreUpdateConditions: ScoreUpdateCondition[];
+    stateTypes: StateType[];
+  } | null>(null);
+  const scoreUpdateAppliedAtRef = useRef(new Map<string, number>());
+  const trackedStatesRef = useRef<CharacterTrackedStates>(trackedStates);
   const [lastActivityAt, setLastActivityAt] = useState(() => Date.now());
   const lastRoutineAt = useRef<Record<ReminderType, number>>({
     water: Date.now(),
@@ -301,6 +624,150 @@ function MateWindow() {
 
   const markActivity = useCallback(() => {
     setLastActivityAt(Date.now());
+  }, []);
+
+  useEffect(() => {
+    characterScoresRef.current = characterScores;
+  }, [characterScores]);
+
+  useEffect(() => {
+    trackedStatesRef.current = trackedStates;
+  }, [trackedStates]);
+
+  const updateTrackedStatesForPayload = useCallback((payload: MateEventPayload) => {
+    const scoreRuntime = scoreRuntimeRef.current;
+    if (!scoreRuntime) return;
+
+    const eventCode = getScoreUpdateEventCode(payload);
+    const stateChange = getTrackedStateChange(eventCode);
+    if (!stateChange) return;
+    if (!getStateTypeByCode(scoreRuntime.stateTypes, stateChange.stateCode)) {
+      if (import.meta.env.DEV) {
+        console.info("[CharacterStates] Missing state type; ignoring tracked state update.", {
+          characterCode: scoreRuntime.characterCode,
+          stateCode: stateChange.stateCode,
+          eventCode,
+        });
+      }
+      return;
+    }
+
+    const nextStates =
+      stateChange.action === "start"
+        ? startOrRefreshState(trackedStatesRef.current, scoreRuntime.characterCode, stateChange.stateCode)
+        : stopState(trackedStatesRef.current, scoreRuntime.characterCode, stateChange.stateCode);
+
+    if (nextStates === trackedStatesRef.current) return;
+    trackedStatesRef.current = nextStates;
+    setTrackedStates(nextStates);
+  }, []);
+
+  const applyScoreUpdatesForPayload = useCallback((payload: MateEventPayload) => {
+    const scoreRuntime = scoreRuntimeRef.current;
+    if (!scoreRuntime) return;
+
+    const eventCode = getScoreUpdateEventCode(payload);
+    const cooldownKey = `${scoreRuntime.characterCode}:${eventCode}`;
+    const now = Date.now();
+    const lastAppliedAt = scoreUpdateAppliedAtRef.current.get(cooldownKey) ?? 0;
+    if (now - lastAppliedAt < SCORE_UPDATE_COOLDOWN_MS) return;
+
+    const nextScores = applyEventScoreUpdates({
+      eventCode,
+      currentScores: characterScoresRef.current,
+      scoreTypes: scoreRuntime.scoreTypes,
+      scoreUpdateConditions: scoreRuntime.scoreUpdateConditions,
+    });
+
+    if (nextScores === characterScoresRef.current) return;
+
+    scoreUpdateAppliedAtRef.current.set(cooldownKey, now);
+    characterScoresRef.current = nextScores;
+    setCharacterScores(nextScores);
+    saveCharacterScores(scoreRuntime.characterCode, nextScores);
+  }, []);
+
+  const emitAndApplyScoreUpdates = useCallback(
+    (payload: MateEventPayload) => {
+      const payloadWithCurrentScores = {
+        ...payload,
+        scores: characterScoresRef.current,
+      };
+      const result = emitMateEvent(payloadWithCurrentScores);
+      if (result.accepted) {
+        updateTrackedStatesForPayload(payload);
+        applyScoreUpdatesForPayload(payload);
+      }
+      return result;
+    },
+    [applyScoreUpdatesForPayload, updateTrackedStatesForPayload],
+  );
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const scoreRuntime = scoreRuntimeRef.current;
+      if (!scoreRuntime) return;
+
+      const now = Date.now();
+      const { characterCode, scoreTypes, scoreUpdateConditions, stateTypes } = scoreRuntime;
+      const characterStates = trackedStatesRef.current[characterCode];
+      if (!characterStates) return;
+
+      let nextScores = characterScoresRef.current;
+      let nextTrackedStates = trackedStatesRef.current;
+      let didApplyScoreUpdate = false;
+      let didUpdateTrackedStates = false;
+
+      for (const [stateCode, state] of Object.entries(characterStates)) {
+        const stateType = getStateTypeByCode(stateTypes, stateCode);
+        if (!stateType) {
+          if (import.meta.env.DEV) {
+            console.info("[CharacterStates] Missing state type; skipping state score update.", { characterCode, stateCode });
+          }
+          continue;
+        }
+
+        const dueConditions = scoreUpdateConditions.filter((condition) => {
+          if (!isStateUpdateConditionForState(condition, stateCode)) return false;
+
+          const intervalMs = getStateUpdateIntervalMs(condition, stateType);
+          if (intervalMs === null) return false;
+          return isStateUpdateDue(state, intervalMs, now);
+        });
+
+        if (dueConditions.length === 0) continue;
+
+        const updatedScores = applyStateScoreUpdates({
+          stateCode,
+          currentScores: nextScores,
+          scoreTypes,
+          scoreUpdateConditions: dueConditions,
+        });
+
+        if (updatedScores === nextScores) continue;
+
+        nextScores = updatedScores;
+        didApplyScoreUpdate = true;
+        const markedStates = markStateApplied(nextTrackedStates, characterCode, stateCode, now);
+        if (markedStates !== nextTrackedStates) {
+          nextTrackedStates = markedStates;
+          didUpdateTrackedStates = true;
+        }
+      }
+
+      if (didApplyScoreUpdate) {
+        characterScoresRef.current = nextScores;
+        setCharacterScores(nextScores);
+        saveCharacterScores(characterCode, nextScores);
+      }
+
+      if (didUpdateTrackedStates) {
+        trackedStatesRef.current = nextTrackedStates;
+        setTrackedStates(nextTrackedStates);
+      }
+    }, STATE_SCORE_UPDATE_CHECK_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
   }, []);
 
   const say = useCallback(
@@ -376,11 +843,67 @@ function MateWindow() {
   });
 
   useEffect(() => {
+    let disposed = false;
+    window.desktopMate?.loadDialogueDatabase?.()
+      .then((result) => {
+        if (disposed) return;
+        if (result.ok && setDialogueDatabaseData(result.data, result.source, { characterCode: result.characterCode })) {
+          const scoreTypes = getScoreTypesFromDialogueData(result.data);
+          const scoreUpdateConditions = getScoreUpdateConditionsFromDialogueData(result.data);
+          const stateTypes = getStateTypesFromDialogueData(result.data);
+          const scores = loadCharacterScores(result.characterCode, scoreTypes);
+          scoreRuntimeRef.current = {
+            characterCode: result.characterCode,
+            scoreTypes,
+            scoreUpdateConditions,
+            stateTypes,
+          };
+          characterScoresRef.current = scores;
+          setCharacterScores(scores);
+          console.info("[DialogueDatabase] Loaded external dialogue DB.", {
+            characterCode: result.characterCode,
+            databaseRoot: result.databaseRoot,
+            characterDirectory: result.characterDirectory,
+            rowCounts: result.rowCounts,
+            diagnostics: getDialogueDatabaseDiagnostics(),
+          });
+          console.info("[CharacterScores] Loaded character scores.", {
+            characterCode: result.characterCode,
+            scoreCount: Object.keys(scores).length,
+            scoreUpdateConditionCount: scoreUpdateConditions.length,
+            stateTypeCount: stateTypes.length,
+          });
+          return;
+        }
+        scoreRuntimeRef.current = null;
+        characterScoresRef.current = {};
+        trackedStatesRef.current = {};
+        setCharacterScores({});
+        setTrackedStates({});
+        console.warn("[DialogueDatabase] Using code fallback dialogue DB.", result);
+      })
+      .catch((error) => {
+        if (!disposed) {
+          scoreRuntimeRef.current = null;
+          characterScoresRef.current = {};
+          trackedStatesRef.current = {};
+          setCharacterScores({});
+          setTrackedStates({});
+          console.warn("[DialogueDatabase] Failed to load runtime dialogue DB. Using code fallback.", error);
+        }
+      });
+
+    return () => {
+      disposed = true;
+    };
+  }, []);
+
+  useEffect(() => {
     return window.desktopMate?.onMateEvent?.((payload) => {
       markActivity();
-      emitMateEvent(payload);
+      emitAndApplyScoreUpdates(payload);
     });
-  }, [markActivity]);
+  }, [emitAndApplyScoreUpdates, markActivity]);
 
   useEffect(() => {
     if (!ENABLE_EXTERNAL_WS) return;
@@ -390,7 +913,7 @@ function MateWindow() {
       if (!payload) return;
 
       markActivity();
-      emitMateEvent(payload);
+      emitAndApplyScoreUpdates(payload);
     });
 
     mateWebSocketClient.connect(EXTERNAL_WS_URL);
@@ -399,7 +922,7 @@ function MateWindow() {
       unsubscribe();
       mateWebSocketClient.disconnect();
     };
-  }, [markActivity]);
+  }, [emitAndApplyScoreUpdates, markActivity]);
 
   useProactiveSpeak({
     enabled: !settings.focusMode,
@@ -408,7 +931,7 @@ function MateWindow() {
     mateState: snapshot.state,
     onProactiveSpeak: () => {
       markActivity();
-      emitMateEvent({
+      emitAndApplyScoreUpdates({
         eventType: "proactive_speak",
         source: "desktopmate",
         targetState: "talk",
@@ -562,7 +1085,7 @@ function MateWindow() {
     }
     if (touchPayload) {
       markActivity();
-      emitMateEvent(touchPayload);
+      emitAndApplyScoreUpdates(touchPayload);
     }
   }
 
@@ -609,6 +1132,7 @@ function SettingsWindow() {
   const [isLaunchingWebcam, setIsLaunchingWebcam] = useState(false);
   const [isStoppingWebcam, setIsStoppingWebcam] = useState(false);
   const [webcamLaunchStatus, setWebcamLaunchStatus] = useState<WebcamLaunchResult | null>(null);
+  const aiChat = useAiChatController();
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -879,6 +1403,32 @@ function SettingsWindow() {
                 {webcamLaunchStatus.message}
               </p>
             )}
+          </div>
+        </section>
+
+        <section className="panel-section settings-ai-chat-section">
+          <h2>AI 대화</h2>
+          <p className="settings-ai-chat-description">현재 실행 중인 캐릭터에게 메시지를 보냅니다.</p>
+          <textarea
+            className="settings-ai-chat-textarea"
+            disabled={aiChat.aiStatus === "sending" || aiChat.aiStatus === "waiting"}
+            maxLength={1000}
+            onChange={(event) => aiChat.setAiInput(event.target.value)}
+            onKeyDown={aiChat.handleKeyDown}
+            placeholder="메시지를 입력하세요..."
+            value={aiChat.aiInput}
+          />
+          <div className="settings-ai-chat-actions">
+            <span className={`settings-ai-chat-status is-${aiChat.aiStatus}`}>
+              {aiChat.aiStatusText || `${aiChat.aiInput.trim().length}/1000`}
+            </span>
+            <button
+              disabled={!aiChat.aiInput.trim() || aiChat.aiStatus === "sending" || aiChat.aiStatus === "waiting"}
+              onClick={() => void aiChat.submit()}
+              type="button"
+            >
+              {aiChat.aiStatus === "sending" ? "전송 중..." : aiChat.aiStatus === "waiting" ? "대기 중..." : "전송"}
+            </button>
           </div>
         </section>
 

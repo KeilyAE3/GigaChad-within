@@ -1,0 +1,30 @@
+[
+  {
+    "score_code": "affection",
+    "score_name": "호감도",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "사용자가 손을 흔들어 인사하거나 캐릭터와 긍정적으로 상호작용할 때 증가하는 친밀도 수치"
+  },
+  {
+    "score_code": "anger",
+    "score_name": "분노도",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "거북목 자세가 반복적으로 감지되거나 캐릭터를 과하게 클릭하는 등 부정적인 상호작용이 발생할 때 증가하는 짜증 수치"
+  },
+  {
+    "score_code": "fatigue",
+    "score_name": "피로도",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "웹캠에서 사용자의 얼굴이 오랫동안 감지되지 않거나 장시간 상호작용이 없을 때 증가하는 피로 또는 졸림 수치"
+  },
+  {
+    "score_code": "focus",
+    "score_name": "집중도",
+    "min_value": 0,
+    "max_value": 100,
+    "description": "사용자의 움직임이 적고 화면 앞에 안정적으로 머무르는 상태가 지속될 때 증가하는 집중 상태 수치"
+  }
+]

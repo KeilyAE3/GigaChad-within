@@ -101,7 +101,36 @@ DesktopMate 내부 역할:
 
 자세한 예시는 [sample-events.jsonl](./sample-events.jsonl)을 참고한다.
 
-## 7. WebSocket 사용법
+## 7. AI 요청 JSONL
+
+DesktopMate의 AI 메시지 입력 패널은 응답 이벤트 파일이 아니라 요청 전용 파일에 사용자 입력을 append한다.
+
+| 방향 | 파일 | 역할 |
+| --- | --- | --- |
+| DesktopMate -> AiBridge | `event-bridge/ai-requests.jsonl` | 사용자 AI 요청 |
+| AiBridge -> DesktopMate | `event-bridge/mate-events.jsonl` | AI 응답 또는 실패 이벤트 |
+
+요청 예시:
+
+```json
+{"requestType":"ai_chat_request","requestId":"req-example","source":"desktopmate_chat","message":"안녕","createdAt":"2026-06-19T12:00:00.000Z"}
+```
+
+성공 응답 예시:
+
+```json
+{"eventType":"ai_chat_response","source":"ai_bridge","message":"안녕하세요. 오늘도 천천히 같이 해봐요.","context":{"requestId":"req-example"}}
+```
+
+Gemini 실패 응답 예시:
+
+```json
+{"eventType":"ai_connection_failed","source":"ai_bridge","context":{"requestId":"req-example","provider":"gemini","reason":"rate_limited"}}
+```
+
+현재 MVP는 이전 대화 기록과 대화 문맥 저장을 하지 않는다. 한 번에 하나의 요청만 보내고, 응답은 DesktopMate 캐릭터 말풍선에 표시한다.
+
+## 8. WebSocket 사용법
 
 WebSocket은 현재 추가 입력 경로다. 기본값은 비활성화되어 있다.
 
@@ -117,7 +146,7 @@ DesktopMate 내부에서는 native WebSocket client를 사용한다. 외부 back
 
 `connection_status`는 현재 말풍선 이벤트로 만들지 않고 무시한다. 나중에 설정 UI나 연결 상태 표시 기능과 연결할 수 있다.
 
-## 8. message와 fallback 규칙
+## 9. message와 fallback 규칙
 
 - `payload.message`가 있으면 그 문구를 우선 사용한다.
 - `message`가 없으면 `dialogueDatabase` 조회 또는 `mateEvents.ts` fallback을 사용한다.
@@ -132,7 +161,7 @@ DesktopMate 내부에서는 native WebSocket client를 사용한다. 외부 back
 
 이 경우 DesktopMate는 DB 또는 fallback 규칙으로 말풍선 문장을 선택한다.
 
-## 9. 외부 모듈이 하면 안 되는 일
+## 10. 외부 모듈이 하면 안 되는 일
 
 - `DesktopMate/src/App.tsx` 직접 수정 금지
 - React state 직접 조작 금지
@@ -144,11 +173,11 @@ DesktopMate 내부에서는 native WebSocket client를 사용한다. 외부 back
 
 외부 기능은 별도 모듈에서 처리하고, 결과만 JSONL 또는 WebSocket으로 보낸다.
 
-## 10. 권장 외부 모듈 구조
+## 11. 권장 외부 모듈 구조
 
 `AiBridge`:
 
-- LLM/Ollama/OpenAI-compatible API 처리
+- LLM/Gemini API 처리
 - 결과를 `ai_chat_response` 또는 `ai_text`로 전송
 
 `AsrModule`:
@@ -167,7 +196,7 @@ DesktopMate 내부에서는 native WebSocket client를 사용한다. 외부 back
 - DesktopMate 내부 browser TTS와 구분
 - 추후 audio URL/base64 연동이 필요하면 별도 규격 추가
 
-## 11. 현재 한계 / TODO
+## 12. 현재 한계 / TODO
 
 - WebSocket 기본값은 OFF
 - 자동 reconnect 없음

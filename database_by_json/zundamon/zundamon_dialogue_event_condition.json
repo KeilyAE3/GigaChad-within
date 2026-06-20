@@ -1,0 +1,277 @@
+[
+  {
+    "dialogue_code": "idle_default_01",
+    "event_code": "idle_default",
+    "condition_description": "기본 대기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "idle_default_02",
+    "event_code": "idle_default",
+    "condition_description": "기본 대기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "idle_default_03",
+    "event_code": "idle_default",
+    "condition_description": "기본 대기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_01",
+    "event_code": "sleepy_no_face",
+    "condition_description": "얼굴 장시간 미검출 졸기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_02",
+    "event_code": "sleepy_no_face",
+    "condition_description": "얼굴 장시간 미검출 졸기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_03",
+    "event_code": "sleepy_no_face",
+    "condition_description": "얼굴 장시간 미검출 졸기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_01",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_02",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_03",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_01",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 화내기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_02",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 화내기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_03",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 화내기 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "greeting_wave_01",
+    "event_code": "greeting_wave",
+    "condition_description": "손 흔들기 인사 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "greeting_wave_02",
+    "event_code": "greeting_wave",
+    "condition_description": "손 흔들기 인사 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "greeting_wave_03",
+    "event_code": "greeting_wave",
+    "condition_description": "손 흔들기 인사 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "jump_hand_up_01",
+    "event_code": "jump_hand_up",
+    "condition_description": "손 들기 감지 점프 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "jump_hand_up_02",
+    "event_code": "jump_hand_up",
+    "condition_description": "손 들기 감지 점프 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "jump_hand_up_03",
+    "event_code": "jump_hand_up",
+    "condition_description": "손 들기 감지 점프 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "surprised_face_close_01",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "surprised_face_close_02",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "surprised_face_close_03",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "head_down_01",
+    "event_code": "head_down",
+    "condition_description": "고개 숙임 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "head_down_02",
+    "event_code": "head_down",
+    "condition_description": "고개 숙임 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "head_down_03",
+    "event_code": "head_down",
+    "condition_description": "고개 숙임 감지 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "posture_recovered_01",
+    "event_code": "posture_recovered",
+    "condition_description": "자세 교정 완료 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "posture_recovered_02",
+    "event_code": "posture_recovered",
+    "condition_description": "자세 교정 완료 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "posture_recovered_03",
+    "event_code": "posture_recovered",
+    "condition_description": "자세 교정 완료 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "character_touch_head_01",
+    "event_code": "character_touch_head",
+    "condition_description": "머리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "character_touch_head_02",
+    "event_code": "character_touch_head",
+    "condition_description": "머리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "character_touch_head_03",
+    "event_code": "character_touch_head",
+    "condition_description": "머리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "character_touch_body_01",
+    "event_code": "character_touch_body",
+    "condition_description": "몸 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "character_touch_body_02",
+    "event_code": "character_touch_body",
+    "condition_description": "몸 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "character_touch_body_03",
+    "event_code": "character_touch_body",
+    "condition_description": "몸 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "character_touch_legs_01",
+    "event_code": "character_touch_legs",
+    "condition_description": "다리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "character_touch_legs_02",
+    "event_code": "character_touch_legs",
+    "condition_description": "다리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "character_touch_legs_03",
+    "event_code": "character_touch_legs",
+    "condition_description": "다리 클릭 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "user_returned_01",
+    "event_code": "user_returned",
+    "condition_description": "사용자 복귀 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "user_returned_02",
+    "event_code": "user_returned",
+    "condition_description": "사용자 복귀 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "user_returned_03",
+    "event_code": "user_returned",
+    "condition_description": "사용자 복귀 이벤트가 발생했을 때 후보가 되는 대사"
+  },
+  {
+    "dialogue_code": "idle_default_fatigue_01",
+    "event_code": "idle_default",
+    "condition_description": "기본 대기 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "idle_default_affection_01",
+    "event_code": "idle_default",
+    "condition_description": "기본 대기 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_focus_01",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "focus_low_motion_fatigue_01",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "jump_hand_up_affection_01",
+    "event_code": "jump_hand_up",
+    "condition_description": "손 들기 감지 점프 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "jump_hand_up_fatigue_01",
+    "event_code": "jump_hand_up",
+    "condition_description": "손 들기 감지 점프 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_fatigue_01",
+    "event_code": "sleepy_no_face",
+    "condition_description": "얼굴 장시간 미검출 졸기 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "sleepy_no_face_affection_01",
+    "event_code": "sleepy_no_face",
+    "condition_description": "얼굴 장시간 미검출 졸기 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "grab_click_anger_01",
+    "event_code": "grab_click",
+    "condition_description": "마우스 클릭 잡기 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "grab_click_affection_01",
+    "event_code": "grab_click",
+    "condition_description": "마우스 클릭 잡기 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "greeting_wave_affection_01",
+    "event_code": "greeting_wave",
+    "condition_description": "손 흔들기 인사 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "greeting_wave_fatigue_01",
+    "event_code": "greeting_wave",
+    "condition_description": "손 흔들기 인사 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "surprised_face_close_anger_01",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "surprised_face_close_affection_01",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_anger_01",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 화내기 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  },
+  {
+    "dialogue_code": "angry_turtle_neck_affection_01",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 화내기 이벤트가 발생했을 때 후보가 되는 점수 조건 특수 대사"
+  }
+]

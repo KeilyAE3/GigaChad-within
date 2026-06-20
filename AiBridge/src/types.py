@@ -8,3 +8,11 @@ class MateEventPayload(TypedDict):
     source: NotRequired[str]
     message: NotRequired[str]
     context: NotRequired[dict[str, Any]]
+
+
+class AiChatRequestPayload(TypedDict):
+    requestType: str
+    requestId: str
+    source: NotRequired[str]
+    message: str
+    createdAt: NotRequired[str]

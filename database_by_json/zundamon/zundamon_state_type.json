@@ -1,0 +1,20 @@
+[
+  {
+    "state_code": "long_user_absence",
+    "state_name": "장시간 사용자 부재",
+    "update_time": 1800,
+    "description": "사용자 부재 또는 얼굴 미검출 상태가 30분 이상 지속될 때 30분마다 갱신되는 지속 상태"
+  },
+  {
+    "state_code": "long_focus",
+    "state_name": "장시간 집중",
+    "update_time": 3600,
+    "description": "사용자의 움직임이 적고 집중 상태로 추정되는 상태가 1시간 이상 지속될 때 1시간마다 갱신되는 지속 상태"
+  },
+  {
+    "state_code": "long_bad_posture",
+    "state_name": "장시간 나쁜 자세",
+    "update_time": 600,
+    "description": "거북목 또는 나쁜 자세가 10분 이상 지속될 때 10분마다 갱신되는 지속 상태"
+  }
+]

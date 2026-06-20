@@ -72,6 +72,11 @@ const EVENT_FALLBACKS: Record<string, MateEventDefaults> = {
     targetState: "talk",
     cooldownMs: 1000,
   },
+  ai_connection_failed: {
+    targetState: "talk",
+    message: "AI 연결이 잠깐 불안정해요. 잠시 후 다시 시도해 주세요.",
+    cooldownMs: 5000,
+  },
   screen_context_detected: {
     targetState: "talk",
     message: "화면에 뭔가 바뀐 것 같아요.",

@@ -1,0 +1,353 @@
+[
+  {
+    "dialogue_code": "blooky_idle_default_01",
+    "character_code": "blooky",
+    "dialogue_text": "음... 그냥... 여기서 천천히 떠있을게...",
+    "tone": "quiet",
+    "emotion": "calm",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_idle_default_02",
+    "character_code": "blooky",
+    "dialogue_text": "필요하면 불러줘... 아니면... 조용히 있어도 괜찮아...",
+    "tone": "soft",
+    "emotion": "calm",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_walk_default_01",
+    "character_code": "blooky",
+    "dialogue_text": "잠깐... 이쪽으로 흘러가볼게...",
+    "tone": "quiet",
+    "emotion": "drifting",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_walk_default_02",
+    "character_code": "blooky",
+    "dialogue_text": "걷는 건 아니고... 그냥 떠다니는 중이야...",
+    "tone": "soft",
+    "emotion": "neutral",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_sleepy_no_face_01",
+    "character_code": "blooky",
+    "dialogue_text": "아... 안 보이네... 괜찮아... 기다릴게...",
+    "tone": "lonely",
+    "emotion": "sad",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_sleepy_no_face_02",
+    "character_code": "blooky",
+    "dialogue_text": "혼자 있는 건... 익숙하니까... 너무 신경 쓰지 않아도 돼...",
+    "tone": "melancholy",
+    "emotion": "lonely",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_focus_low_motion_01",
+    "character_code": "blooky",
+    "dialogue_text": "조용하네... 집중하고 있는 거라면... 방해하지 않을게...",
+    "tone": "whisper",
+    "emotion": "calm",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_focus_low_motion_02",
+    "character_code": "blooky",
+    "dialogue_text": "움직임이 적어졌어... 이런 조용한 시간도... 나쁘지 않아...",
+    "tone": "soft",
+    "emotion": "calm",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_angry_turtle_neck_01",
+    "character_code": "blooky",
+    "dialogue_text": "음... 목이 조금 앞으로 간 것 같아... 괜찮아...?",
+    "tone": "worried",
+    "emotion": "concerned",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_angry_turtle_neck_02",
+    "character_code": "blooky",
+    "dialogue_text": "자세를 조금만 펴도... 덜 힘들지도 몰라...",
+    "tone": "gentle",
+    "emotion": "concerned",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_greeting_wave_01",
+    "character_code": "blooky",
+    "dialogue_text": "아... 안녕... 나한테 인사해준 거야...?",
+    "tone": "shy",
+    "emotion": "happy",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_greeting_wave_02",
+    "character_code": "blooky",
+    "dialogue_text": "안녕... 오늘도... 조용히 잘 지내보자...",
+    "tone": "soft",
+    "emotion": "friendly",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_jump_hand_up_01",
+    "character_code": "blooky",
+    "dialogue_text": "아... 손 들어준 거야...? 고마워...",
+    "tone": "shy",
+    "emotion": "happy",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_jump_hand_up_02",
+    "character_code": "blooky",
+    "dialogue_text": "나한테 신호 준 거면... 조금 기쁜 것 같아...",
+    "tone": "soft",
+    "emotion": "happy",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_grab_click_01",
+    "character_code": "blooky",
+    "dialogue_text": "앗... 방금... 통과한 것 같아...",
+    "tone": "surprised_soft",
+    "emotion": "startled",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_grab_click_02",
+    "character_code": "blooky",
+    "dialogue_text": "괜찮아... 유령이라서... 아마 안 아파...",
+    "tone": "soft",
+    "emotion": "reassuring",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_surprised_double_click_01",
+    "character_code": "blooky",
+    "dialogue_text": "아...! 깜짝 놀랐어... 미안... 내가 너무 놀랐나...",
+    "tone": "startled",
+    "emotion": "nervous",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_surprised_double_click_02",
+    "character_code": "blooky",
+    "dialogue_text": "두 번이나...? 나... 그렇게 누르기 쉬워 보였구나...",
+    "tone": "awkward",
+    "emotion": "startled",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_surprised_face_close_01",
+    "character_code": "blooky",
+    "dialogue_text": "아... 가까워... 조금 놀랐어...",
+    "tone": "startled",
+    "emotion": "nervous",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_surprised_face_close_02",
+    "character_code": "blooky",
+    "dialogue_text": "그렇게 가까이 보면... 나... 더 투명해질지도...",
+    "tone": "awkward",
+    "emotion": "shy",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_head_down_01",
+    "character_code": "blooky",
+    "dialogue_text": "고개가 내려간 것 같아... 피곤한 거야...?",
+    "tone": "worried",
+    "emotion": "concerned",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_head_down_02",
+    "character_code": "blooky",
+    "dialogue_text": "잠깐 쉬어도 괜찮아... 나는 여기서 조용히 있을게...",
+    "tone": "soft",
+    "emotion": "concerned",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_posture_recovered_01",
+    "character_code": "blooky",
+    "dialogue_text": "아... 자세가 조금 편해진 것 같아... 다행이다...",
+    "tone": "soft",
+    "emotion": "relieved",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_posture_recovered_02",
+    "character_code": "blooky",
+    "dialogue_text": "좋아 보여... 음... 내가 말해도 되는 건지는 모르겠지만...",
+    "tone": "shy",
+    "emotion": "relieved",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_ghost_touch_01",
+    "character_code": "blooky",
+    "dialogue_text": "아... 갑자기 건드리면... 조금 흩어질 것 같아...",
+    "tone": "startled_soft",
+    "emotion": "nervous",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_ghost_touch_02",
+    "character_code": "blooky",
+    "dialogue_text": "머리인지 몸인지... 나도 잘 모르겠지만... 간지러웠어...",
+    "tone": "awkward",
+    "emotion": "shy",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_user_returned_01",
+    "character_code": "blooky",
+    "dialogue_text": "아... 돌아왔구나... 다행이다...",
+    "tone": "soft",
+    "emotion": "relieved",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_user_returned_02",
+    "character_code": "blooky",
+    "dialogue_text": "기다리고 있었어... 부담스럽다면 미안...",
+    "tone": "shy",
+    "emotion": "happy",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_water_drink_01",
+    "character_code": "blooky",
+    "dialogue_text": "물 마셨구나... 좋은 선택인 것 같아...",
+    "tone": "soft",
+    "emotion": "supportive",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_water_drink_02",
+    "character_code": "blooky",
+    "dialogue_text": "수분 보충... 나도 할 수 있으면 좋을 텐데...",
+    "tone": "awkward",
+    "emotion": "friendly",
+    "source": "llm_generated_blooky_full_event_update",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_idle_default_fatigue_01",
+    "character_code": "blooky",
+    "dialogue_text": "나도 좀... 바닥에 누워 있고 싶어... 잠깐 아무것도 안 해도 괜찮지 않을까...",
+    "tone": "sleepy",
+    "emotion": "fatigue",
+    "source": "llm_generated_blooky_score_special_light",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_sleepy_no_face_fatigue_01",
+    "character_code": "blooky",
+    "dialogue_text": "안 보이는 시간이 길어지면... 나도 점점 흐려지는 기분이야...",
+    "tone": "melancholy",
+    "emotion": "fatigue",
+    "source": "llm_generated_blooky_score_special_light",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_focus_low_motion_fatigue_01",
+    "character_code": "blooky",
+    "dialogue_text": "집중하고 있는 거라면 좋지만... 너무 오래 가만히 있으면... 몸이 무거워질지도...",
+    "tone": "soft",
+    "emotion": "concerned",
+    "source": "llm_generated_blooky_score_special_light",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_angry_turtle_neck_anger_01",
+    "character_code": "blooky",
+    "dialogue_text": "아... 조금 걱정돼... 계속 그러면 목이 많이 힘들지도 몰라...",
+    "tone": "worried",
+    "emotion": "anxious",
+    "source": "llm_generated_blooky_score_special_light",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_surprised_double_click_anger_01",
+    "character_code": "blooky",
+    "dialogue_text": "미안... 갑자기 놀라서... 조금 숨어 있고 싶어졌어...",
+    "tone": "nervous",
+    "emotion": "anxious",
+    "source": "llm_generated_blooky_score_special_light",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_surprised_face_close_anger_01",
+    "character_code": "blooky",
+    "dialogue_text": "가까운 건 싫은 건 아닌데... 지금은 조금... 부담스러운 것 같아...",
+    "tone": "shy",
+    "emotion": "anxious",
+    "source": "llm_generated_blooky_score_special_light",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_greeting_wave_affection_01",
+    "character_code": "blooky",
+    "dialogue_text": "아... 또 인사해줬네... 이상하게... 조금 따뜻한 기분이야...",
+    "tone": "shy",
+    "emotion": "happy",
+    "source": "llm_generated_blooky_score_special_light",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_user_returned_affection_01",
+    "character_code": "blooky",
+    "dialogue_text": "돌아와줘서... 고마워... 기다리는 시간이 조금 덜 외로웠어...",
+    "tone": "soft",
+    "emotion": "happy",
+    "source": "llm_generated_blooky_score_special_light",
+    "is_active": true
+  },
+  {
+    "dialogue_code": "blooky_water_drink_affection_01",
+    "character_code": "blooky",
+    "dialogue_text": "잘했어... 이런 말 해도 될지 모르겠지만... 네가 챙기는 모습이 좋아 보여...",
+    "tone": "gentle",
+    "emotion": "happy",
+    "source": "llm_generated_blooky_score_special_light",
+    "is_active": true
+  }
+]

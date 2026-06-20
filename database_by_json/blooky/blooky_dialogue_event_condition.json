@@ -1,0 +1,172 @@
+[
+  {
+    "dialogue_code": "blooky_idle_default_01",
+    "event_code": "idle_default",
+    "condition_description": "기본 대기 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_idle_default_02",
+    "event_code": "idle_default",
+    "condition_description": "기본 대기 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_walk_default_01",
+    "event_code": "walk_default",
+    "condition_description": "기본 걷기 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_walk_default_02",
+    "event_code": "walk_default",
+    "condition_description": "기본 걷기 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_sleepy_no_face_01",
+    "event_code": "sleepy_no_face",
+    "condition_description": "얼굴 장시간 미검출 졸기 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_sleepy_no_face_02",
+    "event_code": "sleepy_no_face",
+    "condition_description": "얼굴 장시간 미검출 졸기 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_focus_low_motion_01",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_focus_low_motion_02",
+    "event_code": "focus_low_motion",
+    "condition_description": "집중 움직임 적음 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_angry_turtle_neck_01",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 화내기 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_angry_turtle_neck_02",
+    "event_code": "angry_turtle_neck",
+    "condition_description": "거북목 감지 화내기 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_greeting_wave_01",
+    "event_code": "greeting_wave",
+    "condition_description": "손 흔들기 인사 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_greeting_wave_02",
+    "event_code": "greeting_wave",
+    "condition_description": "손 흔들기 인사 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_jump_hand_up_01",
+    "event_code": "jump_hand_up",
+    "condition_description": "손 들기 감지 점프 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_jump_hand_up_02",
+    "event_code": "jump_hand_up",
+    "condition_description": "손 들기 감지 점프 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_grab_click_01",
+    "event_code": "grab_click",
+    "condition_description": "마우스 클릭 잡기 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_grab_click_02",
+    "event_code": "grab_click",
+    "condition_description": "마우스 클릭 잡기 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_surprised_double_click_01",
+    "event_code": "surprised_double_click",
+    "condition_description": "더블클릭 깜짝 놀람 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_surprised_double_click_02",
+    "event_code": "surprised_double_click",
+    "condition_description": "더블클릭 깜짝 놀람 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_surprised_face_close_01",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_surprised_face_close_02",
+    "event_code": "surprised_face_close",
+    "condition_description": "놀람 얼굴 접근 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_head_down_01",
+    "event_code": "head_down",
+    "condition_description": "고개 숙임 감지 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_head_down_02",
+    "event_code": "head_down",
+    "condition_description": "고개 숙임 감지 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_posture_recovered_01",
+    "event_code": "posture_recovered",
+    "condition_description": "자세 교정 완료 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_posture_recovered_02",
+    "event_code": "posture_recovered",
+    "condition_description": "자세 교정 완료 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_ghost_touch_01",
+    "event_code": "character_touch_head",
+    "condition_description": "머리 클릭 이벤트가 발생했을 때 다른 터치 부위와 동일하게 후보가 되는 블루키 통합 터치 대사"
+  },
+  {
+    "dialogue_code": "blooky_ghost_touch_02",
+    "event_code": "character_touch_head",
+    "condition_description": "머리 클릭 이벤트가 발생했을 때 다른 터치 부위와 동일하게 후보가 되는 블루키 통합 터치 대사"
+  },
+  {
+    "dialogue_code": "blooky_ghost_touch_01",
+    "event_code": "character_touch_body",
+    "condition_description": "몸 클릭 이벤트가 발생했을 때 다른 터치 부위와 동일하게 후보가 되는 블루키 통합 터치 대사"
+  },
+  {
+    "dialogue_code": "blooky_ghost_touch_02",
+    "event_code": "character_touch_body",
+    "condition_description": "몸 클릭 이벤트가 발생했을 때 다른 터치 부위와 동일하게 후보가 되는 블루키 통합 터치 대사"
+  },
+  {
+    "dialogue_code": "blooky_ghost_touch_01",
+    "event_code": "character_touch_legs",
+    "condition_description": "다리 클릭 이벤트가 발생했을 때 다른 터치 부위와 동일하게 후보가 되는 블루키 통합 터치 대사"
+  },
+  {
+    "dialogue_code": "blooky_ghost_touch_02",
+    "event_code": "character_touch_legs",
+    "condition_description": "다리 클릭 이벤트가 발생했을 때 다른 터치 부위와 동일하게 후보가 되는 블루키 통합 터치 대사"
+  },
+  {
+    "dialogue_code": "blooky_user_returned_01",
+    "event_code": "user_returned",
+    "condition_description": "사용자 복귀 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_user_returned_02",
+    "event_code": "user_returned",
+    "condition_description": "사용자 복귀 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_water_drink_01",
+    "event_code": "water_drink",
+    "condition_description": "물 마시기 감지 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  },
+  {
+    "dialogue_code": "blooky_water_drink_02",
+    "event_code": "water_drink",
+    "condition_description": "물 마시기 감지 이벤트가 발생했을 때 후보가 되는 블루키 대사"
+  }
+]

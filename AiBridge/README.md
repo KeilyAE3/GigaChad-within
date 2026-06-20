@@ -2,26 +2,23 @@
 
 AiBridge는 DesktopMate 외부에서 AI 응답을 생성하고, 결과를 `event-bridge/mate-events.jsonl`에 JSONL로 append하는 독립 모듈이다.
 
-DesktopMate 내부 코드를 직접 수정하지 않고 `ai_chat_response` 이벤트를 보내 말풍선 출력까지 연결한다.
+DesktopMate 내부 React state나 `emitMateEvent`를 직접 import하지 않는다. DesktopMate와 AiBridge의 연결은 JSONL 파일로만 이뤄진다.
 
 ## 현재 범위
 
-- CLI 입력
-- mock 응답 생성
-- OpenAI Responses API provider
+- DesktopMate AI 입력 패널 요청 처리
+- CLI 입력 테스트
+- mock provider
+- Gemini provider
+- JSONL watcher
 - JSONL append
-- DesktopMate 말풍선 출력 확인
+- `requestId` 왕복
 
-이번 구현은 ASR, TTS, 화면 인식, WebSocket 서버, 메모리 DB를 포함하지 않는다.
+ASR, TTS, 화면 인식, WebSocket 서버, 메모리 DB, 대화 기록 UI는 포함하지 않는다.
 
 ## 실행 순서
 
-DesktopMate 실행:
-
-```powershell
-cd C:\study\jabis\DesktopMate
-npm run dev
-```
+발표/시연에서는 AiBridge를 먼저 실행한 뒤 DesktopMate를 실행한다.
 
 AiBridge 실행:
 
@@ -30,104 +27,155 @@ cd C:\study\jabis\AiBridge
 python src\main.py
 ```
 
-CLI에서 문장을 입력한다.
+DesktopMate 실행:
 
-```text
-오늘 집중이 안 돼
+```powershell
+cd C:\study\jabis\DesktopMate
+npm run dev
 ```
 
-종료하려면 `exit` 또는 `quit`을 입력한다.
+AiBridge를 실행해야 `ai-requests.jsonl` watcher가 동작한다.
 
-## 기본 event-bridge 경로
+## JSONL 방향
 
-```text
-C:\study\jabis\event-bridge\mate-events.jsonl
+| 방향 | 파일 | 역할 |
+| --- | --- | --- |
+| DesktopMate -> AiBridge | `C:\study\jabis\event-bridge\ai-requests.jsonl` | 사용자 AI 요청 |
+| AiBridge -> DesktopMate | `C:\study\jabis\event-bridge\mate-events.jsonl` | AI 응답 또는 실패 이벤트 |
+
+두 파일은 append only로 사용한다. 기존 내용을 overwrite하지 않는다.
+
+## 요청 JSON 예시
+
+DesktopMate 입력 패널은 다음 형식으로 `ai-requests.jsonl`에 요청을 append한다.
+
+```json
+{
+  "requestType": "ai_chat_request",
+  "requestId": "req-example",
+  "source": "desktopmate_chat",
+  "message": "안녕",
+  "createdAt": "2026-06-19T12:00:00.000Z"
+}
 ```
 
-AiBridge는 이 파일을 append 모드로만 열고, 기존 내용을 overwrite하지 않는다.
+AiBridge는 시작 시점의 파일 끝 offset부터 읽는다. 따라서 AiBridge 시작 전에 이미 있던 과거 요청은 다시 처리하지 않는다.
 
-## 전송 payload 예시
+## 성공 응답 예시
+
+mock 또는 Gemini 성공 응답은 `ai_chat_response`로 전송된다.
 
 ```json
 {
   "eventType": "ai_chat_response",
   "source": "ai_bridge",
-  "message": "AI 응답 문장"
+  "message": "안녕하세요. 오늘도 천천히 같이 해봐요.",
+  "context": {
+    "requestId": "req-example",
+    "provider": "gemini"
+  }
 }
 ```
 
-AiBridge는 AI 응답 자체가 출력 대상이므로 `message`를 포함한다. 기본 payload에는 `targetState`를 넣지 않고, DesktopMate의 `ai_chat_response` fallback이 `talk` 상태를 결정하게 둔다.
+`message`는 DesktopMate 말풍선에 그대로 표시된다.
+
+## 실패 응답 예시
+
+Gemini 호출 실패 시 mock 문장으로 위장하지 않는다. `message` 없는 `ai_connection_failed` 이벤트를 보낸다.
+
+```json
+{
+  "eventType": "ai_connection_failed",
+  "source": "ai_bridge",
+  "context": {
+    "requestId": "req-example",
+    "provider": "gemini",
+    "reason": "rate_limited"
+  }
+}
+```
+
+실패 대사는 DesktopMate dialogue DB에서 `ai_connection_failed` event_code로 조회된다. 정식 DB 업데이트 전까지 DesktopMate의 `src/data/dialogues/temporary_ai_failure_dialogues.json`을 임시로 사용하며, DB 대사가 없을 때는 `mateEvents.ts` fallback 문구가 사용된다.
 
 ## Provider 설정
 
 기본 provider는 `mock`이다.
 
-```powershell
-$env:AIBRIDGE_PROVIDER="mock"
-python src\main.py
+```text
+AIBRIDGE_PROVIDER=mock
 ```
 
-OpenAI provider를 쓰려면 사용자가 직접 API key를 준비해야 한다. 보통 설정해야 하는 값은 다음 세 가지다.
-
-- `AIBRIDGE_PROVIDER=openai`
-- `AIBRIDGE_OPENAI_API_KEY`
-- `AIBRIDGE_OPENAI_MODEL`
-
-`AIBRIDGE_OPENAI_BASE_URL=https://api.openai.com/v1`은 브라우저로 접속하는 웹페이지 주소가 아니라 API 요청의 기준 주소다. 실제 호출 URL은 다음과 같다.
+실제 발표용 provider는 `gemini`다. Gemini API key는 Google AI Studio에서 발급하고, 실제 key는 로컬 `.env`에만 저장한다.
 
 ```text
-https://api.openai.com/v1/responses
+AIBRIDGE_PROVIDER=gemini
+AIBRIDGE_INPUT_MODE=jsonl
+AIBRIDGE_GEMINI_API_KEY=실제_Gemini_API_KEY
+AIBRIDGE_GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+AIBRIDGE_GEMINI_MODEL=gemini-2.5-flash
+AIBRIDGE_REQUEST_TIMEOUT_SEC=20
 ```
 
-보통은 base URL을 바꾸지 않아도 된다. 바꿔야 하는 값은 API key와 model이다.
+`AIBRIDGE_GEMINI_BASE_URL`은 브라우저로 접속하는 웹페이지 주소가 아니라 API 요청 기준 주소다. 실제 호출 URL은 다음과 같다.
 
-PowerShell 실행 예시:
-
-```powershell
-cd C:\study\jabis\AiBridge
-$env:AIBRIDGE_PROVIDER="openai"
-$env:AIBRIDGE_OPENAI_API_KEY="여기에_실제_API_KEY"
-$env:AIBRIDGE_OPENAI_MODEL="gpt-4.1-mini"
-$env:AIBRIDGE_OPENAI_BASE_URL="https://api.openai.com/v1"
-python src\main.py
+```text
+https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
 ```
 
-API key는 코드에 직접 쓰지 말고 PowerShell 환경변수나 로컬 `.env` 파일로 관리한다. 현재 구현은 환경변수 기준으로 동작하며, `.env` 자동 로딩은 구현하지 않는다.
+Gemini API key는 다음 우선순위로 읽는다.
 
-API key가 없거나 OpenAI 호출이 실패하면 AiBridge 프로세스는 종료되지 않고 mock 응답으로 fallback한다.
+```text
+AIBRIDGE_GEMINI_API_KEY
+-> GEMINI_API_KEY
+-> GOOGLE_API_KEY
+-> 빈 값
+```
+
+API key 전체를 콘솔에 출력하지 않는다.
+
+## .env 사용
+
+AiBridge는 시작 시 `C:\study\jabis\AiBridge\.env` 파일을 자동으로 읽는다. PowerShell 환경변수가 이미 설정되어 있으면 그 값이 `.env`보다 우선한다.
+
+`.env` 파일은 git에 커밋하면 안 된다. `.env.example`을 복사해서 `.env`를 만들고, 발표 전에 Gemini API key를 넣어두면 실행 시 터미널에 key를 입력하지 않아도 된다.
 
 ## 환경변수
 
 | 이름 | 기본값 | 설명 |
 | --- | --- | --- |
-| `AIBRIDGE_PROVIDER` | `mock` | `mock` 또는 `openai` |
-| `AIBRIDGE_BRIDGE_FILE` | `C:\study\jabis\event-bridge\mate-events.jsonl` | DesktopMate JSONL bridge 파일 |
+| `AIBRIDGE_PROVIDER` | `mock` | `mock` 또는 `gemini` |
+| `AIBRIDGE_INPUT_MODE` | `both` | `cli`, `jsonl`, `both` 중 하나 |
+| `AIBRIDGE_BRIDGE_FILE` | `C:\study\jabis\event-bridge\mate-events.jsonl` | DesktopMate 응답 이벤트 JSONL |
+| `AIBRIDGE_REQUEST_FILE` | `C:\study\jabis\event-bridge\ai-requests.jsonl` | DesktopMate AI 요청 JSONL |
+| `AIBRIDGE_REQUEST_POLL_INTERVAL_MS` | `300` | 요청 파일 polling 간격 |
 | `AIBRIDGE_MAX_REPLY_CHARS` | `300` | 말풍선에 보낼 응답 최대 길이 |
-| `AIBRIDGE_OPENAI_API_KEY` | 없음 | OpenAI provider 사용 시 필요 |
-| `AIBRIDGE_OPENAI_BASE_URL` | `https://api.openai.com/v1` | API 요청 기준 주소 |
-| `AIBRIDGE_OPENAI_MODEL` | `gpt-4.1-mini` | OpenAI Responses API model |
-| `AIBRIDGE_REQUEST_TIMEOUT_SEC` | `20` | API 요청 timeout |
+| `AIBRIDGE_REQUEST_TIMEOUT_SEC` | `20` | Gemini API 요청 timeout |
+| `AIBRIDGE_GEMINI_API_KEY` | 없음 | Gemini provider 사용 시 필요 |
+| `AIBRIDGE_GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai` | Gemini OpenAI-compatible API 기준 주소 |
+| `AIBRIDGE_GEMINI_MODEL` | `gemini-2.5-flash` | Gemini 모델명 |
 
-## message 정책
+## 입력 모드
 
-- AiBridge는 AI 응답 자체가 출력 대상이므로 `message`를 포함한다.
-- 웹캠/화면인식 모듈은 DesktopMate DB/fallback에 맡기기 위해 `message`를 생략할 수 있다.
-- AiBridge는 기본적으로 확정된 응답 문장을 `message`로 보낸다.
+- `cli`: 터미널 입력만 사용
+- `jsonl`: `ai-requests.jsonl` watcher만 사용
+- `both`: CLI와 JSONL watcher를 함께 사용
+
+DesktopMate 입력 UI 연동만 확인할 때는 `AIBRIDGE_INPUT_MODE=jsonl`을 권장한다.
+
+## 현재 제한
+
+- 이전 대화 기록 없음
+- 대화 문맥 저장 없음
+- 한 번에 하나의 DesktopMate 요청만 보내는 UI 구조
+- streaming 응답 없음
+- WebSocket 요청 경로 없음
+- DesktopMate와 AiBridge를 함께 실행하는 런처 없음
 
 ## 금지사항
 
 - DesktopMate 내부 파일 직접 수정 금지
-- `DesktopMate/src/App.tsx` 직접 수정 금지
 - 외부 프로세스에서 `emitMateEvent` 직접 import 금지
 - `event-bridge` overwrite 금지
 - API key 커밋 금지
+- 실제 API key를 README, 코드, `.env.example`에 작성 금지
 - 모델 파일을 DesktopMate 앱 내부에 섞지 말 것
-
-## 후속 TODO
-
-- Ollama provider
-- OpenAI-compatible provider
-- WebSocket mode
-- DesktopMate 입력창 또는 별도 채팅 UI
-- ASR 연동
-- 고급 TTS 연동

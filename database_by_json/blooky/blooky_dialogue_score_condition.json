@@ -1,0 +1,432 @@
+[
+  {
+    "event_code": "idle_default",
+    "dialogue_code": "blooky_idle_default_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "idle_default",
+    "dialogue_code": "blooky_idle_default_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "walk_default",
+    "dialogue_code": "blooky_walk_default_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "walk_default",
+    "dialogue_code": "blooky_walk_default_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "sleepy_no_face",
+    "dialogue_code": "blooky_sleepy_no_face_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "sleepy_no_face",
+    "dialogue_code": "blooky_sleepy_no_face_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "focus_low_motion",
+    "dialogue_code": "blooky_focus_low_motion_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "focus_low_motion",
+    "dialogue_code": "blooky_focus_low_motion_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "dialogue_code": "blooky_angry_turtle_neck_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "dialogue_code": "blooky_angry_turtle_neck_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "greeting_wave",
+    "dialogue_code": "blooky_greeting_wave_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "greeting_wave",
+    "dialogue_code": "blooky_greeting_wave_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "dialogue_code": "blooky_jump_hand_up_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "dialogue_code": "blooky_jump_hand_up_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "grab_click",
+    "dialogue_code": "blooky_grab_click_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "grab_click",
+    "dialogue_code": "blooky_grab_click_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "dialogue_code": "blooky_surprised_double_click_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "dialogue_code": "blooky_surprised_double_click_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "dialogue_code": "blooky_surprised_face_close_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "dialogue_code": "blooky_surprised_face_close_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "head_down",
+    "dialogue_code": "blooky_head_down_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "head_down",
+    "dialogue_code": "blooky_head_down_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "posture_recovered",
+    "dialogue_code": "blooky_posture_recovered_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "posture_recovered",
+    "dialogue_code": "blooky_posture_recovered_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_head",
+    "dialogue_code": "blooky_ghost_touch_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_head",
+    "dialogue_code": "blooky_ghost_touch_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_body",
+    "dialogue_code": "blooky_ghost_touch_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_body",
+    "dialogue_code": "blooky_ghost_touch_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_legs",
+    "dialogue_code": "blooky_ghost_touch_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "character_touch_legs",
+    "dialogue_code": "blooky_ghost_touch_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "user_returned",
+    "dialogue_code": "blooky_user_returned_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "user_returned",
+    "dialogue_code": "blooky_user_returned_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "water_drink",
+    "dialogue_code": "blooky_water_drink_01",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "water_drink",
+    "dialogue_code": "blooky_water_drink_02",
+    "condition_type": "default",
+    "score_code": "affection",
+    "min_score": 0,
+    "max_score": 100,
+    "priority": 99,
+    "condition_description": "특수 스코어 조건에 해당하지 않을 때 마지막에 검색되는 블루키 기본 후보 대사"
+  },
+  {
+    "event_code": "idle_default",
+    "dialogue_code": "blooky_idle_default_fatigue_01",
+    "condition_type": "score",
+    "score_code": "fatigue",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "피로도가 높을 때 기본 대기 중 출력되는 특수 대사"
+  },
+  {
+    "event_code": "sleepy_no_face",
+    "dialogue_code": "blooky_sleepy_no_face_fatigue_01",
+    "condition_type": "score",
+    "score_code": "fatigue",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "피로도가 높을 때 사용자 부재 이벤트에서 출력되는 특수 대사"
+  },
+  {
+    "event_code": "focus_low_motion",
+    "dialogue_code": "blooky_focus_low_motion_fatigue_01",
+    "condition_type": "score",
+    "score_code": "fatigue",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "피로도가 높을 때 집중 움직임 적음 이벤트에서 출력되는 특수 대사"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "dialogue_code": "blooky_angry_turtle_neck_anger_01",
+    "condition_type": "score",
+    "score_code": "anger",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "부담감이 높을 때 거북목 감지 이벤트에서 출력되는 특수 대사"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "dialogue_code": "blooky_surprised_double_click_anger_01",
+    "condition_type": "score",
+    "score_code": "anger",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "부담감이 높을 때 더블클릭 이벤트에서 출력되는 특수 대사"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "dialogue_code": "blooky_surprised_face_close_anger_01",
+    "condition_type": "score",
+    "score_code": "anger",
+    "min_score": 70,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "부담감이 높을 때 얼굴 접근 이벤트에서 출력되는 특수 대사"
+  },
+  {
+    "event_code": "greeting_wave",
+    "dialogue_code": "blooky_greeting_wave_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 75,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 높을 때 인사 이벤트에서 출력되는 특수 대사"
+  },
+  {
+    "event_code": "user_returned",
+    "dialogue_code": "blooky_user_returned_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 75,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 높을 때 사용자 복귀 이벤트에서 출력되는 특수 대사"
+  },
+  {
+    "event_code": "water_drink",
+    "dialogue_code": "blooky_water_drink_affection_01",
+    "condition_type": "score",
+    "score_code": "affection",
+    "min_score": 75,
+    "max_score": 100,
+    "priority": 10,
+    "condition_description": "호감도가 높을 때 물 마시기 이벤트에서 출력되는 특수 대사"
+  }
+]

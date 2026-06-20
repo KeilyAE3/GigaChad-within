@@ -1,0 +1,202 @@
+[
+  {
+    "event_code": "idle_default",
+    "motion_code": "blooky_idle",
+    "frames": [
+      "r1c0",
+      "r1c1",
+      "r1c2",
+      "r1c3"
+    ],
+    "description": "기본 대기 모션"
+  },
+  {
+    "event_code": "walk_default",
+    "motion_code": "blooky_drift",
+    "frames": [
+      "r8c0",
+      "r8c1",
+      "r8c2",
+      "r8c3",
+      "r8c4",
+      "r8c5",
+      "r8c6",
+      "r8c7"
+    ],
+    "description": "천천히 떠다니는 기본 이동 모션"
+  },
+  {
+    "event_code": "sleepy_no_face",
+    "motion_code": "blooky_lonely_idle",
+    "frames": [
+      "r7c0",
+      "r7c1",
+      "r7c2",
+      "r7c3",
+      "r7c4",
+      "r7c5",
+      "r7c6",
+      "r7c7"
+    ],
+    "description": "얼굴 미검출 또는 사용자 부재 상태에서 축 처지는 모션"
+  },
+  {
+    "event_code": "focus_low_motion",
+    "motion_code": "blooky_quiet_focus",
+    "frames": [
+      "r7c0",
+      "r7c1",
+      "r7c2",
+      "r7c3",
+      "r7c4",
+      "r7c5",
+      "r7c6",
+      "r7c7"
+    ],
+    "description": "움직임이 적은 집중 상태에서 조용히 가라앉는 모션"
+  },
+  {
+    "event_code": "angry_turtle_neck",
+    "motion_code": "blooky_worried_tilt",
+    "frames": [
+      "r3c0",
+      "r3c1",
+      "r3c2",
+      "r3c3"
+    ],
+    "description": "걱정스럽게 기울어지는 자세 교정 유도 모션"
+  },
+  {
+    "event_code": "greeting_wave",
+    "motion_code": "blooky_music_reaction",
+    "frames": [
+      "r2c0",
+      "r2c1",
+      "r2c2",
+      "r2c3",
+      "r2c4",
+      "r2c5",
+      "r2c6",
+      "r2c7"
+    ],
+    "description": "인사에 작게 기뻐하는 음악 반응 모션"
+  },
+  {
+    "event_code": "jump_hand_up",
+    "motion_code": "blooky_music_reaction",
+    "frames": [
+      "r2c0",
+      "r2c1",
+      "r2c2",
+      "r2c3",
+      "r2c4",
+      "r2c5",
+      "r2c6",
+      "r2c7"
+    ],
+    "description": "손들기 감지에 작게 기뻐하는 음악 반응 모션"
+  },
+  {
+    "event_code": "grab_click",
+    "motion_code": "blooky_soft_touch",
+    "frames": [
+      "r3c0",
+      "r3c1",
+      "r3c2",
+      "r3c3"
+    ],
+    "description": "일반 클릭이나 잡기에 조용히 반응하는 모션"
+  },
+  {
+    "event_code": "surprised_double_click",
+    "motion_code": "blooky_startled",
+    "frames": [
+      "r5c0"
+    ],
+    "description": "더블클릭에 깜짝 놀라는 모션"
+  },
+  {
+    "event_code": "surprised_face_close",
+    "motion_code": "blooky_startled",
+    "frames": [
+      "r5c0"
+    ],
+    "description": "얼굴 접근에 깜짝 놀라는 모션"
+  },
+  {
+    "event_code": "head_down",
+    "motion_code": "blooky_worried_tilt",
+    "frames": [
+      "r3c0",
+      "r3c1",
+      "r3c2",
+      "r3c3"
+    ],
+    "description": "고개 숙임을 걱정스럽게 바라보는 모션"
+  },
+  {
+    "event_code": "posture_recovered",
+    "motion_code": "blooky_calm_relief",
+    "frames": [
+      "r1c0",
+      "r1c1",
+      "r1c2",
+      "r1c3"
+    ],
+    "description": "자세 회복 후 안심하는 모션"
+  },
+  {
+    "event_code": "character_touch_head",
+    "motion_code": "blooky_ghost_touch_unified",
+    "frames": [
+      "r5c0"
+    ],
+    "description": "머리·몸·다리 터치를 모두 같은 방식으로 처리하는 블루키 통합 터치 모션"
+  },
+  {
+    "event_code": "character_touch_body",
+    "motion_code": "blooky_ghost_touch_unified",
+    "frames": [
+      "r5c0"
+    ],
+    "description": "머리·몸·다리 터치를 모두 같은 방식으로 처리하는 블루키 통합 터치 모션"
+  },
+  {
+    "event_code": "character_touch_legs",
+    "motion_code": "blooky_ghost_touch_unified",
+    "frames": [
+      "r5c0"
+    ],
+    "description": "머리·몸·다리 터치를 모두 같은 방식으로 처리하는 블루키 통합 터치 모션"
+  },
+  {
+    "event_code": "user_returned",
+    "motion_code": "blooky_music_reaction",
+    "frames": [
+      "r2c0",
+      "r2c1",
+      "r2c2",
+      "r2c3",
+      "r2c4",
+      "r2c5",
+      "r2c6",
+      "r2c7"
+    ],
+    "description": "사용자 복귀에 작게 반가워하는 모션"
+  },
+  {
+    "event_code": "water_drink",
+    "motion_code": "blooky_music_reaction",
+    "frames": [
+      "r2c0",
+      "r2c1",
+      "r2c2",
+      "r2c3",
+      "r2c4",
+      "r2c5",
+      "r2c6",
+      "r2c7"
+    ],
+    "description": "긍정적인 생활 습관에 조용히 반응하는 모션"
+  }
+]

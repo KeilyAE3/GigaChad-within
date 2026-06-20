@@ -34,6 +34,12 @@ contextBridge.exposeInMainWorld("desktopMate", {
   stopWebcamModule() {
     return ipcRenderer.invoke("webcam:stop");
   },
+  loadDialogueDatabase(options) {
+    return ipcRenderer.invoke("dialogue-db:load", options);
+  },
+  sendAiChatRequest(payload) {
+    return ipcRenderer.invoke("ai-chat:send-request", payload);
+  },
   onWebcamStatus(callback) {
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on("webcam:status", listener);
