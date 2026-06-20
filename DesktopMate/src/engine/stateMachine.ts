@@ -9,6 +9,7 @@ export type MateEvent =
   | { type: "crawl-wall"; wall: Extract<SurfaceType, "wall-left" | "wall-right"> }
   | { type: "cling-wall" }
   | { type: "fall" }
+  | { type: "landing" }
   | { type: "drag" }
   | { type: "talk" }
   | { type: "focus"; enabled: boolean };
@@ -21,6 +22,7 @@ export const mateAnimationStates: MateState[] = [
   "crawl-wall-right",
   "cling-wall",
   "fall",
+  "landing",
   "drag",
   "talk",
   "focus",
@@ -51,6 +53,10 @@ export function transitionMateState(snapshot: MateSnapshot, event: MateEvent): M
 
   if (event.type === "fall") {
     return { ...snapshot, state: "fall", surfaceType: "floor" };
+  }
+
+  if (event.type === "landing") {
+    return { ...snapshot, state: "landing", surfaceType: "floor" };
   }
 
   if (event.type === "drag") {

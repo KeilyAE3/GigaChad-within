@@ -6,6 +6,7 @@ export type MateState =
   | "crawl-wall-right"
   | "cling-wall"
   | "fall"
+  | "landing"
   | "drag"
   | "talk"
   | "focus";

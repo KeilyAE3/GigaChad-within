@@ -1,0 +1,23 @@
+[
+  {
+    "characterCode": "bocchi_gotoh",
+    "displayName": "봇치",
+    "enabled": true,
+    "previewFrame": "idle/idle.png",
+    "requiredFrame": "idle/idle.png"
+  },
+  {
+    "characterCode": "blooky",
+    "displayName": "블루키",
+    "enabled": true,
+    "previewFrame": "blooky/idle/idle_1.png",
+    "requiredFrame": "blooky/idle/idle_1.png"
+  },
+  {
+    "characterCode": "zundamon",
+    "displayName": "즌다몬",
+    "enabled": false,
+    "previewFrame": "idle/idle.png",
+    "requiredFrame": "idle/idle.png"
+  }
+]
