@@ -10,6 +10,9 @@ const floorGap = 18;
 const tickMs = 45;
 const gravity = 2.4;
 const reactionIdleSettleMs = 900;
+// Launcher should reuse this file name and schema when it writes selectedCharacterCode.
+const CONFIG_VERSION = 1;
+const CONFIG_FILENAME = "desktopmate-config.json";
 
 let mateWindow;
 let settingsWindow;
@@ -74,6 +77,16 @@ function canUseWallActions() {
 
 function isAutoMovementPaused() {
   return Date.now() < mate.autoMovementPausedUntil;
+}
+
+function readCharacterCatalog() {
+  try {
+    const catalogPath = path.join(__dirname, "..", "src", "characters", "characterCatalog.json");
+    const parsed = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
 function pauseAutoMovement(durationMs = 2200) {
@@ -155,14 +168,103 @@ const dialogueCharacterAliases = {
   zundamon_demo: "zundamon",
 };
 
+function getDesktopMateConfigPath() {
+  return path.join(app.getPath("userData"), CONFIG_FILENAME);
+}
+
+function readDesktopMateConfigFile() {
+  const configPath = getDesktopMateConfigPath();
+  try {
+    if (!fs.existsSync(configPath)) {
+      return { configVersion: CONFIG_VERSION, selectedCharacterCode: defaultDialogueCharacterCode };
+    }
+
+    const parsed = JSON.parse(fs.readFileSync(configPath, "utf8"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { configVersion: CONFIG_VERSION, selectedCharacterCode: defaultDialogueCharacterCode };
+    }
+
+    return {
+      configVersion: CONFIG_VERSION,
+      selectedCharacterCode:
+        typeof parsed.selectedCharacterCode === "string" ? parsed.selectedCharacterCode : defaultDialogueCharacterCode,
+    };
+  } catch (error) {
+    console.warn("[DesktopMateConfig] Failed to read config. Using default character.", error);
+    return { configVersion: CONFIG_VERSION, selectedCharacterCode: defaultDialogueCharacterCode };
+  }
+}
+
+function writeDesktopMateConfigFile(config) {
+  const configPath = getDesktopMateConfigPath();
+  const nextConfig = {
+    configVersion: CONFIG_VERSION,
+    selectedCharacterCode: normalizeDialogueCharacterCode(config?.selectedCharacterCode),
+  };
+  const tempPath = `${configPath}.tmp`;
+
+  fs.mkdirSync(path.dirname(configPath), { recursive: true });
+  fs.writeFileSync(tempPath, `${JSON.stringify(nextConfig, null, 2)}\n`, "utf8");
+  fs.renameSync(tempPath, configPath);
+  return nextConfig;
+}
+
 function normalizeDialogueCharacterCode(characterCode) {
   const normalized = typeof characterCode === "string" ? characterCode.trim() : "";
   if (!normalized) return defaultDialogueCharacterCode;
   return dialogueCharacterAliases[normalized] ?? normalized;
 }
 
+function getCatalogEntry(characterCode) {
+  const normalizedCode = normalizeDialogueCharacterCode(characterCode);
+  return readCharacterCatalog().find((entry) => entry?.characterCode === normalizedCode);
+}
+
+function isCatalogCharacterEnabled(characterCode) {
+  return getCatalogEntry(characterCode)?.enabled === true;
+}
+
+function hasRequiredCharacterFrame(characterCode) {
+  const entry = getCatalogEntry(characterCode);
+  if (!entry?.requiredFrame) return false;
+  return fs.existsSync(path.join(__dirname, "..", "src", "assets", "character", entry.requiredFrame));
+}
+
+function hasCharacterAnimationDefinition(characterCode) {
+  const manifestPath =
+    characterCode === defaultDialogueCharacterCode
+      ? path.join(__dirname, "..", "src", "assets", "character", "manifest.json")
+      : path.join(__dirname, "..", "src", "assets", "character", characterCode, "manifest.json");
+  try {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    return Boolean(manifest?.animations?.idle);
+  } catch {
+    return false;
+  }
+}
+
+function isCharacterSelectable(characterCode) {
+  const normalizedCode = normalizeDialogueCharacterCode(characterCode);
+  if (!isCatalogCharacterEnabled(normalizedCode)) return false;
+  if (!hasCharacterAnimationDefinition(normalizedCode)) return false;
+  if (!hasRequiredCharacterFrame(normalizedCode)) return false;
+  return resolveDialogueDatabaseDir(normalizedCode).databaseRoot !== undefined;
+}
+
+function resolveSelectedCharacterCode(requestedCharacterCode) {
+  const envCharacterCode = process.env.DESKTOPMATE_CHARACTER_CODE?.trim();
+  const config = readDesktopMateConfigFile();
+  const candidate = normalizeDialogueCharacterCode(envCharacterCode || requestedCharacterCode || config.selectedCharacterCode);
+  if (isCharacterSelectable(candidate)) return candidate;
+
+  if (candidate !== defaultDialogueCharacterCode) {
+    console.warn(`[DesktopMateConfig] Unknown or unavailable character="${candidate}". Falling back to ${defaultDialogueCharacterCode}.`);
+  }
+  return defaultDialogueCharacterCode;
+}
+
 function resolveDialogueCharacterCode(requestedCharacterCode) {
-  return normalizeDialogueCharacterCode(process.env.DESKTOPMATE_CHARACTER_CODE ?? requestedCharacterCode);
+  return resolveSelectedCharacterCode(requestedCharacterCode);
 }
 
 function getDialogueRootCandidates() {
@@ -304,6 +406,75 @@ function readDialogueDatabase(options = {}) {
       searchedPaths: resolved.searchedPaths,
     };
   }
+}
+
+function listCharacters() {
+  return readCharacterCatalog().map((entry) => {
+    const characterCode = normalizeDialogueCharacterCode(entry?.characterCode);
+    const dbResolved = resolveDialogueDatabaseDir(characterCode);
+    const hasAnimationDefinition = hasCharacterAnimationDefinition(characterCode);
+    const hasIdleFrame = hasRequiredCharacterFrame(characterCode);
+    const enabled = entry?.enabled === true && Boolean(dbResolved.databaseRoot) && hasAnimationDefinition && hasIdleFrame;
+
+    return {
+      characterCode,
+      displayName: typeof entry?.displayName === "string" ? entry.displayName : characterCode,
+      enabled,
+      previewFrame: typeof entry?.previewFrame === "string" ? entry.previewFrame : undefined,
+      unavailableReason:
+        entry?.enabled !== true
+          ? "disabled"
+          : !dbResolved.databaseRoot
+            ? "missing_database"
+            : !hasAnimationDefinition
+              ? "missing_animation"
+            : !hasIdleFrame
+              ? "missing_idle_frame"
+              : undefined,
+    };
+  });
+}
+
+function getDesktopMateConfig() {
+  const savedConfig = readDesktopMateConfigFile();
+  const selectedCharacterCode = resolveSelectedCharacterCode();
+  return {
+    configVersion: CONFIG_VERSION,
+    configPath: getDesktopMateConfigPath(),
+    selectedCharacterCode,
+    savedSelectedCharacterCode: normalizeDialogueCharacterCode(savedConfig.selectedCharacterCode),
+    envOverrideActive: Boolean(process.env.DESKTOPMATE_CHARACTER_CODE?.trim()),
+    availableCharacters: listCharacters(),
+  };
+}
+
+function setSelectedCharacter(characterCode) {
+  const normalizedCode = normalizeDialogueCharacterCode(characterCode);
+  if (!isCharacterSelectable(normalizedCode)) {
+    return { ok: false, error: "character_unavailable", characterCode: normalizedCode, config: getDesktopMateConfig() };
+  }
+
+  const nextConfig = writeDesktopMateConfigFile({ selectedCharacterCode: normalizedCode });
+  return {
+    ok: true,
+    selectedCharacterCode: nextConfig.selectedCharacterCode,
+    restartMode: app.isPackaged ? "automatic" : "manual",
+    config: { ...getDesktopMateConfig(), savedSelectedCharacterCode: nextConfig.selectedCharacterCode },
+  };
+}
+
+function restartApp() {
+  if (!app.isPackaged) {
+    return {
+      ok: false,
+      reason: "manual-restart-required",
+      restartMode: "manual",
+    };
+  }
+
+  app.relaunch();
+  app.exit(0);
+  return { ok: true, restartMode: "automatic" };
 }
 
 const webcamPoseModelCandidates = [
@@ -893,7 +1064,7 @@ function chooseFloorState() {
 }
 
 function chooseLandingState() {
-  return Math.random() < 0.5 ? "idle" : "sit";
+  return "landing";
 }
 
 function enterState(state, durationMs, options = {}) {
@@ -915,7 +1086,7 @@ function enterState(state, durationMs, options = {}) {
   mate.state = state;
   mate.stateUntil = Date.now() + durationMs;
 
-  if (state === "walk" || state === "idle" || state === "sit") {
+  if (state === "walk" || state === "idle" || state === "sit" || state === "landing") {
     mate.surfaceType = "floor";
   }
 
@@ -1091,7 +1262,7 @@ function advanceTimedState(bounds, limits) {
 
   if (Date.now() < mate.stateUntil) return;
 
-  if (mate.state === "idle" || mate.state === "sit") {
+  if (mate.state === "idle" || mate.state === "sit" || mate.state === "landing") {
     enterState("walk", randomBetween(6500, 13000));
     return;
   }
@@ -1145,7 +1316,7 @@ function startBehaviorLoop() {
 
     const autoMovementPaused = isAutoMovementPaused();
     if (mate.state === "walk" && !autoMovementPaused) tickWalk(nextBounds, nextLimits);
-    if (mate.state === "idle" || mate.state === "sit" || mate.state === "talk" || mate.state === "focus") {
+    if (mate.state === "idle" || mate.state === "sit" || mate.state === "landing" || mate.state === "talk" || mate.state === "focus") {
       mate.velocityY = 0;
       setMateBounds({ ...nextBounds, y: nextLimits.floorY });
     }
@@ -1254,6 +1425,10 @@ ipcMain.handle("webcam:launch", (event) => launchWebcamModule(event.sender));
 ipcMain.handle("webcam:stop", (event) => stopWebcamModule(event.sender));
 ipcMain.handle("dialogue-db:load", (_event, options) => readDialogueDatabase(options));
 ipcMain.handle("ai-chat:send-request", (_event, payload) => appendAiChatRequest(payload));
+ipcMain.handle("desktopmate:get-config", () => getDesktopMateConfig());
+ipcMain.handle("desktopmate:list-characters", () => listCharacters());
+ipcMain.handle("desktopmate:set-selected-character", (_event, characterCode) => setSelectedCharacter(characterCode));
+ipcMain.handle("desktopmate:restart-app", () => restartApp());
 
 app.whenReady().then(() => {
   createMateWindow();

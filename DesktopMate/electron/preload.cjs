@@ -56,3 +56,18 @@ contextBridge.exposeInMainWorld("desktopMate", {
     return () => ipcRenderer.removeListener("mate:event", listener);
   },
 });
+
+contextBridge.exposeInMainWorld("desktopMateConfig", {
+  getConfig() {
+    return ipcRenderer.invoke("desktopmate:get-config");
+  },
+  listCharacters() {
+    return ipcRenderer.invoke("desktopmate:list-characters");
+  },
+  selectCharacter(characterCode) {
+    return ipcRenderer.invoke("desktopmate:set-selected-character", characterCode);
+  },
+  restartApp() {
+    return ipcRenderer.invoke("desktopmate:restart-app");
+  },
+});

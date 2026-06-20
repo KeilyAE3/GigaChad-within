@@ -1,4 +1,5 @@
 import { FormEvent, KeyboardEvent, PointerEvent, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { defaultCharacterCode } from "./characters/characterCatalog";
 import { DesktopMate } from "./components/DesktopMate";
 import { SpeechBubble } from "./components/SpeechBubble";
 import {
@@ -140,6 +141,27 @@ type AiChatRequestResult =
 
 type AiChatPanelStatus = "idle" | "sending" | "waiting" | "error";
 
+type AvailableCharacter = {
+  characterCode: string;
+  displayName: string;
+  enabled: boolean;
+  previewFrame?: string;
+  unavailableReason?: string;
+};
+
+type DesktopMateConfig = {
+  configVersion: number;
+  configPath: string;
+  selectedCharacterCode: string;
+  savedSelectedCharacterCode: string;
+  envOverrideActive: boolean;
+  availableCharacters: AvailableCharacter[];
+};
+
+type SelectCharacterResult =
+  | { ok: true; selectedCharacterCode: string; restartMode: "automatic" | "manual"; config: DesktopMateConfig }
+  | { ok: false; error: string; characterCode?: string; config?: DesktopMateConfig };
+
 type DialogueDatabasePayload = {
   scoreTypes?: unknown;
   scoreUpdateConditions?: unknown;
@@ -189,7 +211,32 @@ declare global {
       onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
       onMateEvent?: (callback: (payload: MateEventPayload) => void) => () => void;
     };
+    desktopMateConfig?: {
+      getConfig: () => Promise<DesktopMateConfig>;
+      listCharacters: () => Promise<AvailableCharacter[]>;
+      selectCharacter: (characterCode: string) => Promise<SelectCharacterResult>;
+      restartApp: () => Promise<{ ok: boolean; restartMode?: "automatic" | "manual"; reason?: string }>;
+    };
   }
+}
+
+const characterPreviewModules = import.meta.glob(
+  [
+    "./assets/character/idle/*.png",
+    "./assets/character/blooky/**/*.png",
+  ],
+  {
+    eager: true,
+    import: "default",
+  },
+) as Record<string, string>;
+
+const characterPreviewSources = Object.fromEntries(
+  Object.entries(characterPreviewModules).map(([path, source]) => [path.replace("./assets/character/", ""), source]),
+) as Record<string, string>;
+
+function getCharacterPreviewSource(frameName: string | undefined) {
+  return (frameName ? characterPreviewSources[frameName] : undefined) ?? characterPreviewSources["idle/idle.png"] ?? "";
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -591,6 +638,7 @@ function MateWindow() {
   const mateController = useMateController(settings.focusMode);
   const { cancelDrag, drag, holdReaction, setState, snapshot, talk } = mateController;
   const [visualEvent, setVisualEvent] = useState<string | null>(null);
+  const [selectedCharacterCode, setSelectedCharacterCode] = useState(defaultCharacterCode);
   const [characterScores, setCharacterScores] = useState<CharacterScores>({});
   const [trackedStates, setTrackedStates] = useState<CharacterTrackedStates>({});
   useAiChatController();
@@ -844,10 +892,19 @@ function MateWindow() {
 
   useEffect(() => {
     let disposed = false;
+    window.desktopMateConfig?.getConfig?.()
+      .then((config) => {
+        if (!disposed) setSelectedCharacterCode(config.selectedCharacterCode);
+      })
+      .catch((error) => {
+        console.warn("[DesktopMateConfig] Failed to load renderer config.", error);
+      });
+
     window.desktopMate?.loadDialogueDatabase?.()
       .then((result) => {
         if (disposed) return;
         if (result.ok && setDialogueDatabaseData(result.data, result.source, { characterCode: result.characterCode })) {
+          setSelectedCharacterCode(result.characterCode);
           const scoreTypes = getScoreTypesFromDialogueData(result.data);
           const scoreUpdateConditions = getScoreUpdateConditionsFromDialogueData(result.data);
           const stateTypes = getStateTypesFromDialogueData(result.data);
@@ -1107,6 +1164,7 @@ function MateWindow() {
       {activeSpeech && !settings.focusMode && <SpeechBubble message={activeSpeech.message} />}
       {toast && <div className="quiet-toast overlay-toast">{toast}</div>}
       <DesktopMate
+        characterCode={selectedCharacterCode}
         direction={snapshot.direction}
         onClick={handleMateClick}
         onPointerDown={handlePointerDown}
@@ -1133,6 +1191,10 @@ function SettingsWindow() {
   const [isStoppingWebcam, setIsStoppingWebcam] = useState(false);
   const [webcamLaunchStatus, setWebcamLaunchStatus] = useState<WebcamLaunchResult | null>(null);
   const aiChat = useAiChatController();
+  const [desktopMateConfig, setDesktopMateConfig] = useState<DesktopMateConfig | null>(null);
+  const [characterDraftCode, setCharacterDraftCode] = useState(defaultCharacterCode);
+  const [characterStatusMessage, setCharacterStatusMessage] = useState("");
+  const [isApplyingCharacter, setIsApplyingCharacter] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -1147,6 +1209,23 @@ function SettingsWindow() {
     });
   }, []);
 
+  useEffect(() => {
+    let disposed = false;
+    window.desktopMateConfig?.getConfig?.()
+      .then((config) => {
+        if (disposed) return;
+        setDesktopMateConfig(config);
+        setCharacterDraftCode(config.selectedCharacterCode);
+      })
+      .catch(() => {
+        if (!disposed) setCharacterStatusMessage("캐릭터 설정을 불러오지 못했습니다.");
+      });
+
+    return () => {
+      disposed = true;
+    };
+  }, []);
+
   const routineSummaries = useMemo(
     () =>
       routines.map((type) => ({
@@ -1156,6 +1235,10 @@ function SettingsWindow() {
       })),
     [settings.routines],
   );
+  const selectedCharacterDisplayName =
+    desktopMateConfig?.availableCharacters.find((character) => character.characterCode === desktopMateConfig.selectedCharacterCode)?.displayName ??
+    desktopMateConfig?.selectedCharacterCode ??
+    defaultCharacterCode;
 
   function updateSettings(next: Partial<UserSettings>) {
     setSettings((current) => ({ ...current, ...next }));
@@ -1175,6 +1258,54 @@ function SettingsWindow() {
 
   function toggleFocusMode() {
     setSettings((current) => ({ ...current, focusMode: !current.focusMode }));
+  }
+
+  async function applySelectedCharacter() {
+    if (!desktopMateConfig || characterDraftCode === desktopMateConfig.selectedCharacterCode) {
+      setCharacterStatusMessage("이미 선택된 캐릭터입니다.");
+      return;
+    }
+
+    const selectedCharacter = desktopMateConfig.availableCharacters.find((character) => character.characterCode === characterDraftCode);
+    if (!selectedCharacter || !selectedCharacter.enabled) {
+      setCharacterStatusMessage("선택할 수 없는 캐릭터입니다.");
+      return;
+    }
+
+    const restartNotice = desktopMateConfig.envOverrideActive
+      ? "환경변수가 설정되어 있으면 저장값보다 환경변수 캐릭터가 우선 적용됩니다."
+      : "변경 사항은 DesktopMate를 재시작한 뒤 적용됩니다.";
+    const confirmed = window.confirm(`캐릭터를 ${selectedCharacter.displayName}로 변경합니다.\n${restartNotice}`);
+    if (!confirmed) return;
+
+    setIsApplyingCharacter(true);
+    setCharacterStatusMessage("캐릭터 설정을 저장하는 중입니다...");
+
+    try {
+      const result = await window.desktopMateConfig?.selectCharacter?.(characterDraftCode);
+      if (!result?.ok) {
+        setCharacterStatusMessage("캐릭터 설정을 저장하지 못했습니다.");
+        return;
+      }
+
+      setDesktopMateConfig(result.config);
+      if (result.restartMode === "manual") {
+        setCharacterStatusMessage(
+          `캐릭터 설정이 저장되었습니다. 개발 모드에서는 DesktopMate를 종료하고 npm run dev를 다시 실행해야 적용됩니다. 다음 실행 시 적용: ${selectedCharacter.displayName}`,
+        );
+        return;
+      }
+
+      setCharacterStatusMessage("캐릭터 설정을 저장했습니다. DesktopMate를 재시작합니다...");
+      const restartResult = await window.desktopMateConfig?.restartApp?.();
+      if (!restartResult?.ok) {
+        setCharacterStatusMessage("캐릭터 설정은 저장되었지만 자동 재시작을 실행하지 못했습니다.");
+      }
+    } catch (error) {
+      setCharacterStatusMessage(error instanceof Error ? `캐릭터 변경 실패: ${error.message}` : "캐릭터 변경 실패");
+    } finally {
+      setIsApplyingCharacter(false);
+    }
   }
 
   function handleScheduleSubmit(event: FormEvent) {
@@ -1295,6 +1426,53 @@ function SettingsWindow() {
           <button className={`focus-toggle ${settings.focusMode ? "is-on" : ""}`} onClick={toggleFocusMode} type="button">
             {settings.focusMode ? "집중 모드 켜짐" : "집중 모드 켜기"}
           </button>
+        </section>
+
+        <section className="panel-section character-panel">
+          <div className="section-heading">
+            <h2>캐릭터 선택</h2>
+            <span>현재 캐릭터: {selectedCharacterDisplayName}</span>
+          </div>
+          {desktopMateConfig?.envOverrideActive && (
+            <p className="character-status is-warning">
+              DESKTOPMATE_CHARACTER_CODE 환경변수가 설정되어 있어 저장값보다 우선 적용됩니다.
+            </p>
+          )}
+          <div className="character-list">
+            {(desktopMateConfig?.availableCharacters ?? []).map((character) => {
+              const isSelected = character.characterCode === characterDraftCode;
+              return (
+                <button
+                  className={`character-option ${isSelected ? "is-selected" : ""}`}
+                  disabled={!character.enabled || isApplyingCharacter}
+                  key={character.characterCode}
+                  onClick={() => setCharacterDraftCode(character.characterCode)}
+                  type="button"
+                >
+                  <img alt="" src={getCharacterPreviewSource(character.previewFrame)} />
+                  <span>
+                    <strong>{character.displayName}</strong>
+                    <small>{character.enabled ? character.characterCode : `사용 불가: ${character.unavailableReason ?? "disabled"}`}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="character-actions">
+            <span className="character-status">{characterStatusMessage || "캐릭터 변경은 재시작 후 적용됩니다."}</span>
+            <button
+              disabled={
+                isApplyingCharacter ||
+                !desktopMateConfig ||
+                characterDraftCode === desktopMateConfig.selectedCharacterCode ||
+                !desktopMateConfig.availableCharacters.some((character) => character.characterCode === characterDraftCode && character.enabled)
+              }
+              onClick={() => void applySelectedCharacter()}
+              type="button"
+            >
+              선택 적용
+            </button>
+          </div>
         </section>
 
         <section className="panel-section settings-panel">
