@@ -40,6 +40,11 @@
     "greeting_wave": ["blooky/surprised/surprised_1.png"],
     "jump_hand_up": ["blooky/surprised/surprised_1.png"],
     "sleepy_no_face": ["blooky/sit/sit_1.png"],
+    "wake_up": {
+      "loop": false,
+      "next": "idle",
+      "frames": ["blooky/sit/sit_8.png", "blooky/sit/sit_4.png", "blooky/idle/idle_1.png"]
+    },
     "angry_turtle_neck": ["blooky/surprised/surprised_1.png"],
     "kira": ["blooky/surprised/surprised_1.png"]
   },
@@ -72,6 +77,7 @@
     "greeting_wave": 1,
     "jump_hand_up": 1,
     "sleepy_no_face": 4,
+    "wake_up": 3,
     "angry_turtle_neck": 1,
     "kira": 1
   }

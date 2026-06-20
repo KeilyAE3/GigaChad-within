@@ -6,6 +6,7 @@ type UseMateEventsOptions = {
   say: (message: string, source: "event" | "touch") => void;
   setMateState: (state: MateState, durationMs?: number) => void;
   setVisualEvent?: (eventType: string, durationMs?: number) => void;
+  handlePresenceEvent?: (eventType: string) => boolean;
 };
 
 function getVisualEventType(result: MateEventResult) {
@@ -16,14 +17,15 @@ function getVisualEventType(result: MateEventResult) {
   return payload.eventType;
 }
 
-export function useMateEvents({ say, setMateState, setVisualEvent }: UseMateEventsOptions) {
+export function useMateEvents({ say, setMateState, setVisualEvent, handlePresenceEvent }: UseMateEventsOptions) {
   useEffect(() => {
     return subscribeMateEvents((result: MateEventResult) => {
       if (!result.accepted || result.reason === "reset") return;
 
       setVisualEvent?.(getVisualEventType(result), result.resolvedDurationMs);
 
-      if (result.resolvedState) {
+      const presenceHandled = handlePresenceEvent?.(result.payload.eventType) ?? false;
+      if (result.resolvedState && !presenceHandled) {
         setMateState(result.resolvedState, result.resolvedDurationMs);
       }
 
@@ -31,5 +33,5 @@ export function useMateEvents({ say, setMateState, setVisualEvent }: UseMateEven
         say(result.resolvedMessage, result.payload.eventType === "character_touch" ? "touch" : "event");
       }
     });
-  }, [say, setMateState, setVisualEvent]);
+  }, [handlePresenceEvent, say, setMateState, setVisualEvent]);
 }

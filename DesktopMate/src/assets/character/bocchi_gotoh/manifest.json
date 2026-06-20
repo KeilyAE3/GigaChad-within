@@ -17,7 +17,7 @@
       "frames": [
         { "src": "idle/idle.png", "durationMs": 200 },
         { "src": "events/sit.png", "durationMs": 350 },
-        { "src": "events/sit2.png", "durationMs": 1200 },
+        { "src": "events/sit2.png", "durationMs": 3500 },
         { "src": "events/sit.png", "durationMs": 350 },
         { "src": "idle/idle.png", "durationMs": 200 }
       ]
@@ -90,6 +90,15 @@
       ]
     },
     "sleepy_no_face": ["events/sleepy_no_face_1.png", "events/sleepy_no_face_2.png"],
+    "wake_up": {
+      "loop": false,
+      "next": "idle",
+      "frames": [
+        { "src": "events/sleepy_no_face_2.png", "durationMs": 420 },
+        { "src": "events/sleepy_no_face_1.png", "durationMs": 420 },
+        { "src": "idle/idle.png", "durationMs": 280 }
+      ]
+    },
     "angry_turtle_neck": ["events/angry_turtle_neck.png"],
     "head_down": {
       "loop": false,
@@ -189,6 +198,7 @@
     "greeting_wave": 4,
     "jump_hand_up": 3,
     "sleepy_no_face": 2,
+    "wake_up": 3,
     "angry_turtle_neck": 1,
     "head_down": 1,
     "happy": 1,

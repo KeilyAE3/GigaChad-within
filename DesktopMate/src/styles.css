@@ -84,6 +84,16 @@ button {
     opacity 160ms ease,
     translate 180ms ease-out;
   -webkit-app-region: no-drag;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+.mate:focus,
+.mate:focus-visible,
+.mate img:focus,
+.mate img:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .mate.state-walk {
@@ -120,8 +130,7 @@ button {
 }
 
 .mate.state-focus {
-  opacity: 0.72;
-  filter: saturate(0.7);
+  opacity: 1;
 }
 
 .mate.has-visual-offset {

@@ -214,6 +214,7 @@ declare global {
       setFocusMode?: (enabled: boolean) => void;
       setInteraction?: (payload: { state: Extract<MateState, "talk">; durationMs: number }) => void;
       holdReaction?: (payload: { durationMs: number }) => void;
+      setPresenceMode?: (payload: { mode: "normal" | "user_absent" | "return_wait" | "waking_up" }) => void;
       launchWebcamModule?: () => Promise<WebcamLaunchResult>;
       stopWebcamModule?: () => Promise<WebcamLaunchResult>;
       showWebcamPreview?: () => Promise<WebcamPreviewCommandResult>;
@@ -649,7 +650,7 @@ function MateWindow() {
   const [settings] = useStoredSettings();
   const [, setScheduleItems] = useStoredSchedules();
   const mateController = useMateController(settings.focusMode);
-  const { cancelDrag, drag, holdReaction, setState, snapshot, talk } = mateController;
+  const { cancelDrag, drag, handlePresenceEvent, holdReaction, setState, snapshot, talk } = mateController;
   const [visualEvent, setVisualEvent] = useState<string | null>(null);
   const [selectedCharacterCode, setSelectedCharacterCode] = useState(defaultCharacterCode);
   const [characterScores, setCharacterScores] = useState<CharacterScores>({});
@@ -750,6 +751,8 @@ function MateWindow() {
 
   const emitAndApplyScoreUpdates = useCallback(
     (payload: MateEventPayload) => {
+      if (settings.focusMode) return undefined;
+
       const payloadWithCurrentScores = {
         ...payload,
         scores: characterScoresRef.current,
@@ -761,7 +764,7 @@ function MateWindow() {
       }
       return result;
     },
-    [applyScoreUpdatesForPayload, updateTrackedStatesForPayload],
+    [applyScoreUpdatesForPayload, settings.focusMode, updateTrackedStatesForPayload],
   );
 
   useEffect(() => {
@@ -863,6 +866,8 @@ function MateWindow() {
   );
 
   const showVisualEvent = useCallback((eventType: string, durationMs = 2200) => {
+    if (settings.focusMode) return;
+
     if (visualEventTimerRef.current !== null) {
       window.clearTimeout(visualEventTimerRef.current);
     }
@@ -873,7 +878,22 @@ function MateWindow() {
       setVisualEvent(null);
       visualEventTimerRef.current = null;
     }, visualDurationMs);
-  }, [holdReaction]);
+  }, [holdReaction, settings.focusMode]);
+
+  const clearEventPresentation = useCallback(() => {
+    if (speechTimerRef.current !== null) {
+      window.clearTimeout(speechTimerRef.current);
+      speechTimerRef.current = null;
+    }
+    if (visualEventTimerRef.current !== null) {
+      window.clearTimeout(visualEventTimerRef.current);
+      visualEventTimerRef.current = null;
+    }
+    activeSpeechRef.current = null;
+    setActiveSpeech(null);
+    setVisualEvent(null);
+    setToast("");
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -887,6 +907,11 @@ function MateWindow() {
   }, []);
 
   useEffect(() => {
+    if (!settings.focusMode) return;
+    clearEventPresentation();
+  }, [clearEventPresentation, settings.focusMode]);
+
+  useEffect(() => {
     if (!activeSpeech || activeSpeech.source !== "idle" || speechTimerRef.current !== null) return;
     const timer = window.setTimeout(() => {
       if (activeSpeechRef.current?.source === "idle") {
@@ -898,6 +923,7 @@ function MateWindow() {
   }, [activeSpeech]);
 
   useMateEvents({
+    handlePresenceEvent,
     say,
     setMateState: setState,
     setVisualEvent: showVisualEvent,

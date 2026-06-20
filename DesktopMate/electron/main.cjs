@@ -10,6 +10,23 @@ const floorGap = 18;
 const tickMs = 45;
 const gravity = 2.4;
 const reactionIdleSettleMs = 900;
+const returnWaitMs = 2000;
+const wakeUpMs = 1200;
+const idleBehaviorWeights = {
+  idle: 35,
+  sit: 28,
+  kira: 12,
+  walk: 25,
+};
+const autoBehaviorDurations = {
+  idle: [3000, 7000],
+  sit: [4600, 5200],
+  kira: [1600, 2600],
+  walk: [1500, 4500],
+  landing: [1000, 1800],
+};
+const walkDistanceRangePx = [80, 320];
+const walkEdgeMarginPx = 140;
 // Launcher should reuse this file name and schema when it writes selectedCharacterCode.
 const CONFIG_VERSION = 1;
 const CONFIG_FILENAME = "desktopmate-config.json";
@@ -21,6 +38,8 @@ let fileEventAdapter;
 let webcamProcess = null;
 let dragOffset = null;
 let interactionTimer = null;
+let presenceReturnTimer = null;
+let presenceWakeTimer = null;
 let displayMetricsTimer = null;
 let mateVisualRect = {
   left: 124,
@@ -30,15 +49,18 @@ let mateVisualRect = {
 };
 
 const mate = {
-  state: "walk",
-  previousState: "walk",
+  state: "idle",
+  previousState: "idle",
   direction: 1,
   surfaceType: "floor",
   velocityY: 0,
   wallDirection: -1,
-  stateUntil: Date.now() + 9000,
+  stateUntil: Date.now() + randomBetween(4000, 10000),
   focusMode: false,
   autoMovementPausedUntil: 0,
+  presenceMode: "normal",
+  autoAction: null,
+  previousAutoAction: null,
 };
 
 function rendererUrl(windowName) {
@@ -51,7 +73,7 @@ function rendererUrl(windowName) {
 
 function getAnimationManifest() {
   try {
-    const manifestPath = path.join(__dirname, "..", "src", "assets", "character", defaultDialogueCharacterCode, "manifest.json");
+    const manifestPath = path.join(__dirname, "..", "src", "assets", "character", resolveSelectedCharacterCode(), "manifest.json");
     return JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   } catch {
     return null;
@@ -64,6 +86,12 @@ function isManifestAnimationEnabled(animationKey) {
   if (!animation) return false;
   if (Array.isArray(animation)) return animation.length > 0;
   if (animation.enabled === false) return false;
+  if (Array.isArray(animation.variants)) {
+    return animation.variants.some((variant) => {
+      if (Array.isArray(variant)) return variant.length > 0;
+      return variant?.enabled !== false && Array.isArray(variant?.frames) && variant.frames.length > 0;
+    });
+  }
   return Array.isArray(animation.frames) && animation.frames.length > 0;
 }
 
@@ -1091,15 +1119,157 @@ function randomBetween(min, max) {
   return Math.floor(min + Math.random() * (max - min));
 }
 
-function chooseFloorState() {
-  const roll = Math.random();
-  if (roll < 0.18) return "sit";
-  if (roll < 0.28) return "idle";
-  return "walk";
+function getDurationRange(state) {
+  return autoBehaviorDurations[state] ?? autoBehaviorDurations.idle;
+}
+
+function randomDurationForState(state) {
+  const [min, max] = getDurationRange(state);
+  return randomBetween(min, max);
+}
+
+function getAvailableAutoBehaviorWeights() {
+  return Object.fromEntries(
+    Object.entries(idleBehaviorWeights).filter(([state]) => state === "idle" || state === "walk" || isManifestAnimationEnabled(state)),
+  );
+}
+
+function chooseWeightedState(weights) {
+  const total = Object.values(weights).reduce((sum, weight) => sum + Math.max(0, weight), 0);
+  if (total <= 0) return "idle";
+
+  let roll = Math.random() * total;
+  for (const [state, weight] of Object.entries(weights)) {
+    roll -= Math.max(0, weight);
+    if (roll <= 0) return state;
+  }
+  return "idle";
+}
+
+function chooseAutoBehaviorState() {
+  const weights = getAvailableAutoBehaviorWeights();
+  if (mate.previousAutoAction === "walk" && typeof weights.walk === "number") {
+    weights.walk = Math.max(1, weights.walk * 0.5);
+  }
+  return chooseWeightedState(weights);
+}
+
+function chooseWalkDirection(bounds, limits) {
+  const leftSpace = Math.max(0, bounds.x - limits.minX);
+  const rightSpace = Math.max(0, limits.maxX - bounds.x);
+  if (leftSpace < walkEdgeMarginPx && rightSpace >= leftSpace) return 1;
+  if (rightSpace < walkEdgeMarginPx && leftSpace > rightSpace) return -1;
+
+  const previousDirection = mate.direction;
+  if (Math.random() < 0.6) return previousDirection === 1 ? -1 : 1;
+  return previousDirection;
+}
+
+function createWalkAction(durationMs) {
+  if (!mateWindow || mateWindow.isDestroyed()) return null;
+  const bounds = mateWindow.getBounds();
+  const limits = boundsForCurrentDisplay(bounds);
+  if (limits.maxX - limits.minX < 4) return null;
+
+  const direction = chooseWalkDirection(bounds, limits);
+  const nextX = Math.round(bounds.x + direction * 2);
+  if (nextX >= limits.maxX || nextX <= limits.minX) return null;
+
+  return {
+    direction,
+    plan: {
+      type: "walk",
+      startedAt: Date.now(),
+      durationMs: Math.max(1, durationMs),
+      maxDistancePx: randomBetween(walkDistanceRangePx[0], walkDistanceRangePx[1]),
+      startX: bounds.x,
+    },
+  };
+}
+
+function startWalkPlan(durationMs) {
+  const walkAction = createWalkAction(durationMs);
+  if (!walkAction) {
+    clearAutoAction();
+    return false;
+  }
+
+  mate.direction = walkAction.direction;
+  mate.autoAction = walkAction.plan;
+  return true;
+}
+
+function clearAutoAction() {
+  mate.autoAction = null;
 }
 
 function chooseLandingState() {
   return "landing";
+}
+
+function clearPresenceTimers() {
+  if (presenceReturnTimer) {
+    clearTimeout(presenceReturnTimer);
+    presenceReturnTimer = null;
+  }
+  if (presenceWakeTimer) {
+    clearTimeout(presenceWakeTimer);
+    presenceWakeTimer = null;
+  }
+}
+
+function isPresenceBlockingAutoBehavior() {
+  return mate.presenceMode !== "normal";
+}
+
+function applyPresenceState() {
+  if (mate.state === "drag" || mate.state === "fall") return;
+  if (mate.presenceMode === "user_absent" || mate.presenceMode === "return_wait") {
+    if (mate.state !== "sleepy_no_face") enterState("sleepy_no_face", 60 * 60 * 1000, { force: true });
+    return;
+  }
+  if (mate.presenceMode === "waking_up") {
+    if (mate.state !== "wake_up") enterState("wake_up", wakeUpMs, { force: true });
+  }
+}
+
+function setPresenceMode(mode) {
+  if (mode === "user_absent") {
+    clearPresenceTimers();
+    mate.presenceMode = "user_absent";
+    mate.autoMovementPausedUntil = 0;
+    applyPresenceState();
+    return;
+  }
+
+  if (mode === "return_wait") {
+    clearPresenceTimers();
+    mate.presenceMode = "return_wait";
+    mate.autoMovementPausedUntil = 0;
+    applyPresenceState();
+    presenceReturnTimer = setTimeout(() => {
+      setPresenceMode("waking_up");
+    }, returnWaitMs);
+    return;
+  }
+
+  if (mode === "waking_up") {
+    if (mate.presenceMode !== "waking_up") clearPresenceTimers();
+    mate.presenceMode = "waking_up";
+    mate.autoMovementPausedUntil = 0;
+    applyPresenceState();
+    presenceWakeTimer = setTimeout(() => {
+      setPresenceMode("normal");
+    }, wakeUpMs);
+    return;
+  }
+
+  clearPresenceTimers();
+  mate.presenceMode = "normal";
+  mate.autoMovementPausedUntil = 0;
+  if (mate.state !== "drag" && mate.state !== "fall") {
+    enterState("idle", randomDurationForState("idle"), { force: true });
+  }
 }
 
 function enterState(state, durationMs, options = {}) {
@@ -1117,11 +1287,31 @@ function enterState(state, durationMs, options = {}) {
     state = "idle";
   }
 
+  if (state === "walk" && !startWalkPlan(durationMs)) {
+    state = "idle";
+    durationMs = randomDurationForState("idle");
+  }
+
   if (mate.state !== "talk") mate.previousState = mate.state;
+  if (mate.state !== state && mate.state !== "drag" && mate.state !== "fall") {
+    mate.previousAutoAction = mate.state;
+  }
   mate.state = state;
   mate.stateUntil = Date.now() + durationMs;
 
-  if (state === "walk" || state === "idle" || state === "sit" || state === "landing") {
+  if (state !== "walk") {
+    clearAutoAction();
+  }
+
+  if (
+    state === "walk" ||
+    state === "idle" ||
+    state === "sit" ||
+    state === "kira" ||
+    state === "sleepy_no_face" ||
+    state === "wake_up" ||
+    state === "landing"
+  ) {
     mate.surfaceType = "floor";
   }
 
@@ -1223,31 +1413,50 @@ function createSettingsWindow() {
 
 function tickWalk(bounds, limits) {
   mate.velocityY = 0;
+  if (!mate.autoAction || mate.autoAction.type !== "walk") {
+    const remainingDurationMs = Math.max(0, mate.stateUntil - Date.now()) || randomDurationForState("walk");
+    if (!startWalkPlan(remainingDurationMs)) {
+      enterState("idle", randomDurationForState("idle"));
+      return;
+    }
+  }
+
+  const walkAction = mate.autoAction;
   let x = Math.round(bounds.x + mate.direction * 2);
   const y = limits.floorY;
-  const previousDirection = mate.direction;
-  const wallActionsEnabled = canUseWallActions();
 
   if (x >= limits.maxX) {
     x = limits.maxX;
-    if (wallActionsEnabled && Math.random() < 0.58) enterState("crawl-wall-right", randomBetween(3200, 7200));
-    else mate.direction = -1;
+    setMateBounds({ ...bounds, x, y });
+    enterState("idle", randomDurationForState("idle"));
+    return;
   }
 
   if (x <= limits.minX) {
     x = limits.minX;
-    if (wallActionsEnabled && Math.random() < 0.58) enterState("crawl-wall-left", randomBetween(3200, 7200));
-    else mate.direction = 1;
+    setMateBounds({ ...bounds, x, y });
+    enterState("idle", randomDurationForState("idle"));
+    return;
   }
 
-  if (previousDirection !== mate.direction) broadcastSnapshot();
+  if (walkAction) {
+    const elapsedMs = Date.now() - walkAction.startedAt;
+    const distancePx = Math.abs(x - walkAction.startX);
+    if (elapsedMs >= walkAction.durationMs || distancePx >= walkAction.maxDistancePx) {
+      setMateBounds({ ...bounds, x, y });
+      const nextState = chooseAutoBehaviorState();
+      enterState(nextState, randomDurationForState(nextState));
+      return;
+    }
+  }
+
   setMateBounds({ ...bounds, x, y });
 }
 
 function tickWall(bounds, limits) {
   if (!canUseWallActions()) {
     mate.velocityY = 0;
-    enterState("idle", randomBetween(1600, 3600));
+    enterState("idle", randomDurationForState("idle"));
     setMateBounds({ ...bounds, y: limits.floorY });
     return;
   }
@@ -1276,6 +1485,14 @@ function tickFall(bounds, limits) {
   if (nextY >= limits.floorY) {
     mate.velocityY = 0;
     setMateBounds({ ...bounds, y: limits.floorY });
+    if (mate.presenceMode === "user_absent" || mate.presenceMode === "return_wait") {
+      enterState("sleepy_no_face", 60 * 60 * 1000, { force: true, reason: "fall-landing-presence" });
+      return;
+    }
+    if (mate.presenceMode === "waking_up") {
+      enterState("wake_up", wakeUpMs, { force: true, reason: "fall-landing-presence" });
+      return;
+    }
     enterState(chooseLandingState(), randomBetween(1800, 7000), { force: true, reason: "fall-landing" });
     return;
   }
@@ -1284,6 +1501,15 @@ function tickFall(bounds, limits) {
 }
 
 function advanceTimedState(bounds, limits) {
+  if (isPresenceBlockingAutoBehavior()) {
+    applyPresenceState();
+    if (mate.state !== "focus" && mate.state !== "drag" && mate.state !== "fall") {
+      mate.velocityY = 0;
+      setMateBounds({ ...bounds, y: limits.floorY });
+    }
+    return;
+  }
+
   if (isAutoMovementPaused()) {
     if (mate.state === "drag" || mate.state === "fall") {
       return;
@@ -1297,19 +1523,21 @@ function advanceTimedState(bounds, limits) {
 
   if (Date.now() < mate.stateUntil) return;
 
-  if (mate.state === "idle" || mate.state === "sit" || mate.state === "landing") {
-    enterState("walk", randomBetween(6500, 13000));
+  if (mate.state === "idle" || mate.state === "sit" || mate.state === "kira" || mate.state === "landing") {
+    const nextState = chooseAutoBehaviorState();
+    enterState(nextState, randomDurationForState(nextState));
     return;
   }
 
   if (mate.state === "walk") {
-    enterState(chooseFloorState(), randomBetween(1600, 5200));
+    const nextState = chooseAutoBehaviorState();
+    enterState(nextState, randomDurationForState(nextState));
     return;
   }
 
   if (mate.state === "crawl-wall-left" || mate.state === "crawl-wall-right") {
     if (!canUseWallActions()) {
-      enterState("idle", randomBetween(1600, 3600));
+      enterState("idle", randomDurationForState("idle"));
       return;
     }
     enterState(Math.random() < 0.5 ? "cling-wall" : "fall", randomBetween(1200, 2600));
@@ -1318,7 +1546,7 @@ function advanceTimedState(bounds, limits) {
 
   if (mate.state === "cling-wall") {
     if (!canUseWallActions()) {
-      enterState("idle", randomBetween(1600, 3600));
+      enterState("idle", randomDurationForState("idle"));
       return;
     }
     const crawlState = mate.surfaceType === "wall-left" ? "crawl-wall-left" : "crawl-wall-right";
@@ -1327,7 +1555,7 @@ function advanceTimedState(bounds, limits) {
   }
 
   if (mate.state === "talk") {
-    enterState("idle", reactionIdleSettleMs);
+    enterState("idle", randomDurationForState("idle"));
   }
 
   if (mate.state === "focus") {
@@ -1351,7 +1579,16 @@ function startBehaviorLoop() {
 
     const autoMovementPaused = isAutoMovementPaused();
     if (mate.state === "walk" && !autoMovementPaused) tickWalk(nextBounds, nextLimits);
-    if (mate.state === "idle" || mate.state === "sit" || mate.state === "landing" || mate.state === "talk" || mate.state === "focus") {
+    if (
+      mate.state === "idle" ||
+      mate.state === "sit" ||
+      mate.state === "kira" ||
+      mate.state === "sleepy_no_face" ||
+      mate.state === "wake_up" ||
+      mate.state === "landing" ||
+      mate.state === "talk" ||
+      mate.state === "focus"
+    ) {
       mate.velocityY = 0;
       setMateBounds({ ...nextBounds, y: nextLimits.floorY });
     }
@@ -1405,7 +1642,13 @@ ipcMain.on("mate:end-drag", (event) => {
   if (clamped.y < limits.floorY) {
     enterState("fall", 10000, { reason: "drag-release" });
   } else {
-    enterState(chooseLandingState(), randomBetween(1800, 7000), { force: true, reason: "drag-release-on-floor" });
+    if (mate.presenceMode === "user_absent" || mate.presenceMode === "return_wait") {
+      enterState("sleepy_no_face", 60 * 60 * 1000, { force: true, reason: "drag-release-on-floor-presence" });
+    } else if (mate.presenceMode === "waking_up") {
+      enterState("wake_up", wakeUpMs, { force: true, reason: "drag-release-on-floor-presence" });
+    } else {
+      enterState(chooseLandingState(), randomDurationForState("landing"), { force: true, reason: "drag-release-on-floor" });
+    }
   }
 });
 
@@ -1418,13 +1661,28 @@ ipcMain.on("mate:cancel-drag", (event) => {
   setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
   dragOffset = null;
   mate.velocityY = 0;
-  enterState(mate.previousState || "walk", randomBetween(1800, 7000), { force: true, reason: "drag-cancel" });
+  if (mate.presenceMode === "user_absent" || mate.presenceMode === "return_wait") {
+    enterState("sleepy_no_face", 60 * 60 * 1000, { force: true, reason: "drag-cancel-presence" });
+  } else if (mate.presenceMode === "waking_up") {
+    enterState("wake_up", wakeUpMs, { force: true, reason: "drag-cancel-presence" });
+  } else {
+    enterState("idle", randomDurationForState("idle"), { force: true, reason: "drag-cancel" });
+  }
 });
 
 ipcMain.on("mate:update-layout", (event, rect) => {
   if (!mateWindow || event.sender !== mateWindow.webContents) return;
   updateMateVisualRect(rect);
-  if (mate.state === "walk" || mate.state === "idle" || mate.state === "sit" || mate.state === "talk" || mate.state === "focus") {
+  if (
+    mate.state === "walk" ||
+    mate.state === "idle" ||
+    mate.state === "sit" ||
+    mate.state === "kira" ||
+    mate.state === "sleepy_no_face" ||
+    mate.state === "wake_up" ||
+    mate.state === "talk" ||
+    mate.state === "focus"
+  ) {
     const bounds = mateWindow.getBounds();
     const limits = boundsForCurrentDisplay(bounds);
     mate.velocityY = 0;
@@ -1434,8 +1692,14 @@ ipcMain.on("mate:update-layout", (event, rect) => {
 
 ipcMain.on("mate:set-focus", (_event, enabled) => {
   mate.focusMode = enabled;
-  if (enabled) enterState("focus", 60 * 60 * 1000);
-  else enterState("walk", randomBetween(5000, 11000));
+  if (enabled) {
+    clearPresenceTimers();
+    mate.presenceMode = "normal";
+    mate.autoMovementPausedUntil = 0;
+    enterState("focus", 60 * 60 * 1000);
+  } else {
+    enterState("idle", randomDurationForState("idle"));
+  }
 });
 
 ipcMain.on("mate:set-interaction", (event, payload) => {
@@ -1444,7 +1708,7 @@ ipcMain.on("mate:set-interaction", (event, payload) => {
   if (interactionTimer) clearTimeout(interactionTimer);
   enterState("talk", payload.durationMs ?? 1600);
   interactionTimer = setTimeout(() => {
-    if (!mate.focusMode && mate.state === "talk") enterState("idle", reactionIdleSettleMs);
+    if (!mate.focusMode && mate.state === "talk") enterState("idle", randomDurationForState("idle"));
   }, payload.durationMs ?? 1600);
 });
 
@@ -1452,6 +1716,13 @@ ipcMain.on("mate:hold-reaction", (event, payload) => {
   if (!mateWindow || event.sender !== mateWindow.webContents || mate.focusMode) return;
   const durationMs = typeof payload?.durationMs === "number" ? payload.durationMs : 2200;
   pauseAutoMovement(durationMs);
+});
+
+ipcMain.on("mate:set-presence", (event, payload) => {
+  if (!mateWindow || event.sender !== mateWindow.webContents || mate.focusMode) return;
+  const mode = payload?.mode;
+  if (mode !== "normal" && mode !== "user_absent" && mode !== "return_wait" && mode !== "waking_up") return;
+  setPresenceMode(mode);
 });
 
 ipcMain.on("settings:open", () => createSettingsWindow());

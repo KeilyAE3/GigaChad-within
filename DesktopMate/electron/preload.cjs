@@ -28,6 +28,9 @@ contextBridge.exposeInMainWorld("desktopMate", {
   holdReaction(payload) {
     ipcRenderer.send("mate:hold-reaction", payload);
   },
+  setPresenceMode(payload) {
+    ipcRenderer.send("mate:set-presence", payload);
+  },
   launchWebcamModule() {
     return ipcRenderer.invoke("webcam:launch");
   },
