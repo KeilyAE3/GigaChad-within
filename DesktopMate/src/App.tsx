@@ -222,7 +222,7 @@ declare global {
 
 const characterPreviewModules = import.meta.glob(
   [
-    "./assets/character/idle/*.png",
+    "./assets/character/bocchi_gotoh/**/*.png",
     "./assets/character/blooky/**/*.png",
   ],
   {
@@ -236,7 +236,7 @@ const characterPreviewSources = Object.fromEntries(
 ) as Record<string, string>;
 
 function getCharacterPreviewSource(frameName: string | undefined) {
-  return (frameName ? characterPreviewSources[frameName] : undefined) ?? characterPreviewSources["idle/idle.png"] ?? "";
+  return (frameName ? characterPreviewSources[frameName] : undefined) ?? characterPreviewSources["bocchi_gotoh/idle/idle.png"] ?? "";
 }
 
 function readJson<T>(key: string, fallback: T): T {

@@ -1,5 +1,5 @@
 import blookyManifest from "../assets/character/blooky/manifest.json";
-import bocchiManifest from "../assets/character/manifest.json";
+import bocchiManifest from "../assets/character/bocchi_gotoh/manifest.json";
 import { defaultCharacterCode, normalizeCharacterCode } from "../characters/characterCatalog";
 
 export type MateAnimationFrame = {
@@ -78,9 +78,14 @@ function normalizePoint(point: unknown) {
   return { x: maybePoint.x, y: maybePoint.y };
 }
 
-function normalizeFrame(frame: ManifestFrame, fallbackDurationMs: number): MateAnimationFrame | undefined {
+function resolveCharacterFramePath(characterCode: string, src: string) {
+  const normalizedCharacterCode = normalizeCharacterCode(characterCode);
+  return src.startsWith(`${normalizedCharacterCode}/`) ? src : `${normalizedCharacterCode}/${src}`;
+}
+
+function normalizeFrame(characterCode: string, frame: ManifestFrame, fallbackDurationMs: number): MateAnimationFrame | undefined {
   if (typeof frame === "string") {
-    return { src: frame, durationMs: fallbackDurationMs };
+    return { src: resolveCharacterFramePath(characterCode, frame), durationMs: fallbackDurationMs };
   }
 
   if (!frame || typeof frame.src !== "string" || frame.src.length === 0) {
@@ -88,7 +93,7 @@ function normalizeFrame(frame: ManifestFrame, fallbackDurationMs: number): MateA
   }
 
   return {
-    src: frame.src,
+    src: resolveCharacterFramePath(characterCode, frame.src),
     durationMs:
       typeof frame.durationMs === "number" && frame.durationMs > 0 ? frame.durationMs : fallbackDurationMs,
     visualOffset: normalizePoint(frame.visualOffset),
@@ -100,7 +105,7 @@ function normalizeFrame(frame: ManifestFrame, fallbackDurationMs: number): MateA
 function normalizeFrames(characterCode: string, animationKey: string, frames: ManifestFrame[] | undefined) {
   const fallbackDurationMs = getFrameDurationFromFps(characterCode, animationKey);
   return (frames ?? [])
-    .map((frame) => normalizeFrame(frame, fallbackDurationMs))
+    .map((frame) => normalizeFrame(characterCode, frame, fallbackDurationMs))
     .filter((frame): frame is MateAnimationFrame => Boolean(frame));
 }
 
@@ -155,7 +160,7 @@ export function getAnimationDefinition(characterCodeOrAnimationKey: string, anim
   return {
     key: IDLE_ANIMATION_KEY,
     loop: true,
-    frames: [{ src: "idle/idle.png", durationMs: DEFAULT_FRAME_DURATION_MS }],
+    frames: [{ src: resolveCharacterFramePath(characterCode, "idle/idle.png"), durationMs: DEFAULT_FRAME_DURATION_MS }],
   };
 }
 
@@ -172,4 +177,5 @@ export function resolveEventAnimationKey(characterCode: string, eventType: strin
   return manifest.eventAliases?.[eventType] ?? eventType;
 }
 
+export { resolveCharacterFramePath };
 export { bocchiManifest as characterAnimationManifest };
