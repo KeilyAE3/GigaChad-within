@@ -1,0 +1,7 @@
+node_modules/
+dist/
+release/
+.vite/
+.npm-cache/
+.electron-builder-cache/
+*.log
