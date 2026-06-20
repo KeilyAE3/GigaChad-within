@@ -149,70 +149,157 @@ function resolveWorkspacePath(...segments) {
   return path.join(path.dirname(appRoot), ...segments);
 }
 
-const dialogueDatabaseFiles = {
-  characterProfiles: "add_character_profile.json",
-  eventTriggers: "add_event_trigger.json",
-  scoreTypes: "add_score_type.json",
-  dialogues: "add_dialogue.json",
-  dialogueEventConditions: "add_dialogue_event_condition.json",
-  dialogueScoreConditions: "add_dialogue_score_condition.json",
+const defaultDialogueCharacterCode = "bocchi_gotoh";
+const dialogueCharacterAliases = {
+  bocchi_the_rock: "bocchi_gotoh",
+  zundamon_demo: "zundamon",
 };
 
-function getDialogueDirCandidates() {
+function normalizeDialogueCharacterCode(characterCode) {
+  const normalized = typeof characterCode === "string" ? characterCode.trim() : "";
+  if (!normalized) return defaultDialogueCharacterCode;
+  return dialogueCharacterAliases[normalized] ?? normalized;
+}
+
+function resolveDialogueCharacterCode(requestedCharacterCode) {
+  return normalizeDialogueCharacterCode(process.env.DESKTOPMATE_CHARACTER_CODE ?? requestedCharacterCode);
+}
+
+function getDialogueRootCandidates() {
   const envDir = process.env.DESKTOPMATE_DIALOGUE_DIR?.trim();
   const appRoot = app.getAppPath();
+  if (envDir) return [path.resolve(envDir)];
+
   const candidates = [
-    envDir,
+    resolveWorkspacePath("database_by_json"),
     resolveWorkspacePath("dialouges_byJSON"),
+    path.resolve(process.cwd(), "..", "database_by_json"),
     path.resolve(process.cwd(), "..", "dialouges_byJSON"),
+    path.resolve(appRoot, "..", "database_by_json"),
     path.resolve(appRoot, "..", "dialouges_byJSON"),
+    path.resolve(__dirname, "..", "..", "database_by_json"),
     path.resolve(__dirname, "..", "..", "dialouges_byJSON"),
   ].filter(Boolean);
 
   return [...new Set(candidates.map((candidate) => path.resolve(candidate)))];
 }
 
-function hasDialogueDatabaseFiles(candidateDir) {
-  return Object.values(dialogueDatabaseFiles).every((fileName) => fs.existsSync(path.join(candidateDir, fileName)));
+function getDialogueDatabaseFiles(databaseRoot, characterCode) {
+  const characterDirectory = path.join(databaseRoot, characterCode);
+  return {
+    characterProfiles: path.join(databaseRoot, "character_profile", "character_profile.json"),
+    eventTriggers: path.join(characterDirectory, `${characterCode}_event_trigger.json`),
+    scoreTypes: path.join(characterDirectory, `${characterCode}_score_type.json`),
+    dialogues: path.join(characterDirectory, `${characterCode}_dialogue.json`),
+    dialogueEventConditions: path.join(characterDirectory, `${characterCode}_dialogue_event_condition.json`),
+    dialogueScoreConditions: path.join(characterDirectory, `${characterCode}_dialogue_score_condition.json`),
+    stateTypes: path.join(characterDirectory, `${characterCode}_state_type.json`),
+    scoreUpdateConditions: path.join(characterDirectory, `${characterCode}_score_update_condition.json`),
+  };
 }
 
-function resolveDialogueDatabaseDir() {
-  const candidates = getDialogueDirCandidates();
-  const found = candidates.find((candidate) => hasDialogueDatabaseFiles(candidate));
+function findExistingFile(filePathOrCandidates) {
+  if (Array.isArray(filePathOrCandidates)) {
+    return filePathOrCandidates.find((candidate) => fs.existsSync(candidate));
+  }
+
+  return fs.existsSync(filePathOrCandidates) ? filePathOrCandidates : undefined;
+}
+
+function hasCharacterDialogueDatabaseFiles(databaseRoot, characterCode) {
+  const files = getDialogueDatabaseFiles(databaseRoot, characterCode);
+  const requiredFiles = { ...files };
+  delete requiredFiles.stateTypes;
+  return Object.values(requiredFiles).every((filePathOrCandidates) => Boolean(findExistingFile(filePathOrCandidates)));
+}
+
+function resolveDialogueDatabaseDir(characterCode) {
+  const candidates = getDialogueRootCandidates();
+  const found = candidates.find((candidate) => hasCharacterDialogueDatabaseFiles(candidate, characterCode));
   return {
-    dir: found,
+    databaseRoot: found,
+    characterDirectory: found ? path.join(found, characterCode) : undefined,
     searchedPaths: candidates,
   };
 }
 
-function readDialogueDatabase() {
-  const resolved = resolveDialogueDatabaseDir();
-  if (!resolved.dir) {
+function readJsonFile(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, "utf8"));
+}
+
+function rowCount(value) {
+  return Array.isArray(value) ? value.length : 0;
+}
+
+function readDialogueDatabase(options = {}) {
+  const characterCode = resolveDialogueCharacterCode(options?.characterCode);
+  const resolved = resolveDialogueDatabaseDir(characterCode);
+  if (!resolved.databaseRoot) {
+    console.warn(`[DialogueDB] external load failed for character=${characterCode}`);
+    console.warn("[DialogueDB] using code fallback");
     return {
       ok: false,
+      source: "fallback",
+      characterCode,
       error: "dialogue_dir_not_found",
       searchedPaths: resolved.searchedPaths,
     };
   }
 
   try {
+    const files = getDialogueDatabaseFiles(resolved.databaseRoot, characterCode);
     const data = {};
-    for (const [key, fileName] of Object.entries(dialogueDatabaseFiles)) {
-      const filePath = path.join(resolved.dir, fileName);
-      data[key] = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    data.characterProfiles = readJsonFile(files.characterProfiles);
+    data.eventTriggers = readJsonFile(files.eventTriggers);
+    data.scoreTypes = readJsonFile(files.scoreTypes);
+    data.dialogues = readJsonFile(files.dialogues);
+    data.dialogueEventConditions = readJsonFile(files.dialogueEventConditions);
+    data.dialogueScoreConditions = readJsonFile(files.dialogueScoreConditions);
+    data.scoreUpdateConditions = readJsonFile(files.scoreUpdateConditions);
+    const stateTypesPath = findExistingFile(files.stateTypes);
+    if (!stateTypesPath) {
+      console.warn(`[DialogueDB] missing state type file for character=${characterCode}: ${files.stateTypes}`);
     }
+    data.stateTypes = stateTypesPath ? readJsonFile(stateTypesPath) : [];
+
+    const rowCounts = {
+      characterProfiles: rowCount(data.characterProfiles),
+      eventTriggers: rowCount(data.eventTriggers),
+      scoreTypes: rowCount(data.scoreTypes),
+      dialogues: rowCount(data.dialogues),
+      dialogueEventConditions: rowCount(data.dialogueEventConditions),
+      dialogueScoreConditions: rowCount(data.dialogueScoreConditions),
+      stateTypes: rowCount(data.stateTypes),
+      scoreUpdateConditions: rowCount(data.scoreUpdateConditions),
+    };
+
+    console.info("[DialogueDB] source=external");
+    console.info(`[DialogueDB] character=${characterCode}`);
+    console.info(`[DialogueDB] directory=${resolved.characterDirectory}`);
+    console.info(`[DialogueDB] dialogues=${rowCounts.dialogues}`);
+    console.info(`[DialogueDB] eventConditions=${rowCounts.dialogueEventConditions}`);
+    console.info(`[DialogueDB] scoreConditions=${rowCounts.dialogueScoreConditions}`);
+    console.info(`[DialogueDB] stateTypes=${rowCounts.stateTypes}`);
 
     return {
       ok: true,
-      dir: resolved.dir,
+      source: "external",
+      characterCode,
+      databaseRoot: resolved.databaseRoot,
+      characterDirectory: resolved.characterDirectory,
       searchedPaths: resolved.searchedPaths,
+      rowCounts,
       data,
     };
   } catch (error) {
-    console.warn("[DialogueDatabase] Failed to read external dialogue DB.", error);
+    console.warn(`[DialogueDB] external load failed for character=${characterCode}`, error);
+    console.warn("[DialogueDB] using code fallback");
     return {
       ok: false,
-      dir: resolved.dir,
+      source: "fallback",
+      characterCode,
+      databaseRoot: resolved.databaseRoot,
+      characterDirectory: resolved.characterDirectory,
       error: error.message,
       searchedPaths: resolved.searchedPaths,
     };
@@ -809,7 +896,14 @@ function chooseLandingState() {
   return Math.random() < 0.5 ? "idle" : "sit";
 }
 
-function enterState(state, durationMs) {
+function enterState(state, durationMs, options = {}) {
+  if (
+    !options.force &&
+    ((mate.state === "drag" && state !== "drag" && state !== "fall") || (mate.state === "fall" && state !== "fall"))
+  ) {
+    return false;
+  }
+
   if (
     (state === "crawl-wall-left" || state === "crawl-wall-right" || state === "cling-wall") &&
     !canUseWallActions()
@@ -847,6 +941,7 @@ function enterState(state, durationMs) {
   }
 
   broadcastSnapshot();
+  return true;
 }
 
 function snapshot() {
@@ -975,7 +1070,7 @@ function tickFall(bounds, limits) {
   if (nextY >= limits.floorY) {
     mate.velocityY = 0;
     setMateBounds({ ...bounds, y: limits.floorY });
-    enterState(chooseLandingState(), randomBetween(1800, 7000));
+    enterState(chooseLandingState(), randomBetween(1800, 7000), { force: true, reason: "fall-landing" });
     return;
   }
 
@@ -984,6 +1079,9 @@ function tickFall(bounds, limits) {
 
 function advanceTimedState(bounds, limits) {
   if (isAutoMovementPaused()) {
+    if (mate.state === "drag" || mate.state === "fall") {
+      return;
+    }
     if (mate.state !== "focus") {
       mate.velocityY = 0;
       setMateBounds({ ...bounds, y: limits.floorY });
@@ -1070,6 +1168,9 @@ ipcMain.on("mate:start-drag", (event, point) => {
     y: pointerDip.y - bounds.y - mateVisualRect.top,
     display: getPointDisplay(pointerDip),
   };
+  mate.autoMovementPausedUntil = 0;
+  mate.velocityY = 0;
+  mate.surfaceType = "floor";
   enterState("drag", 60 * 60 * 1000);
 });
 
@@ -1090,11 +1191,16 @@ ipcMain.on("mate:end-drag", (event) => {
   const bounds = mateWindow.getBounds();
   const display = dragOffset?.display ?? getVisualDisplay(bounds.x, bounds.y);
   const clamped = clampToDisplay(bounds.x, bounds.y, display);
+  const limits = boundsForDisplay(display);
 
   setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
   dragOffset = null;
   mate.velocityY = 0;
-  enterState("fall", 10000);
+  if (clamped.y < limits.floorY) {
+    enterState("fall", 10000, { reason: "drag-release" });
+  } else {
+    enterState(chooseLandingState(), randomBetween(1800, 7000), { force: true, reason: "drag-release-on-floor" });
+  }
 });
 
 ipcMain.on("mate:cancel-drag", (event) => {
@@ -1106,7 +1212,7 @@ ipcMain.on("mate:cancel-drag", (event) => {
   setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
   dragOffset = null;
   mate.velocityY = 0;
-  enterState(mate.previousState || "walk", randomBetween(1800, 7000));
+  enterState(mate.previousState || "walk", randomBetween(1800, 7000), { force: true, reason: "drag-cancel" });
 });
 
 ipcMain.on("mate:update-layout", (event, rect) => {
@@ -1146,7 +1252,7 @@ ipcMain.on("settings:open", () => createSettingsWindow());
 
 ipcMain.handle("webcam:launch", (event) => launchWebcamModule(event.sender));
 ipcMain.handle("webcam:stop", (event) => stopWebcamModule(event.sender));
-ipcMain.handle("dialogue-db:load", () => readDialogueDatabase());
+ipcMain.handle("dialogue-db:load", (_event, options) => readDialogueDatabase(options));
 ipcMain.handle("ai-chat:send-request", (_event, payload) => appendAiChatRequest(payload));
 
 app.whenReady().then(() => {
