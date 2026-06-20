@@ -896,7 +896,14 @@ function chooseLandingState() {
   return Math.random() < 0.5 ? "idle" : "sit";
 }
 
-function enterState(state, durationMs) {
+function enterState(state, durationMs, options = {}) {
+  if (
+    !options.force &&
+    ((mate.state === "drag" && state !== "drag" && state !== "fall") || (mate.state === "fall" && state !== "fall"))
+  ) {
+    return false;
+  }
+
   if (
     (state === "crawl-wall-left" || state === "crawl-wall-right" || state === "cling-wall") &&
     !canUseWallActions()
@@ -934,6 +941,7 @@ function enterState(state, durationMs) {
   }
 
   broadcastSnapshot();
+  return true;
 }
 
 function snapshot() {
@@ -1062,7 +1070,7 @@ function tickFall(bounds, limits) {
   if (nextY >= limits.floorY) {
     mate.velocityY = 0;
     setMateBounds({ ...bounds, y: limits.floorY });
-    enterState(chooseLandingState(), randomBetween(1800, 7000));
+    enterState(chooseLandingState(), randomBetween(1800, 7000), { force: true, reason: "fall-landing" });
     return;
   }
 
@@ -1071,6 +1079,9 @@ function tickFall(bounds, limits) {
 
 function advanceTimedState(bounds, limits) {
   if (isAutoMovementPaused()) {
+    if (mate.state === "drag" || mate.state === "fall") {
+      return;
+    }
     if (mate.state !== "focus") {
       mate.velocityY = 0;
       setMateBounds({ ...bounds, y: limits.floorY });
@@ -1157,6 +1168,9 @@ ipcMain.on("mate:start-drag", (event, point) => {
     y: pointerDip.y - bounds.y - mateVisualRect.top,
     display: getPointDisplay(pointerDip),
   };
+  mate.autoMovementPausedUntil = 0;
+  mate.velocityY = 0;
+  mate.surfaceType = "floor";
   enterState("drag", 60 * 60 * 1000);
 });
 
@@ -1177,11 +1191,16 @@ ipcMain.on("mate:end-drag", (event) => {
   const bounds = mateWindow.getBounds();
   const display = dragOffset?.display ?? getVisualDisplay(bounds.x, bounds.y);
   const clamped = clampToDisplay(bounds.x, bounds.y, display);
+  const limits = boundsForDisplay(display);
 
   setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
   dragOffset = null;
   mate.velocityY = 0;
-  enterState("fall", 10000);
+  if (clamped.y < limits.floorY) {
+    enterState("fall", 10000, { reason: "drag-release" });
+  } else {
+    enterState(chooseLandingState(), randomBetween(1800, 7000), { force: true, reason: "drag-release-on-floor" });
+  }
 });
 
 ipcMain.on("mate:cancel-drag", (event) => {
@@ -1193,7 +1212,7 @@ ipcMain.on("mate:cancel-drag", (event) => {
   setMateBounds({ ...bounds, x: clamped.x, y: clamped.y });
   dragOffset = null;
   mate.velocityY = 0;
-  enterState(mate.previousState || "walk", randomBetween(1800, 7000));
+  enterState(mate.previousState || "walk", randomBetween(1800, 7000), { force: true, reason: "drag-cancel" });
 });
 
 ipcMain.on("mate:update-layout", (event, rect) => {

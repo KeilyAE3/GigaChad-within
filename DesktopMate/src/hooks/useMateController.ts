@@ -5,6 +5,11 @@ import type { MateSnapshot, MateState } from "../types";
 
 const REACTION_IDLE_SETTLE_MS = 900;
 
+function keepDragOrFall(current: MateSnapshot) {
+  if (current.state !== "drag" && current.state !== "fall") return false;
+  return true;
+}
+
 export const defaultMateSnapshot: MateSnapshot = {
   state: "walk",
   direction: 1,
@@ -38,10 +43,10 @@ export function useMateController(focusMode: boolean) {
       clearReactionTimers();
       overrideUntilRef.current = Date.now() + durationMs + REACTION_IDLE_SETTLE_MS;
       window.desktopMate?.holdReaction?.({ durationMs });
-      setSnapshot((current) => ({ ...current, state: "idle", surfaceType: "floor" }));
+      setSnapshot((current) => (keepDragOrFall(current) ? current : { ...current, state: "idle", surfaceType: "floor" }));
       settleTimerRef.current = window.setTimeout(() => {
         overrideUntilRef.current = 0;
-        setSnapshot((current) => ({ ...current, state: "walk", surfaceType: "floor" }));
+        setSnapshot((current) => (keepDragOrFall(current) ? current : { ...current, state: "walk", surfaceType: "floor" }));
         settleTimerRef.current = null;
       }, durationMs + REACTION_IDLE_SETTLE_MS);
     },
@@ -70,14 +75,14 @@ export function useMateController(focusMode: boolean) {
     clearReactionTimers();
     overrideUntilRef.current = Date.now() + durationMs + REACTION_IDLE_SETTLE_MS;
     window.desktopMate?.setInteraction?.({ state: "talk", durationMs });
-    setSnapshot((current) => ({ ...current, state: "talk", surfaceType: "floor" }));
+    setSnapshot((current) => (keepDragOrFall(current) ? current : { ...current, state: "talk", surfaceType: "floor" }));
     reactionTimerRef.current = window.setTimeout(() => {
-      setSnapshot((current) => ({ ...current, state: "idle", surfaceType: "floor" }));
+      setSnapshot((current) => (keepDragOrFall(current) ? current : { ...current, state: "idle", surfaceType: "floor" }));
       reactionTimerRef.current = null;
     }, durationMs);
     settleTimerRef.current = window.setTimeout(() => {
       overrideUntilRef.current = 0;
-      setSnapshot((current) => ({ ...current, state: "walk", surfaceType: "floor" }));
+      setSnapshot((current) => (keepDragOrFall(current) ? current : { ...current, state: "walk", surfaceType: "floor" }));
       settleTimerRef.current = null;
     }, durationMs + REACTION_IDLE_SETTLE_MS);
 
@@ -105,15 +110,15 @@ export function useMateController(focusMode: boolean) {
       window.desktopMate?.setInteraction?.({ state: "talk", durationMs });
     }
 
-    setSnapshot((current) => normalizeSnapshot({ ...current, state }));
+    setSnapshot((current) => (keepDragOrFall(current) ? current : normalizeSnapshot({ ...current, state })));
     if (state !== "focus" && state !== "drag") {
       reactionTimerRef.current = window.setTimeout(() => {
-        setSnapshot((current) => ({ ...current, state: "idle", surfaceType: "floor" }));
+        setSnapshot((current) => (keepDragOrFall(current) ? current : { ...current, state: "idle", surfaceType: "floor" }));
         reactionTimerRef.current = null;
       }, durationMs);
       settleTimerRef.current = window.setTimeout(() => {
         overrideUntilRef.current = 0;
-        setSnapshot((current) => ({ ...current, state: "walk" }));
+        setSnapshot((current) => (keepDragOrFall(current) ? current : { ...current, state: "walk" }));
         settleTimerRef.current = null;
       }, durationMs + REACTION_IDLE_SETTLE_MS);
     }
