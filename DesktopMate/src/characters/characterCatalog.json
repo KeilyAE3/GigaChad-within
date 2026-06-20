@@ -3,8 +3,8 @@
     "characterCode": "bocchi_gotoh",
     "displayName": "봇치",
     "enabled": true,
-    "previewFrame": "idle/idle.png",
-    "requiredFrame": "idle/idle.png"
+    "previewFrame": "bocchi_gotoh/idle/idle.png",
+    "requiredFrame": "bocchi_gotoh/idle/idle.png"
   },
   {
     "characterCode": "blooky",
@@ -17,7 +17,7 @@
     "characterCode": "zundamon",
     "displayName": "즌다몬",
     "enabled": false,
-    "previewFrame": "idle/idle.png",
-    "requiredFrame": "idle/idle.png"
+    "previewFrame": "bocchi_gotoh/idle/idle.png",
+    "requiredFrame": "bocchi_gotoh/idle/idle.png"
   }
 ]

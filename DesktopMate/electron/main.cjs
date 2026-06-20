@@ -51,7 +51,7 @@ function rendererUrl(windowName) {
 
 function getAnimationManifest() {
   try {
-    const manifestPath = path.join(__dirname, "..", "src", "assets", "character", "manifest.json");
+    const manifestPath = path.join(__dirname, "..", "src", "assets", "character", defaultDialogueCharacterCode, "manifest.json");
     return JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   } catch {
     return null;
@@ -231,10 +231,7 @@ function hasRequiredCharacterFrame(characterCode) {
 }
 
 function hasCharacterAnimationDefinition(characterCode) {
-  const manifestPath =
-    characterCode === defaultDialogueCharacterCode
-      ? path.join(__dirname, "..", "src", "assets", "character", "manifest.json")
-      : path.join(__dirname, "..", "src", "assets", "character", characterCode, "manifest.json");
+  const manifestPath = path.join(__dirname, "..", "src", "assets", "character", characterCode, "manifest.json");
   try {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
     return Boolean(manifest?.animations?.idle);

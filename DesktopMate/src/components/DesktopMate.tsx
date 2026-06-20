@@ -5,6 +5,7 @@ import {
   getAnimationKeys,
   isAnimationAvailable,
   resolveEventAnimationKey,
+  resolveCharacterFramePath,
 } from "../engine/mateAnimationRegistry";
 import { stateToAnimationKey } from "../engine/stateMachine";
 import type { MateDirection, MateState, SurfaceType } from "../types";
@@ -27,9 +28,7 @@ type DesktopMateProps = {
 
 const pngModules = import.meta.glob(
   [
-    "../assets/character/idle/*.png",
-    "../assets/character/drag/*.png",
-    "../assets/character/events/*.png",
+    "../assets/character/bocchi_gotoh/**/*.png",
     "../assets/character/blooky/**/*.png",
   ],
   {
@@ -128,7 +127,8 @@ function getFrameSource(characterCode: string, frameName: string) {
   const idleFrame =
     Array.isArray(idleAnimation) ? idleAnimation[0] : idleAnimation && "frames" in idleAnimation ? idleAnimation.frames?.[0] : undefined;
   const idleFrameName = typeof idleFrame === "string" ? idleFrame : typeof idleFrame?.src === "string" ? idleFrame.src : undefined;
-  return frameSources[frameName] ?? (idleFrameName ? frameSources[idleFrameName] : undefined) ?? fallbackFrame;
+  const resolvedIdleFrameName = idleFrameName ? resolveCharacterFramePath(characterCode, idleFrameName) : undefined;
+  return frameSources[frameName] ?? (resolvedIdleFrameName ? frameSources[resolvedIdleFrameName] : undefined) ?? fallbackFrame;
 }
 
 export function DesktopMate({
@@ -169,7 +169,7 @@ export function DesktopMate({
   }, [animationDefinition.loop, frameIndex, frames]);
 
   const currentFrame = frames[Math.min(frameIndex, frames.length - 1)] ?? frames[0];
-  const frameName = currentFrame?.src ?? "idle/idle.png";
+  const frameName = currentFrame?.src ?? resolveCharacterFramePath(characterCode, "idle/idle.png");
   const imageUrl = getFrameSource(characterCode, frameName);
   const visualOffset = currentFrame?.visualOffset;
   const presentationState = getPresentationState(characterCode, state, animationKey);
