@@ -5,6 +5,9 @@ export type MateEvent =
   | { type: "idle" }
   | { type: "walk" }
   | { type: "sit" }
+  | { type: "kira" }
+  | { type: "sleepy_no_face" }
+  | { type: "wake_up" }
   | { type: "reach-wall"; wall: Extract<SurfaceType, "wall-left" | "wall-right"> }
   | { type: "crawl-wall"; wall: Extract<SurfaceType, "wall-left" | "wall-right"> }
   | { type: "cling-wall" }
@@ -18,6 +21,9 @@ export const mateAnimationStates: MateState[] = [
   "idle",
   "walk",
   "sit",
+  "kira",
+  "sleepy_no_face",
+  "wake_up",
   "crawl-wall-left",
   "crawl-wall-right",
   "cling-wall",
