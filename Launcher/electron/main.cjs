@@ -6,8 +6,17 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
 let mainWindow;
+let aiBridgeProcess = null;
+let aiBridgeStatus = "stopped";
+let aiBridgeLastError = null;
+let aiBridgeStartPromise = null;
+let aiBridgeStdoutBuffer = "";
+let aiBridgeStderrBuffer = "";
+let aiBridgeRecentStderr = "";
 
 const productName = "GigaChad Within Launcher";
+const aiBridgeReadyToken = "[AiBridge] READY";
+const aiBridgeReadyTimeoutMs = 10_000;
 const serverOrigin = "http://2243104.dauswc.org";
 const programFilesRoot = process.env.ProgramFiles || "C:\\Program Files";
 const launcherInstallDir = path.join(programFilesRoot, "GigaChadWithin", "Launcher");
@@ -18,6 +27,8 @@ const appPackageUrl = `${serverOrigin}/tester/download?filename=GigaChad-within.
 const characterCatalogUrl = `${serverOrigin}/package/characters/character_profile.json`;
 const characterAssetsUrl = `${serverOrigin}/package/characters`;
 const serverTestUrl = `${serverOrigin}/`;
+const defaultLauncherCharacterCode = "bocchi_gotoh";
+const supportedLauncherCharacterCodes = new Set(["bocchi_gotoh", "blooky", "zundamon"]);
 const downloadTargets = {
   sampleImage: {
     url: "http://100.109.235.82:8080/sample.png",
@@ -74,16 +85,78 @@ function appDataInstallDir() {
   return path.join(app.getPath("appData"), appInstallDirName);
 }
 
+function launcherConfigPath() {
+  return path.join(appDataInstallDir(), "launcher-config.json");
+}
+
+function normalizeLauncherCharacterCode(characterCode) {
+  const normalized = typeof characterCode === "string" ? characterCode.trim() : "";
+  return supportedLauncherCharacterCodes.has(normalized) ? normalized : defaultLauncherCharacterCode;
+}
+
+function defaultLauncherConfig() {
+  return {
+    characterCode: defaultLauncherCharacterCode,
+  };
+}
+
+function normalizeLauncherConfig(config) {
+  const defaults = defaultLauncherConfig();
+  return {
+    ...defaults,
+    characterCode: normalizeLauncherCharacterCode(config?.characterCode),
+  };
+}
+
+function readLauncherConfig() {
+  try {
+    const configPath = launcherConfigPath();
+    if (!fsSync.existsSync(configPath)) return defaultLauncherConfig();
+    return normalizeLauncherConfig(JSON.parse(fsSync.readFileSync(configPath, "utf8")));
+  } catch (error) {
+    console.warn("[LauncherConfig] Failed to read launcher config. Using defaults.", error);
+    return defaultLauncherConfig();
+  }
+}
+
+async function writeLauncherConfig(config) {
+  const nextConfig = normalizeLauncherConfig(config);
+  const configPath = launcherConfigPath();
+  await fs.mkdir(path.dirname(configPath), { recursive: true });
+  await fs.writeFile(configPath, JSON.stringify(nextConfig, null, 2), "utf8");
+  return nextConfig;
+}
+
+function publicLauncherConfig(config = readLauncherConfig()) {
+  return {
+    configPath: launcherConfigPath(),
+    characterCode: normalizeLauncherCharacterCode(config.characterCode),
+  };
+}
+
+async function setLauncherCharacter(characterCode) {
+  const current = readLauncherConfig();
+  const nextConfig = await writeLauncherConfig({
+    ...current,
+    characterCode: normalizeLauncherCharacterCode(characterCode),
+  });
+  return { ok: true, config: publicLauncherConfig(nextConfig) };
+}
+
 function getRepoRoot() {
   return path.resolve(__dirname, "..", "..");
 }
 
-function getDevWorkspaceRoot() {
-  const appDir = appDataInstallDir();
-  if (fsSync.existsSync(path.join(appDir, "DesktopMate"))) return appDir;
+function isDevelopmentMode() {
+  return !app.isPackaged || Boolean(process.env.VITE_DEV_SERVER_URL);
+}
 
+function getDevWorkspaceRoot() {
   const repoRoot = getRepoRoot();
   if (fsSync.existsSync(path.join(repoRoot, "DesktopMate"))) return repoRoot;
+
+  const appDir = appDataInstallDir();
+  if (!isDevelopmentMode() && fsSync.existsSync(path.join(appDir, "DesktopMate"))) return appDir;
 
   return process.cwd();
 }
@@ -131,6 +204,17 @@ function launcherInstallStatus() {
 }
 
 function appInstallStatus() {
+  if (isDevelopmentMode()) {
+    const workspaceRoot = getDevWorkspaceRoot();
+    const desktopMateDir = path.join(workspaceRoot, "DesktopMate");
+    return {
+      installed: fsSync.existsSync(desktopMateDir),
+      appDir: desktopMateDir,
+      exe: fsSync.existsSync(desktopMateDir) ? "npm run dev" : undefined,
+      canLaunch: fsSync.existsSync(path.join(desktopMateDir, "package.json")),
+    };
+  }
+
   const root = appDataInstallDir();
   const exe = findInstalledAppExe();
   return {
@@ -139,6 +223,331 @@ function appInstallStatus() {
     exe,
     canLaunch: Boolean(exe),
   };
+}
+
+function resolveInstalledRuntimePaths() {
+  const development = isDevelopmentMode();
+  const installRoot = development ? getDevWorkspaceRoot() : appDataInstallDir();
+  return {
+    mode: development ? "development" : "packaged",
+    installRoot,
+    pythonPath: path.join(installRoot, ".venv", "Scripts", "python.exe"),
+    aiBridgeScriptPath: path.join(installRoot, "AiBridge", "src", "main.py"),
+    aiBridgeCwd: path.join(installRoot, "AiBridge"),
+    eventBridgeDir: path.join(installRoot, "event-bridge"),
+    aiRequestFile: path.join(installRoot, "event-bridge", "ai-requests.jsonl"),
+    mateEventFile: path.join(installRoot, "event-bridge", "mate-events.jsonl"),
+    databaseDir: path.join(installRoot, "database_by_json"),
+    logsDir: path.join(installRoot, "logs"),
+    aiBridgeLogPath: path.join(installRoot, "logs", "aibridge.log"),
+  };
+}
+
+function buildDesktopMateEnvironment(extra = {}) {
+  const childEnv = {
+    ...process.env,
+    ...extra,
+  };
+
+  delete childEnv.VITE_DEV_SERVER_URL;
+  delete childEnv.ELECTRON_START_URL;
+
+  return childEnv;
+}
+
+function resolveAiBridgeProvider() {
+  return process.env.AIBRIDGE_PROVIDER === "server" ? "server" : "mock";
+}
+
+function buildAiBridgeEnvironment(paths) {
+  const provider = resolveAiBridgeProvider();
+  const childEnv = {
+    ...process.env,
+    AIBRIDGE_PROJECT_ROOT: paths.installRoot,
+    AIBRIDGE_INPUT_MODE: "jsonl",
+    AIBRIDGE_PROVIDER: provider,
+    AIBRIDGE_SERVER_URL: process.env.AIBRIDGE_SERVER_URL || serverOrigin,
+    GIGACHAD_INSTALL_ROOT: paths.installRoot,
+  };
+
+  delete childEnv.AIBRIDGE_GEMINI_API_KEY;
+  delete childEnv.GEMINI_API_KEY;
+  delete childEnv.GOOGLE_API_KEY;
+  delete childEnv.AIBRIDGE_GEMINI_MODEL;
+
+  return childEnv;
+}
+
+function isChildProcessRunning(child) {
+  return Boolean(child && child.exitCode === null && !child.killed);
+}
+
+function appendAiBridgeLog(message) {
+  try {
+    const { logsDir, aiBridgeLogPath } = resolveInstalledRuntimePaths();
+    fsSync.mkdirSync(logsDir, { recursive: true });
+    fsSync.appendFileSync(aiBridgeLogPath, `${new Date().toISOString()} ${message}\n`, "utf8");
+  } catch (error) {
+    console.warn("[Launcher] Failed to write AiBridge log.", error);
+  }
+}
+
+function getAiBridgeStatus() {
+  const paths = resolveInstalledRuntimePaths();
+  return {
+    status: aiBridgeStatus,
+    ready: aiBridgeStatus === "ready",
+    pid: aiBridgeProcess?.pid ?? null,
+    lastError: aiBridgeLastError,
+    installRoot: paths.installRoot,
+    mode: paths.mode,
+    pythonPath: paths.pythonPath,
+    scriptPath: paths.aiBridgeScriptPath,
+    logPath: paths.aiBridgeLogPath,
+  };
+}
+
+function formatAiBridgeStartError(reason, details = {}) {
+  const paths = resolveInstalledRuntimePaths();
+  const parts = [
+    reason,
+    `mode=${paths.mode}`,
+    `pythonPath=${paths.pythonPath}`,
+    `scriptPath=${paths.aiBridgeScriptPath}`,
+    `cwd=${paths.aiBridgeCwd}`,
+    `logPath=${paths.aiBridgeLogPath}`,
+  ];
+  if (details.exitCode !== undefined) parts.push(`exitCode=${details.exitCode}`);
+  if (details.signal) parts.push(`signal=${details.signal}`);
+  const stderr = (details.stderr ?? aiBridgeRecentStderr ?? "").trim();
+  if (stderr) parts.push(`stderr=${stderr.slice(-4000)}`);
+  return parts.join("\n");
+}
+
+async function prepareAiBridgeRuntime() {
+  const paths = resolveInstalledRuntimePaths();
+  const launcherConfig = readLauncherConfig();
+  const missing = [];
+  if (!fsSync.existsSync(paths.pythonPath)) missing.push("AiBridge Python runtime is missing.");
+  if (!fsSync.existsSync(paths.aiBridgeScriptPath)) missing.push("AiBridge main.py is missing.");
+  if (!fsSync.existsSync(paths.databaseDir)) missing.push("database_by_json directory is missing.");
+
+  if (missing.length) {
+    throw new Error(missing.join(" "));
+  }
+
+  await fs.mkdir(paths.eventBridgeDir, { recursive: true });
+  await fs.mkdir(paths.logsDir, { recursive: true });
+  await fs.open(paths.aiRequestFile, "a").then((file) => file.close());
+  await fs.open(paths.mateEventFile, "a").then((file) => file.close());
+  return {
+    ...paths,
+    characterCode: normalizeLauncherCharacterCode(launcherConfig.characterCode),
+  };
+}
+
+function killAiBridgeProcess(child) {
+  if (!child || child.killed) return;
+  try {
+    if (child.pid) {
+      spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+        windowsHide: true,
+        stdio: "ignore",
+      });
+    } else {
+      child.kill();
+    }
+  } catch {
+    try {
+      child.kill();
+    } catch {
+      // Ignore shutdown races.
+    }
+  }
+}
+
+function handleAiBridgeExit(child, code, signal) {
+  appendAiBridgeLog(`[exit] code=${code ?? ""} signal=${signal ?? ""}`);
+  if (aiBridgeProcess !== child) {
+    return;
+  }
+  if (!isChildProcessRunning(child)) {
+    aiBridgeProcess = null;
+  }
+  if (aiBridgeStatus === "starting" || aiBridgeStatus === "ready") {
+    aiBridgeStatus = code === 0 ? "stopped" : "error";
+    aiBridgeLastError = code === 0 ? null : `AiBridge exited with code ${code ?? "unknown"}.`;
+  }
+  aiBridgeStartPromise = null;
+}
+
+function waitForAiBridgeProcessClose(child, timeoutMs = 3000) {
+  if (!isChildProcessRunning(child)) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    const timeout = setTimeout(resolve, timeoutMs);
+    child.once("close", () => {
+      clearTimeout(timeout);
+      resolve();
+    });
+    child.once("exit", () => {
+      clearTimeout(timeout);
+      resolve();
+    });
+  });
+}
+
+function handleAiBridgeOutput(streamName, chunk, readyCallback) {
+  const text = chunk.toString();
+  if (streamName === "stdout") {
+    aiBridgeStdoutBuffer += text;
+  } else {
+    aiBridgeStderrBuffer += text;
+  }
+
+  let buffer = streamName === "stdout" ? aiBridgeStdoutBuffer : aiBridgeStderrBuffer;
+  const lines = buffer.split(/\r?\n/);
+  buffer = lines.pop() ?? "";
+  if (streamName === "stdout") {
+    aiBridgeStdoutBuffer = buffer;
+  } else {
+    aiBridgeStderrBuffer = buffer;
+  }
+
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const prefix = streamName === "stdout" ? "[AiBridge stdout]" : "[AiBridge stderr]";
+    if (streamName === "stdout") console.log(prefix, line);
+    else {
+      console.error(prefix, line);
+      aiBridgeRecentStderr = `${aiBridgeRecentStderr}\n${line}`.slice(-4000);
+    }
+    appendAiBridgeLog(`${prefix} ${line}`);
+    if (line.includes(aiBridgeReadyToken)) {
+      readyCallback();
+    }
+  }
+}
+
+async function stopInstalledAiBridge() {
+  aiBridgeStartPromise = null;
+  if (!aiBridgeProcess) {
+    aiBridgeStatus = "stopped";
+    return { ok: true, message: "AiBridge is not running.", aiBridge: getAiBridgeStatus() };
+  }
+
+  const child = aiBridgeProcess;
+  killAiBridgeProcess(child);
+  await waitForAiBridgeProcessClose(child);
+  aiBridgeProcess = null;
+  aiBridgeStatus = "stopped";
+  aiBridgeLastError = null;
+  appendAiBridgeLog("[stop] AiBridge stop requested.");
+  return { ok: true, message: "AiBridge stopped.", aiBridge: getAiBridgeStatus() };
+}
+
+async function startInstalledAiBridge(reason = "manual-start") {
+  if (aiBridgeStatus === "ready" && isChildProcessRunning(aiBridgeProcess)) {
+    appendAiBridgeLog(`[start] Reusing ready AiBridge. reason=${reason} pid=${aiBridgeProcess.pid ?? ""}`);
+    return { ok: true, message: "AiBridge is already ready.", aiBridge: getAiBridgeStatus() };
+  }
+  if (aiBridgeStartPromise) {
+    appendAiBridgeLog(`[start] Reusing pending AiBridge start. reason=${reason}`);
+    return aiBridgeStartPromise;
+  }
+
+  if (aiBridgeProcess && !isChildProcessRunning(aiBridgeProcess)) {
+    aiBridgeProcess = null;
+  }
+
+  aiBridgeStartPromise = (async () => {
+    let paths;
+    try {
+      paths = await prepareAiBridgeRuntime();
+    } catch (error) {
+      aiBridgeStatus = "error";
+      aiBridgeLastError = error?.message ?? String(error);
+      appendAiBridgeLog(`[error] ${aiBridgeLastError}`);
+      aiBridgeStartPromise = null;
+      return { ok: false, message: aiBridgeLastError, aiBridge: getAiBridgeStatus() };
+    }
+
+    aiBridgeStatus = "starting";
+    aiBridgeLastError = null;
+    aiBridgeStdoutBuffer = "";
+    aiBridgeStderrBuffer = "";
+    aiBridgeRecentStderr = "";
+
+    appendAiBridgeLog(`[AiBridge launcher] spawning reason=${reason}`);
+    appendAiBridgeLog(`[AiBridge launcher] mode=${paths.mode}`);
+    appendAiBridgeLog(`[start] python=${paths.pythonPath}`);
+    appendAiBridgeLog(`[start] script=${paths.aiBridgeScriptPath}`);
+    appendAiBridgeLog(`[start] cwd=${paths.aiBridgeCwd}`);
+    const aiBridgeEnv = buildAiBridgeEnvironment(paths);
+    appendAiBridgeLog(
+      `[start] projectRoot=${paths.installRoot} inputMode=jsonl provider=${aiBridgeEnv.AIBRIDGE_PROVIDER} serverUrl=${aiBridgeEnv.AIBRIDGE_SERVER_URL}`,
+    );
+
+    const child = spawn(paths.pythonPath, [paths.aiBridgeScriptPath], {
+      cwd: paths.aiBridgeCwd,
+      env: aiBridgeEnv,
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    aiBridgeProcess = child;
+    appendAiBridgeLog(`[AiBridge launcher] pid=${child.pid ?? ""}`);
+
+    return await new Promise((resolve) => {
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        aiBridgeStartPromise = null;
+        resolve(result);
+      };
+      const ready = () => {
+        aiBridgeStatus = "ready";
+        aiBridgeLastError = null;
+        finish({ ok: true, message: "AiBridge is ready.", aiBridge: getAiBridgeStatus() });
+      };
+      const timeout = setTimeout(() => {
+        aiBridgeStatus = "error";
+        aiBridgeLastError = formatAiBridgeStartError("AiBridge READY timeout.");
+        appendAiBridgeLog(`[error] ${aiBridgeLastError}`);
+        killAiBridgeProcess(child);
+        finish({ ok: false, message: aiBridgeLastError, aiBridge: getAiBridgeStatus() });
+      }, aiBridgeReadyTimeoutMs);
+
+      child.stdout?.on("data", (chunk) => handleAiBridgeOutput("stdout", chunk, ready));
+      child.stderr?.on("data", (chunk) => handleAiBridgeOutput("stderr", chunk, ready));
+      child.once("error", (error) => {
+        aiBridgeStatus = "error";
+        aiBridgeLastError = formatAiBridgeStartError(`AiBridge process error: ${error.message}`);
+        appendAiBridgeLog(`[error] ${aiBridgeLastError}`);
+        finish({ ok: false, message: aiBridgeLastError, aiBridge: getAiBridgeStatus() });
+      });
+      child.once("exit", (code, signal) => handleAiBridgeExit(child, code, signal));
+      child.once("close", (code, signal) => {
+        if (!settled && aiBridgeStatus !== "ready") {
+          aiBridgeStatus = "error";
+          aiBridgeLastError = formatAiBridgeStartError("AiBridge exited before READY.", {
+            exitCode: code ?? "unknown",
+            signal,
+          });
+          finish({ ok: false, message: aiBridgeLastError, aiBridge: getAiBridgeStatus() });
+        }
+      });
+    });
+  })();
+
+  return aiBridgeStartPromise;
+}
+
+async function restartInstalledAiBridge(reason = "manual-restart") {
+  await stopInstalledAiBridge();
+  return startInstalledAiBridge(reason);
 }
 
 async function fetchWithTimeout(url, timeoutMs) {
@@ -549,14 +958,19 @@ async function downloadAndInstallAppPackage() {
   }
 }
 
-function launchDetached(command, args, cwd) {
+function launchDetached(command, args, cwd, options = {}) {
   const child = spawn(command, args, {
     cwd,
     detached: true,
     stdio: "ignore",
     windowsHide: false,
+    ...options,
   });
   child.unref();
+}
+
+function windowsCommandShell() {
+  return process.env.ComSpec || "C:\\Windows\\System32\\cmd.exe";
 }
 
 function launchPowerShellWindow(command, cwd) {
@@ -610,6 +1024,63 @@ async function runDevelopmentApp() {
 }
 
 async function launchInstalledApp() {
+  if (isDevelopmentMode()) {
+    const workspaceRoot = getDevWorkspaceRoot();
+    const desktopMateDir = path.join(workspaceRoot, "DesktopMate");
+    if (!fsSync.existsSync(path.join(desktopMateDir, "package.json"))) {
+      return {
+        ok: false,
+        message: "DesktopMate development project was not found.",
+        workspaceRoot,
+      };
+    }
+
+    const aiBridgeResult = await startInstalledAiBridge("app-launch");
+    const launcherConfig = readLauncherConfig();
+    const env = buildDesktopMateEnvironment({
+      GIGACHAD_INSTALL_ROOT: workspaceRoot,
+      DESKTOPMATE_CHARACTER_CODE: normalizeLauncherCharacterCode(launcherConfig.characterCode),
+    });
+
+    appendAiBridgeLog(`[launch] Launcher mode=development`);
+    const command = windowsCommandShell();
+    const args = ["/d", "/s", "/c", "npm.cmd run dev"];
+    appendAiBridgeLog(`[DesktopMate launcher] mode=development`);
+    appendAiBridgeLog(`[DesktopMate launcher] command=${command}`);
+    appendAiBridgeLog(`[DesktopMate launcher] args=${args.join(" ")}`);
+    appendAiBridgeLog(`[launch] DesktopMate cwd=${desktopMateDir}`);
+    appendAiBridgeLog(`[launch] VITE_DEV_SERVER_URL removed=${!env.VITE_DEV_SERVER_URL}`);
+
+    try {
+      launchDetached(command, args, desktopMateDir, { env });
+      return {
+        ok: true,
+        message: "DesktopMate development app was started.",
+        workspaceRoot,
+        aiBridge: aiBridgeResult.aiBridge,
+        desktopMateStarted: true,
+        aiBridgeStarted: aiBridgeResult.ok,
+      };
+    } catch (error) {
+      const errorDetails = [
+        `code=${error?.code ?? ""}`,
+        `errno=${error?.errno ?? ""}`,
+        `syscall=${error?.syscall ?? ""}`,
+        `command=${command}`,
+        `args=${args.join(" ")}`,
+        `cwd=${desktopMateDir}`,
+      ].join("\n");
+      return {
+        ok: false,
+        message: `Failed to start DesktopMate development app. ${error?.message ?? ""}\n${errorDetails}`,
+        workspaceRoot,
+        aiBridge: aiBridgeResult.aiBridge,
+        desktopMateStarted: false,
+        aiBridgeStarted: aiBridgeResult.ok,
+      };
+    }
+  }
+
   const status = appInstallStatus();
   if (!status.installed) {
     return {
@@ -627,18 +1098,39 @@ async function launchInstalledApp() {
     };
   }
 
+  const aiBridgeResult = await startInstalledAiBridge("app-launch");
+  const paths = resolveInstalledRuntimePaths();
+  const launcherConfig = readLauncherConfig();
+  const env = buildDesktopMateEnvironment({
+    GIGACHAD_INSTALL_ROOT: paths.installRoot,
+    DESKTOPMATE_CHARACTER_CODE: normalizeLauncherCharacterCode(launcherConfig.characterCode),
+  });
+
+  appendAiBridgeLog(`[launch] Launcher mode=packaged`);
+  appendAiBridgeLog(`[launch] DesktopMate target=${status.exe}`);
+  appendAiBridgeLog(`[launch] DesktopMate cwd=${path.dirname(status.exe)}`);
+  appendAiBridgeLog(`[launch] VITE_DEV_SERVER_URL removed=${!env.VITE_DEV_SERVER_URL}`);
+
   try {
-    launchDetached(status.exe, [], path.dirname(status.exe));
+    launchDetached(status.exe, [], path.dirname(status.exe), {
+      env,
+    });
     return {
       ok: true,
       message: "본 앱을 실행했습니다.",
       status,
+      aiBridge: aiBridgeResult.aiBridge,
+      desktopMateStarted: true,
+      aiBridgeStarted: aiBridgeResult.ok,
     };
   } catch (error) {
     return {
       ok: false,
       message: `실행에 문제가 생겼습니다. 재설치 해주십시오. ${error?.message ?? ""}`,
       status,
+      aiBridge: aiBridgeResult.aiBridge,
+      desktopMateStarted: false,
+      aiBridgeStarted: aiBridgeResult.ok,
     };
   }
 }
@@ -969,6 +1461,7 @@ async function installCharacterPackage(characterCode) {
 ipcMain.handle("launcher:get-status", () => ({
   launcher: launcherInstallStatus(),
   app: appInstallStatus(),
+  aiBridge: getAiBridgeStatus(),
 }));
 
 ipcMain.handle("launcher:install-self", (_event, options = {}) =>
@@ -982,6 +1475,18 @@ ipcMain.handle("launcher:install-app-package-files", () => downloadAndUnpackAppP
 ipcMain.handle("launcher:install-app-dependencies", () => installAppPackageDependencies());
 
 ipcMain.handle("launcher:launch-installed-app", () => launchInstalledApp());
+
+ipcMain.handle("launcher-config:get", () => publicLauncherConfig());
+
+ipcMain.handle("launcher-config:set-character", (_event, characterCode) => setLauncherCharacter(characterCode));
+
+ipcMain.handle("ai-bridge:get-status", () => getAiBridgeStatus());
+
+ipcMain.handle("ai-bridge:start", () => startInstalledAiBridge("manual-start"));
+
+ipcMain.handle("ai-bridge:restart", () => restartInstalledAiBridge("manual-restart"));
+
+ipcMain.handle("ai-bridge:stop", () => stopInstalledAiBridge());
 
 ipcMain.handle("launcher:run-development-app", () => runDevelopmentApp());
 
@@ -1101,4 +1606,11 @@ app.whenReady().then(() => {
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
+});
+
+app.on("before-quit", () => {
+  if (aiBridgeProcess) {
+    killAiBridgeProcess(aiBridgeProcess);
+    aiBridgeProcess = null;
+  }
 });

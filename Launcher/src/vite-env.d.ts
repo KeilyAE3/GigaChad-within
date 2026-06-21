@@ -71,6 +71,24 @@ type AppInstallStatus = {
 type LauncherStatus = {
   launcher: LauncherInstallStatus;
   app: AppInstallStatus;
+  aiBridge?: AiBridgeStatus;
+};
+
+type AiBridgeStatus = {
+  status: "stopped" | "starting" | "ready" | "error";
+  ready: boolean;
+  pid?: number | null;
+  lastError?: string | null;
+  installRoot?: string;
+  mode?: "development" | "packaged";
+  pythonPath?: string;
+  scriptPath?: string;
+  logPath?: string;
+};
+
+type LauncherConfig = {
+  configPath: string;
+  characterCode: string;
 };
 
 type ActionResult = {
@@ -80,6 +98,10 @@ type ActionResult = {
   bytes?: number;
   status?: LauncherStatus | LauncherInstallStatus | AppInstallStatus;
   appStatus?: AppInstallStatus;
+  aiBridge?: AiBridgeStatus;
+  config?: LauncherConfig;
+  desktopMateStarted?: boolean;
+  aiBridgeStarted?: boolean;
   workspaceRoot?: string;
 };
 
@@ -99,6 +121,12 @@ interface Window {
     installAppPackageFiles: () => Promise<ActionResult>;
     installAppDependencies: () => Promise<ActionResult>;
     launchInstalledApp: () => Promise<ActionResult>;
+    getLauncherConfig: () => Promise<LauncherConfig>;
+    setLauncherCharacter: (characterCode: string) => Promise<ActionResult>;
+    getAiBridgeStatus: () => Promise<AiBridgeStatus>;
+    startAiBridge: () => Promise<ActionResult>;
+    restartAiBridge: () => Promise<ActionResult>;
+    stopAiBridge: () => Promise<ActionResult>;
     runDevelopmentApp: () => Promise<ActionResult>;
     checkPython: () => Promise<PythonStatus>;
     startPythonInstaller: () => Promise<ActionResult>;

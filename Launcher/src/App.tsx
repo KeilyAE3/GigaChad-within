@@ -7,6 +7,7 @@ type LoadingState = {
   setup: boolean;
   appInstall: boolean;
   appDependencies: boolean;
+  aiBridgeRestart: boolean;
   launchApp: boolean;
   devRun: boolean;
   pythonCheck: boolean;
@@ -68,6 +69,7 @@ const initialLoadingState: LoadingState = {
   setup: false,
   appInstall: false,
   appDependencies: false,
+  aiBridgeRestart: false,
   launchApp: false,
   devRun: false,
   pythonCheck: false,
@@ -157,10 +159,13 @@ function App() {
   const [appInstallResult, setAppInstallResult] = useState<ActionResult | null>(null);
   const [appDependencyResult, setAppDependencyResult] = useState<ActionResult | null>(null);
   const [launchResult, setLaunchResult] = useState<ActionResult | null>(null);
+  const [aiBridgeResult, setAiBridgeResult] = useState<ActionResult | null>(null);
   const [devRunResult, setDevRunResult] = useState<ActionResult | null>(null);
   const [pythonInstallResult, setPythonInstallResult] = useState<ActionResult | null>(null);
   const [characterListResult, setCharacterListResult] = useState<CharacterListResult | null>(null);
   const [characterInstallResult, setCharacterInstallResult] = useState<CharacterInstallResult | null>(null);
+  const [launcherConfig, setLauncherConfig] = useState<LauncherConfig | null>(null);
+  const [launcherConfigResult, setLauncherConfigResult] = useState<ActionResult | null>(null);
   const [selectedCharacterCode, setSelectedCharacterCode] = useState<string>("");
   const [htmlResult, setHtmlResult] = useState<HtmlTestResult | null>(null);
   const [downloadResults, setDownloadResults] = useState<DownloadState>(initialDownloadState);
@@ -192,6 +197,21 @@ function App() {
     }
   };
 
+  const refreshAiBridgeStatus = async () => {
+    const aiBridge = await window.launcher?.getAiBridgeStatus();
+    if (aiBridge) {
+      setStatus((current) => (current ? { ...current, aiBridge } : current));
+    }
+  };
+
+  const refreshLauncherConfig = async () => {
+    const config = await window.launcher?.getLauncherConfig();
+    if (config) {
+      setLauncherConfig(config);
+      setSelectedCharacterCode(config.characterCode);
+    }
+  };
+
   async function handlePythonCheck() {
     await withLoading("pythonCheck", async () => {
       const result = await window.launcher?.checkPython();
@@ -213,6 +233,7 @@ function App() {
 
   useEffect(() => {
     refreshStatus();
+    void refreshLauncherConfig();
     void handlePythonCheck();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -258,6 +279,26 @@ function App() {
       setLaunchResult(result ?? { ok: false, message: "런처 연결 객체를 찾지 못했습니다." });
       await refreshStatus();
     });
+  };
+
+  const handleAiBridgeRestartClick = async () => {
+    await withLoading("aiBridgeRestart", async () => {
+      setAiBridgeResult(null);
+      const result = await window.launcher?.restartAiBridge();
+      setAiBridgeResult(result ?? { ok: false, message: "Launcher bridge was not found." });
+      await refreshAiBridgeStatus();
+      await refreshStatus();
+    });
+  };
+
+  const handleLauncherCharacterSelect = async (characterCode: string) => {
+    setSelectedCharacterCode(characterCode);
+    const result = await window.launcher?.setLauncherCharacter(characterCode);
+    if (result?.config) {
+      setLauncherConfig(result.config);
+      setSelectedCharacterCode(result.config.characterCode);
+    }
+    setLauncherConfigResult(result ?? { ok: false, message: "Launcher bridge was not found." });
   };
 
   const handleDevRunClick = async () => {
@@ -429,6 +470,10 @@ function App() {
                 <StatusRow label="앱 폴더" value={status?.app.appDir} />
                 <StatusRow label="앱 폴더 존재" value={status?.app.installed ?? false} />
                 <StatusRow label="실행 파일" value={status?.app.exe || "실행에 문제가 생겼습니다. 재설치 해주십시오."} />
+                <StatusRow label="AI Bridge" value={status?.aiBridge?.status ?? "stopped"} />
+                <StatusRow label="AI Bridge mode" value={status?.aiBridge?.mode} />
+                <StatusRow label="AI Bridge PID" value={status?.aiBridge?.pid ? String(status.aiBridge.pid) : "-"} />
+                <StatusRow label="AI Bridge log" value={status?.aiBridge?.logPath} />
               </div>
 
               {appMissing && (
@@ -443,7 +488,7 @@ function App() {
                   className="primary-button"
                   type="button"
                   onClick={handleLaunchClick}
-                  disabled={loading.launchApp || appLaunchUnavailable}
+                  disabled={loading.launchApp || loading.aiBridgeRestart || appLaunchUnavailable}
                 >
                   {loading.launchApp ? "실행 중..." : "앱 실행"}
                 </button>
@@ -453,9 +498,18 @@ function App() {
                 <button className="secondary-button" type="button" onClick={refreshStatus}>
                   상태 새로고침
                 </button>
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={handleAiBridgeRestartClick}
+                  disabled={loading.aiBridgeRestart || loading.launchApp}
+                >
+                  {loading.aiBridgeRestart ? "AI Bridge starting..." : "AI Bridge restart"}
+                </button>
               </div>
 
               <ResultNotice result={launchResult} />
+              <ResultNotice result={aiBridgeResult} />
               <ResultNotice result={devRunResult} />
             </article>
           </section>
@@ -575,7 +629,7 @@ function App() {
                       }
                       key={character.character_code}
                       type="button"
-                      onClick={() => setSelectedCharacterCode(character.character_code)}
+                      onClick={() => void handleLauncherCharacterSelect(character.character_code)}
                     >
                       <img
                         src={character.thumbnailUrl}
@@ -720,6 +774,33 @@ function App() {
 
         {activeTab === "settings" && (
           <section className="panel">
+            <div className="test-card">
+              <div>
+                <p className="panel-label">Launcher Config</p>
+                <h2>캐릭터 설정</h2>
+                <p>선택한 캐릭터를 launcher-config.json에 저장하고 DesktopMate 실행 시 전달합니다.</p>
+              </div>
+
+              <label className="form-row">
+                <span>캐릭터</span>
+                <select
+                  value={selectedCharacterCode || launcherConfig?.characterCode || "bocchi_gotoh"}
+                  onChange={(event) => void handleLauncherCharacterSelect(event.target.value)}
+                >
+                  <option value="bocchi_gotoh">고토 히토리</option>
+                  <option value="blooky">블루키</option>
+                  <option value="zundamon">즌다몬</option>
+                </select>
+              </label>
+
+              <div className="status-grid">
+                <StatusRow label="설정 파일" value={launcherConfig?.configPath} />
+                <StatusRow label="저장된 캐릭터" value={launcherConfig?.characterCode} />
+              </div>
+
+              <ResultNotice result={launcherConfigResult} />
+            </div>
+
             <div>
               <p className="panel-label">현재 경로</p>
               <h2>설치 및 실행 경로</h2>

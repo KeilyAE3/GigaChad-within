@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 
 from character_profile import get_character_profile
 from config import (
+    AIBRIDGE_SERVER_URL,
     GEMINI_API_KEY,
     GEMINI_BASE_URL,
     GEMINI_MODEL,
@@ -82,9 +83,12 @@ def _mock_reply(user_text: str, character_code: str | None = None) -> str:
 
     return f"좋아요. '{text}'에 대해 너무 어렵게 생각하지 말고, 지금 할 수 있는 작은 한 걸음부터 같이 시작해봐요."
 
-
 def _gemini_chat_completions_url() -> str:
     return f"{GEMINI_BASE_URL.rstrip('/')}/chat/completions"
+
+
+def _server_ai_chat_url() -> str:
+    return f"{AIBRIDGE_SERVER_URL.rstrip('/')}/api/ai-chat"
 
 
 def _failure_result(
@@ -228,7 +232,86 @@ def _generate_gemini_reply(user_text: str, character_code: str | None = None) ->
         return _failure_result("unknown_error", character_code=character_code)
 
 
-def generate_reply(user_text: str, character_code: str | None = None) -> GenerateResult:
+def _server_failure_result(reason: str, character_code: str | None = None, status: int | None = None) -> GenerateResult:
+    context: dict[str, Any] = {"provider": "server", "reason": reason}
+    valid_code = _valid_character_code(character_code)
+    if valid_code:
+        context["characterCode"] = valid_code
+    elif isinstance(character_code, str) and character_code.strip():
+        context["characterCode"] = character_code.strip()
+        context["personaFallback"] = True
+    if status is not None:
+        context["status"] = status
+    return GenerateResult(ok=False, event_type="ai_connection_failed", context=context)
+
+
+def _generate_server_reply(
+    user_text: str,
+    character_code: str | None = None,
+    request_id: str | None = None,
+) -> GenerateResult:
+    body = {
+        "requestId": request_id or "",
+        "characterCode": character_code or "",
+        "message": user_text.strip(),
+    }
+    request = Request(
+        _server_ai_chat_url(),
+        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json; charset=utf-8"},
+        method="POST",
+    )
+
+    try:
+        with urlopen(request, timeout=REQUEST_TIMEOUT_SEC) as response:
+            response_body = response.read().decode("utf-8")
+        response_data = json.loads(response_body)
+        if not isinstance(response_data, dict) or response_data.get("ok") is not True:
+            print("[AiBridge] Server AI response reported failure.")
+            return _server_failure_result("server_error", character_code=character_code)
+        message = response_data.get("message")
+        response_character_code = response_data.get("characterCode")
+        if not isinstance(message, str) or not message.strip():
+            print("[AiBridge] Server AI response did not include usable text.")
+            return _server_failure_result("empty_response", character_code=character_code)
+        context = {
+            "provider": "server",
+            "characterCode": response_character_code if isinstance(response_character_code, str) else character_code,
+        }
+        return GenerateResult(
+            ok=True,
+            event_type="ai_chat_response",
+            message=_trim_reply(message),
+            context=context,
+        )
+    except HTTPError as error:
+        try:
+            detail = error.read().decode("utf-8", errors="replace")
+            parsed = json.loads(detail)
+            reason = parsed.get("error") if isinstance(parsed, dict) else None
+        except (OSError, JSONDecodeError):
+            reason = None
+        print(f"[AiBridge] Server AI HTTP error. status={error.code}")
+        return _server_failure_result(reason or "server_http_error", character_code=character_code, status=error.code)
+    except (TimeoutError, socket.timeout):
+        print("[AiBridge] Server AI request timed out.")
+        return _server_failure_result("timeout", character_code=character_code)
+    except URLError as error:
+        print(f"[AiBridge] Server AI network error. {error}")
+        return _server_failure_result("network_error", character_code=character_code)
+    except JSONDecodeError:
+        print("[AiBridge] Server AI response JSON parsing failed.")
+        return _server_failure_result("parse_error", character_code=character_code)
+    except (KeyError, TypeError, ValueError) as error:
+        print(f"[AiBridge] Server AI response handling failed. {error}")
+        return _server_failure_result("unknown_error", character_code=character_code)
+
+
+def generate_reply(
+    user_text: str,
+    character_code: str | None = None,
+    request_id: str | None = None,
+) -> GenerateResult:
     if PROVIDER == "mock":
         return GenerateResult(
             ok=True,
@@ -241,6 +324,9 @@ def generate_reply(user_text: str, character_code: str | None = None) -> Generat
         _ = build_chat_prompt(user_text, character_code=character_code)
         return _generate_gemini_reply(user_text, character_code=character_code)
 
+    if PROVIDER == "server":
+        return _generate_server_reply(user_text, character_code=character_code, request_id=request_id)
+
     _ = build_chat_prompt(user_text, character_code=character_code)
     return GenerateResult(
         ok=True,
@@ -248,3 +334,4 @@ def generate_reply(user_text: str, character_code: str | None = None) -> Generat
         message=_trim_reply(_mock_reply(user_text, character_code=character_code)),
         context=_persona_context("mock", character_code),
     )
+

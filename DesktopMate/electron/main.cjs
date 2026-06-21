@@ -108,6 +108,12 @@ function isAutoMovementPaused() {
 }
 
 function resolveEventBridgeDir() {
+  const explicitBridgeDir = process.env.DESKTOPMATE_EVENT_BRIDGE_PATH;
+  if (explicitBridgeDir) return explicitBridgeDir;
+
+  const installRoot = process.env.GIGACHAD_INSTALL_ROOT;
+  if (installRoot) return path.join(installRoot, "event-bridge");
+
   const appRoot = app.getAppPath();
   const bridgeDirCandidates = [
     path.join(path.dirname(appRoot), "event-bridge"),
@@ -470,11 +476,19 @@ function listCharacters() {
 function getDesktopMateConfig() {
   const savedConfig = readDesktopMateConfigFile();
   const selectedCharacterCode = resolveSelectedCharacterCode();
+  let savedSelectedCharacterCode = normalizeDialogueCharacterCode(savedConfig.selectedCharacterCode);
+  if (
+    process.env.DESKTOPMATE_CHARACTER_CODE?.trim() &&
+    selectedCharacterCode !== savedSelectedCharacterCode
+  ) {
+    writeDesktopMateConfigFile({ selectedCharacterCode });
+    savedSelectedCharacterCode = selectedCharacterCode;
+  }
   return {
     configVersion: CONFIG_VERSION,
     configPath: getDesktopMateConfigPath(),
     selectedCharacterCode,
-    savedSelectedCharacterCode: normalizeDialogueCharacterCode(savedConfig.selectedCharacterCode),
+    savedSelectedCharacterCode,
     envOverrideActive: Boolean(process.env.DESKTOPMATE_CHARACTER_CODE?.trim()),
     availableCharacters: listCharacters(),
   };

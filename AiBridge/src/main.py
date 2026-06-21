@@ -38,7 +38,7 @@ def build_payload(result: GenerateResult, request_id: str | None = None) -> dict
 
 
 def send_reply_for_text(user_text: str, request_id: str | None = None, character_code: str | None = None) -> bool:
-    result = generate_reply(user_text, character_code=character_code)
+    result = generate_reply(user_text, character_code=character_code, request_id=request_id)
     if result.ok and not result.message:
         print("[AiBridge] Empty response skipped.")
         return False
@@ -58,6 +58,11 @@ def send_reply_for_text(user_text: str, request_id: str | None = None, character
 def _ensure_request_file() -> None:
     REQUEST_FILE.parent.mkdir(parents=True, exist_ok=True)
     REQUEST_FILE.touch(exist_ok=True)
+
+
+def _ensure_bridge_file() -> None:
+    BRIDGE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    BRIDGE_FILE.touch(exist_ok=True)
 
 
 def _is_ai_chat_request(payload: object) -> tuple[str, str, str | None] | None:
@@ -101,13 +106,20 @@ def _handle_request_line(line: str) -> None:
     send_reply_for_text(message, request_id=request_id, character_code=character_code)
 
 
-def watch_request_file(stop_event: threading.Event) -> None:
-    _ensure_request_file()
-    offset = REQUEST_FILE.stat().st_size
-    pending = ""
-    interval_sec = REQUEST_POLL_INTERVAL_MS / 1000
-    print(f"[AiBridge] request_file={REQUEST_FILE}")
-    print(f"[AiBridge] request_poll_interval_ms={REQUEST_POLL_INTERVAL_MS}")
+def watch_request_file(stop_event: threading.Event, ready_event: threading.Event | None = None) -> None:
+    try:
+        _ensure_request_file()
+        _ensure_bridge_file()
+        offset = REQUEST_FILE.stat().st_size
+        pending = ""
+        interval_sec = REQUEST_POLL_INTERVAL_MS / 1000
+        print(f"[AiBridge] request_file={REQUEST_FILE}", flush=True)
+        print(f"[AiBridge] request_poll_interval_ms={REQUEST_POLL_INTERVAL_MS}", flush=True)
+        if ready_event:
+            ready_event.set()
+    except OSError as error:
+        print(f"[AiBridge] Failed to initialize request watcher: {error}", flush=True)
+        return
 
     while not stop_event.is_set():
         try:
@@ -131,7 +143,7 @@ def watch_request_file(stop_event: threading.Event) -> None:
                     else:
                         pending = line
         except OSError as error:
-            print(f"[AiBridge] Request watcher error: {error}")
+            print(f"[AiBridge] Request watcher error: {error}", flush=True)
 
         stop_event.wait(interval_sec)
 
@@ -154,16 +166,26 @@ def run_cli_loop() -> None:
 
 
 def main() -> None:
-    print("[AiBridge] DesktopMate AI bridge started.")
-    print(f"[AiBridge] provider={PROVIDER}")
-    print(f"[AiBridge] bridge_file={BRIDGE_FILE}")
-    print(f"[AiBridge] input_mode={INPUT_MODE}")
+    print("[AiBridge] DesktopMate AI bridge started.", flush=True)
+    print(f"[AiBridge] provider={PROVIDER}", flush=True)
+    print(f"[AiBridge] bridge_file={BRIDGE_FILE}", flush=True)
+    print(f"[AiBridge] input_mode={INPUT_MODE}", flush=True)
 
     stop_event = threading.Event()
+    ready_event = threading.Event()
     watcher_thread: threading.Thread | None = None
     if INPUT_MODE in {"jsonl", "both"}:
-        watcher_thread = threading.Thread(target=watch_request_file, args=(stop_event,), daemon=True)
+        watcher_thread = threading.Thread(target=watch_request_file, args=(stop_event, ready_event), daemon=True)
         watcher_thread.start()
+        if not ready_event.wait(timeout=5):
+            print("[AiBridge] Failed to initialize request watcher.", flush=True)
+            stop_event.set()
+            watcher_thread.join(timeout=1.0)
+            return
+        print("[AiBridge] READY", flush=True)
+    else:
+        _ensure_bridge_file()
+        print("[AiBridge] READY", flush=True)
 
     try:
         if INPUT_MODE in {"cli", "both"}:

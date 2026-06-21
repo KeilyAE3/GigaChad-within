@@ -35,7 +35,16 @@ def _load_env_file(env_path: Path) -> None:
 
 _load_env_file(Path(__file__).resolve().parents[1] / ".env")
 
-PROJECT_ROOT = Path(os.environ.get("AIBRIDGE_PROJECT_ROOT", r"C:\study\jabis"))
+
+def _default_project_root() -> Path:
+    candidate = Path(__file__).resolve().parents[2]
+    if candidate.exists() and candidate.is_dir():
+        return candidate
+    return Path.cwd().resolve()
+
+
+_project_root_env = os.environ.get("AIBRIDGE_PROJECT_ROOT")
+PROJECT_ROOT = Path(_project_root_env).resolve() if _project_root_env else _default_project_root()
 BRIDGE_FILE = Path(
     os.environ.get(
         "AIBRIDGE_BRIDGE_FILE",
@@ -55,7 +64,7 @@ CHARACTER_PROFILE_FILE = Path(
     )
 )
 PROVIDER = os.environ.get("AIBRIDGE_PROVIDER", "mock").strip().lower() or "mock"
-if PROVIDER not in {"mock", "gemini"}:
+if PROVIDER not in {"mock", "gemini", "server"}:
     print(f"[AiBridge] 지원하지 않는 provider입니다: {PROVIDER}. mock으로 대체합니다.")
     PROVIDER = "mock"
 
@@ -79,6 +88,10 @@ GEMINI_BASE_URL = (
 GEMINI_MODEL = (
     os.environ.get("AIBRIDGE_GEMINI_MODEL", "gemini-2.5-flash").strip()
     or "gemini-2.5-flash"
+)
+AIBRIDGE_SERVER_URL = (
+    os.environ.get("AIBRIDGE_SERVER_URL", "http://2243104.dauswc.org").strip()
+    or "http://2243104.dauswc.org"
 )
 
 try:
