@@ -331,6 +331,8 @@ button {
 .focus-toggle,
 .webcam-launch-button,
 .schedule-form button,
+.routine-add-button,
+.routine-form button,
 .settings-ai-chat-actions button,
 .button-row button {
   min-height: 42px;
@@ -439,6 +441,8 @@ button {
 
 .routine-summary,
 .routine-settings,
+.routine-list,
+.routine-form,
 .schedule-list,
 .schedule-form,
 .settings-panel {
@@ -447,6 +451,7 @@ button {
 }
 
 .routine-summary,
+.routine-list,
 .schedule-list {
   max-height: 260px;
   overflow-y: auto;
@@ -564,6 +569,83 @@ button {
   color: #7effe9;
 }
 
+.routine-card.is-disabled {
+  opacity: 0.72;
+}
+
+.routine-card-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.routine-card-main small,
+.routine-empty span {
+  color: #8bb4b5;
+  font-size: 0.86rem;
+}
+
+.routine-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.routine-toggle-button,
+.routine-secondary-button,
+.routine-delete-button {
+  min-height: 34px;
+  border-radius: 8px;
+  padding: 0 10px;
+  color: #d8fbfa;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.routine-toggle-button.is-on {
+  color: #042422;
+  background: #78ffe8;
+}
+
+.routine-delete-button {
+  color: #ffd8d8;
+  background: rgba(255, 126, 126, 0.12);
+}
+
+.routine-delete-button:hover {
+  background: rgba(255, 126, 126, 0.2);
+}
+
+.routine-empty {
+  display: grid;
+  gap: 4px;
+  border-radius: 8px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.routine-form {
+  margin-top: 12px;
+}
+
+.routine-interval-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.routine-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.routine-error {
+  margin: 0;
+  color: #ffd8d8;
+  font-size: 0.86rem;
+}
+
 .schedule-item {
   justify-content: flex-start;
 }
@@ -596,6 +678,7 @@ button {
 }
 
 .schedule-form input,
+.routine-form input,
 .settings-panel input,
 .settings-panel select {
   width: 100%;

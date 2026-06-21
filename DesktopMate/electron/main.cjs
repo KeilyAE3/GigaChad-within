@@ -108,10 +108,29 @@ function resolveAiRequestPath() {
   return path.join(bridgeDir, "ai-requests.jsonl");
 }
 
+const defaultDialogueCharacterCode = "bocchi_gotoh";
+const dialogueCharacterAliases = {
+  bocchi_the_rock: "bocchi_gotoh",
+  zundamon_demo: "zundamon",
+};
+const supportedAiCharacterCodes = new Set(["bocchi_gotoh", "blooky", "zundamon"]);
+
+function normalizeDialogueCharacterCode(characterCode) {
+  const normalized = typeof characterCode === "string" ? characterCode.trim() : "";
+  if (!normalized) return defaultDialogueCharacterCode;
+  return dialogueCharacterAliases[normalized] ?? normalized;
+}
+
+function normalizeAiRequestCharacterCode(characterCode) {
+  const normalized = normalizeDialogueCharacterCode(characterCode);
+  return supportedAiCharacterCodes.has(normalized) ? normalized : defaultDialogueCharacterCode;
+}
+
 function appendAiChatRequest(payload) {
   const rawMessage = typeof payload?.message === "string" ? payload.message.trim() : "";
   const requestId = typeof payload?.requestId === "string" ? payload.requestId.trim() : "";
   const createdAt = typeof payload?.createdAt === "string" ? payload.createdAt : new Date().toISOString();
+  const characterCode = normalizeAiRequestCharacterCode(payload?.characterCode);
 
   if (!rawMessage) {
     return { ok: false, error: "empty_message" };
@@ -129,6 +148,7 @@ function appendAiChatRequest(payload) {
     requestType: "ai_chat_request",
     requestId,
     source: "desktopmate_chat",
+    characterCode,
     message: rawMessage,
     createdAt,
   };
@@ -147,18 +167,6 @@ function appendAiChatRequest(payload) {
 function resolveWorkspacePath(...segments) {
   const appRoot = app.getAppPath();
   return path.join(path.dirname(appRoot), ...segments);
-}
-
-const defaultDialogueCharacterCode = "bocchi_gotoh";
-const dialogueCharacterAliases = {
-  bocchi_the_rock: "bocchi_gotoh",
-  zundamon_demo: "zundamon",
-};
-
-function normalizeDialogueCharacterCode(characterCode) {
-  const normalized = typeof characterCode === "string" ? characterCode.trim() : "";
-  if (!normalized) return defaultDialogueCharacterCode;
-  return dialogueCharacterAliases[normalized] ?? normalized;
 }
 
 function resolveDialogueCharacterCode(requestedCharacterCode) {
