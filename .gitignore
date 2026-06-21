@@ -39,6 +39,7 @@ DesktopMate/dist/
 DesktopMate/.vite/
 DesktopMate/codex-*.txt
 DesktopMate/codex-*.diff
+Launcher/release-extension/
 
 WindowPet_backup/
 WindowPet_backup*/
