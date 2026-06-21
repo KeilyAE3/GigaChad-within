@@ -340,6 +340,154 @@ async function runPackageInstallScript(packageRoot) {
   );
 }
 
+async function listTopLevelEntries(targetDir) {
+  if (!fsSync.existsSync(targetDir)) return [];
+
+  const entries = await fs.readdir(targetDir, { withFileTypes: true });
+  return entries
+    .map((entry) => `${entry.name}${entry.isDirectory() ? "/" : ""}`)
+    .sort((left, right) => left.localeCompare(right));
+}
+
+function entriesDetail(title, entries) {
+  return `${title}\n${entries.length ? entries.join("\n") : "(empty)"}`;
+}
+
+async function withAsarFileAccess(task) {
+  const previousNoAsar = process.noAsar;
+  process.noAsar = true;
+  try {
+    return await task();
+  } finally {
+    process.noAsar = previousNoAsar;
+  }
+}
+
+async function downloadAndUnpackAppPackage() {
+  let tempRoot;
+
+  try {
+    const response = await fetchWithTimeout(appPackageUrl, 180000);
+    if (!response.ok) {
+      return {
+        ok: false,
+        message: `Package download failed. HTTP ${response.status}`,
+        status: response.status,
+      };
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    tempRoot = path.join(app.getPath("temp"), `gigachad-package-${Date.now()}`);
+    const zipPath = path.join(tempRoot, "GigaChad-within.zip");
+    const stagingDir = path.join(tempRoot, "staging");
+    await fs.mkdir(tempRoot, { recursive: true });
+    await fs.writeFile(zipPath, buffer);
+
+    const expandResult = await expandArchive(zipPath, stagingDir);
+    await fs.rm(zipPath, { force: true }).catch(() => {});
+    if (!expandResult.ok) {
+      return {
+        ok: false,
+        message: "Package ZIP extraction failed.",
+        detail: expandResult.stderr || expandResult.stdout,
+      };
+    }
+
+    const packageRoot = await detectPackageRoot(stagingDir);
+    const packageEntries = await listTopLevelEntries(packageRoot);
+    const installDir = appDataInstallDir();
+
+    try {
+      await withAsarFileAccess(async () => {
+        await fs.rm(installDir, { recursive: true, force: true });
+        await fs.mkdir(path.dirname(installDir), { recursive: true });
+        await fs.cp(packageRoot, installDir, { recursive: true });
+      });
+    } catch (error) {
+      const installedEntries = await listTopLevelEntries(installDir);
+      return {
+        ok: false,
+        message: "Package copy to AppData failed before dependency install.",
+        detail: [
+          error?.message ?? String(error),
+          entriesDetail("Detected package root entries:", packageEntries),
+          entriesDetail("Current AppData entries:", installedEntries),
+        ].join("\n\n"),
+        bytes: buffer.length,
+        appStatus: appInstallStatus(),
+      };
+    }
+
+    const installedEntries = await listTopLevelEntries(installDir);
+    return {
+      ok: true,
+      message: "Package files were downloaded, extracted, and copied to AppData. Dependencies were not installed yet.",
+      detail: [
+        `Source URL: ${appPackageUrl}`,
+        entriesDetail("Detected package root entries:", packageEntries),
+        entriesDetail("Installed AppData entries:", installedEntries),
+      ].join("\n\n"),
+      bytes: buffer.length,
+      appStatus: appInstallStatus(),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: "Package download or AppData copy failed.",
+      detail: error?.message ?? String(error),
+      appStatus: appInstallStatus(),
+    };
+  } finally {
+    await removeTempPath(tempRoot);
+  }
+}
+
+async function installAppPackageDependencies() {
+  const installDir = appDataInstallDir();
+  const installedEntries = await listTopLevelEntries(installDir);
+  const installScript = path.join(installDir, "install.ps1");
+
+  if (!fsSync.existsSync(installDir)) {
+    return {
+      ok: false,
+      message: "AppData package folder was not found. Run the package file install step first.",
+      appStatus: appInstallStatus(),
+    };
+  }
+
+  if (!fsSync.existsSync(installScript)) {
+    return {
+      ok: false,
+      message: "install.ps1 was not found in the AppData package. The package copy step is incomplete.",
+      detail: entriesDetail("Current AppData entries:", installedEntries),
+      appStatus: appInstallStatus(),
+    };
+  }
+
+  const installResult = await runPackageInstallScript(installDir);
+  if (!installResult.ok) {
+    return {
+      ok: false,
+      message: "Package files are present, but install.ps1 failed.",
+      detail: [
+        installResult.stderr || installResult.stdout,
+        entriesDetail("Current AppData entries:", installedEntries),
+      ].join("\n\n"),
+      appStatus: appInstallStatus(),
+    };
+  }
+
+  return {
+    ok: true,
+    message: "Dependencies were installed from the bundled wheelhouse.",
+    detail: [
+      installResult.stdout || installResult.stderr || "install.ps1 completed.",
+      entriesDetail("Current AppData entries:", installedEntries),
+    ].join("\n\n"),
+    appStatus: appInstallStatus(),
+  };
+}
+
 async function downloadAndInstallAppPackage() {
   let tempRoot;
 
@@ -372,9 +520,11 @@ async function downloadAndInstallAppPackage() {
 
     const packageRoot = await detectPackageRoot(stagingDir);
     const installDir = appDataInstallDir();
-    await fs.rm(installDir, { recursive: true, force: true });
-    await fs.mkdir(path.dirname(installDir), { recursive: true });
-    await fs.cp(packageRoot, installDir, { recursive: true });
+    await withAsarFileAccess(async () => {
+      await fs.rm(installDir, { recursive: true, force: true });
+      await fs.mkdir(path.dirname(installDir), { recursive: true });
+      await fs.cp(packageRoot, installDir, { recursive: true });
+    });
 
     const installResult = await runPackageInstallScript(installDir);
     if (!installResult.ok) {
@@ -826,6 +976,10 @@ ipcMain.handle("launcher:install-self", (_event, options = {}) =>
 );
 
 ipcMain.handle("launcher:install-app-package", () => downloadAndInstallAppPackage());
+
+ipcMain.handle("launcher:install-app-package-files", () => downloadAndUnpackAppPackage());
+
+ipcMain.handle("launcher:install-app-dependencies", () => installAppPackageDependencies());
 
 ipcMain.handle("launcher:launch-installed-app", () => launchInstalledApp());
 

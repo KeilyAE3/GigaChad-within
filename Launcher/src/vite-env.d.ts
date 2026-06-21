@@ -96,6 +96,8 @@ interface Window {
     getStatus: () => Promise<LauncherStatus>;
     installSelf: (options: { createDesktopShortcut: boolean }) => Promise<ActionResult>;
     installAppPackage: () => Promise<ActionResult>;
+    installAppPackageFiles: () => Promise<ActionResult>;
+    installAppDependencies: () => Promise<ActionResult>;
     launchInstalledApp: () => Promise<ActionResult>;
     runDevelopmentApp: () => Promise<ActionResult>;
     checkPython: () => Promise<PythonStatus>;

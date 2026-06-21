@@ -6,6 +6,7 @@ type DownloadState = Record<DownloadTargetKey, DownloadTestResult | null>;
 type LoadingState = {
   setup: boolean;
   appInstall: boolean;
+  appDependencies: boolean;
   launchApp: boolean;
   devRun: boolean;
   pythonCheck: boolean;
@@ -66,6 +67,7 @@ const initialDownloadState: DownloadState = {
 const initialLoadingState: LoadingState = {
   setup: false,
   appInstall: false,
+  appDependencies: false,
   launchApp: false,
   devRun: false,
   pythonCheck: false,
@@ -153,6 +155,7 @@ function App() {
   const [pythonStatus, setPythonStatus] = useState<PythonStatus | null>(null);
   const [setupResult, setSetupResult] = useState<ActionResult | null>(null);
   const [appInstallResult, setAppInstallResult] = useState<ActionResult | null>(null);
+  const [appDependencyResult, setAppDependencyResult] = useState<ActionResult | null>(null);
   const [launchResult, setLaunchResult] = useState<ActionResult | null>(null);
   const [devRunResult, setDevRunResult] = useState<ActionResult | null>(null);
   const [pythonInstallResult, setPythonInstallResult] = useState<ActionResult | null>(null);
@@ -233,8 +236,17 @@ function App() {
   const handleAppInstallClick = async () => {
     await withLoading("appInstall", async () => {
       setAppInstallResult(null);
-      const result = await window.launcher?.installAppPackage();
+      const result = await window.launcher?.installAppPackageFiles();
       setAppInstallResult(result ?? { ok: false, message: "런처 연결 객체를 찾지 못했습니다." });
+      await refreshStatus();
+    });
+  };
+
+  const handleAppDependencyInstallClick = async () => {
+    await withLoading("appDependencies", async () => {
+      setAppDependencyResult(null);
+      const result = await window.launcher?.installAppDependencies();
+      setAppDependencyResult(result ?? { ok: false, message: "Launcher bridge was not found." });
       await refreshStatus();
     });
   };
@@ -501,11 +513,20 @@ function App() {
                   onClick={handleAppInstallClick}
                   disabled={loading.appInstall}
                 >
-                  {loading.appInstall ? "패키지 설치 중..." : "서버에서 앱 설치/업데이트"}
+                  {loading.appInstall ? "패키지 복사 중..." : "1. 패키지 다운로드/압축 풀기"}
+                </button>
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={handleAppDependencyInstallClick}
+                  disabled={loading.appDependencies}
+                >
+                  {loading.appDependencies ? "의존성 설치 중..." : "2. Python 의존성 설치"}
                 </button>
               </div>
 
               <ResultNotice result={appInstallResult} />
+              <ResultNotice result={appDependencyResult} />
             </article>
           </section>
         )}
