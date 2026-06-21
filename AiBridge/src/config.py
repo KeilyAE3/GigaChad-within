@@ -48,6 +48,12 @@ REQUEST_FILE = Path(
         str(PROJECT_ROOT / "event-bridge" / "ai-requests.jsonl"),
     )
 )
+CHARACTER_PROFILE_FILE = Path(
+    os.environ.get(
+        "AIBRIDGE_CHARACTER_PROFILE_FILE",
+        str(PROJECT_ROOT / "database_by_json" / "character_profile" / "character_profile.json"),
+    )
+)
 PROVIDER = os.environ.get("AIBRIDGE_PROVIDER", "mock").strip().lower() or "mock"
 if PROVIDER not in {"mock", "gemini"}:
     print(f"[AiBridge] 지원하지 않는 provider입니다: {PROVIDER}. mock으로 대체합니다.")

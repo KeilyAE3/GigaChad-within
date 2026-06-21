@@ -14,5 +14,6 @@ class AiChatRequestPayload(TypedDict):
     requestType: str
     requestId: str
     source: NotRequired[str]
+    characterCode: NotRequired[str]
     message: str
     createdAt: NotRequired[str]

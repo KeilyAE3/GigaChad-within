@@ -179,3 +179,45 @@ DesktopMate 입력 UI 연동만 확인할 때는 `AIBRIDGE_INPUT_MODE=jsonl`을 
 - API key 커밋 금지
 - 실제 API key를 README, 코드, `.env.example`에 작성 금지
 - 모델 파일을 DesktopMate 앱 내부에 섞지 말 것
+## 캐릭터별 Persona Prompt
+
+DesktopMate가 `ai-requests.jsonl`에 `characterCode`를 함께 보내면
+AiBridge는 `database_by_json/character_profile/character_profile.json`에서
+같은 `character_code`를 찾아 캐릭터별 system prompt를 생성한다.
+
+요청 예시:
+
+```json
+{
+  "requestType": "ai_chat_request",
+  "requestId": "req-example",
+  "source": "desktopmate_chat",
+  "characterCode": "bocchi_gotoh",
+  "message": "안녕",
+  "createdAt": "2026-06-19T12:00:00.000Z"
+}
+```
+
+지원 캐릭터:
+
+```text
+zundamon
+bocchi_gotoh
+blooky
+```
+
+프로필 파일:
+
+```text
+database_by_json/character_profile/character_profile.json
+```
+
+프로필 파일 경로는 환경 변수로 바꿀 수 있다.
+
+```text
+AIBRIDGE_CHARACTER_PROFILE_FILE=C:\study\jabis\database_by_json\character_profile\character_profile.json
+```
+
+`characterCode`가 없거나 유효하지 않으면 기존 공통 DesktopMate prompt를
+사용한다. 이 경우 AiBridge는 중단되지 않고 응답 context에
+`personaFallback: true`를 포함할 수 있다.
