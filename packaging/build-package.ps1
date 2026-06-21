@@ -48,6 +48,15 @@ foreach ($directoryName in $excludedDirectories) {
     Remove-Item -Recurse -Force
 }
 
+$desktopMateReleaseSource = Join-Path $repoRoot "DesktopMate\release\win-unpacked"
+if (Test-Path $desktopMateReleaseSource) {
+  $desktopMateReleaseTarget = Join-Path $packageRoot "DesktopMate\release\win-unpacked"
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $desktopMateReleaseTarget) | Out-Null
+  Copy-Item $desktopMateReleaseSource $desktopMateReleaseTarget -Recurse -Force
+} else {
+  Write-Warning "DesktopMate release build was not found: $desktopMateReleaseSource"
+}
+
 $excludedFiles = @("*.log", "*.tmp", "*.jsonl", ".env", ".env.local")
 foreach ($filePattern in $excludedFiles) {
   Get-ChildItem $packageRoot -Recurse -File -Force -Filter $filePattern |

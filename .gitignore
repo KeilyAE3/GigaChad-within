@@ -37,6 +37,8 @@ WindowPet_backup*/
 DesktopMate/node_modules/
 DesktopMate/dist/
 DesktopMate/.vite/
+DesktopMate/.npm-cache/
+DesktopMate/release/
 DesktopMate/codex-*.txt
 DesktopMate/codex-*.diff
 Launcher/release-extension/

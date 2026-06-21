@@ -8,7 +8,7 @@
     "dev": "node scripts/dev-electron.cjs",
     "dev:web": "vite",
     "start": "electron .",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build --configLoader native",
     "lint": "eslint .",
     "package": "npm run build && electron-builder --dir",
     "dist:win": "npm run build && electron-builder --win",
