@@ -1886,7 +1886,8 @@ function SettingsWindow() {
                   />
                   <span>
                     <strong>{selectedCharacterDisplayName}</strong>
-                    <small>캐릭터 변경은 설정 저장 후 재시작이 필요합니다.</small>
+                    <small>현재 활성화된 데스크탑 마스코트</small>
+                    <small>말투: {settings.tone} · 크기: {settings.characterSize}px</small>
                   </span>
                 </div>
               </section>
@@ -1933,7 +1934,7 @@ function SettingsWindow() {
                     onClick={() => void applySelectedCharacter()}
                     type="button"
                   >
-                    선택 적용
+                    캐릭터 적용하기
                   </button>
                 </div>
               </section>
