@@ -37,8 +37,8 @@ def build_payload(result: GenerateResult, request_id: str | None = None) -> dict
     return payload
 
 
-def send_reply_for_text(user_text: str, request_id: str | None = None) -> bool:
-    result = generate_reply(user_text)
+def send_reply_for_text(user_text: str, request_id: str | None = None, character_code: str | None = None) -> bool:
+    result = generate_reply(user_text, character_code=character_code)
     if result.ok and not result.message:
         print("[AiBridge] Empty response skipped.")
         return False
@@ -60,7 +60,7 @@ def _ensure_request_file() -> None:
     REQUEST_FILE.touch(exist_ok=True)
 
 
-def _is_ai_chat_request(payload: object) -> tuple[str, str] | None:
+def _is_ai_chat_request(payload: object) -> tuple[str, str, str | None] | None:
     if not isinstance(payload, dict):
         return None
     if payload.get("requestType") != "ai_chat_request":
@@ -75,7 +75,10 @@ def _is_ai_chat_request(payload: object) -> tuple[str, str] | None:
         print("[AiBridge] Ignored ai request without message.")
         return None
 
-    return request_id.strip(), message.strip()
+    character_code = payload.get("characterCode")
+    normalized_character_code = character_code.strip() if isinstance(character_code, str) and character_code.strip() else None
+
+    return request_id.strip(), message.strip(), normalized_character_code
 
 
 def _handle_request_line(line: str) -> None:
@@ -93,9 +96,9 @@ def _handle_request_line(line: str) -> None:
     if request is None:
         return
 
-    request_id, message = request
+    request_id, message, character_code = request
     print(f"[AiBridge] Request received: {request_id}")
-    send_reply_for_text(message, request_id=request_id)
+    send_reply_for_text(message, request_id=request_id, character_code=character_code)
 
 
 def watch_request_file(stop_event: threading.Event) -> None:

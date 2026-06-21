@@ -1,5 +1,14 @@
 from __future__ import annotations
 
+import sys
+
+_SCRIPT_DIR = sys.path[0]
+if _SCRIPT_DIR:
+    sys.path.pop(0)
+import types as _stdlib_types  # noqa: F401  # Load stdlib types before local types.py can shadow it.
+if _SCRIPT_DIR:
+    sys.path.insert(0, _SCRIPT_DIR)
+
 import json
 import socket
 from dataclasses import dataclass
@@ -8,6 +17,7 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from character_profile import get_character_profile
 from config import (
     GEMINI_API_KEY,
     GEMINI_BASE_URL,
@@ -31,30 +41,68 @@ def _trim_reply(text: str) -> str:
     return text.strip()[:MAX_REPLY_CHARS].strip()
 
 
-def _mock_reply(user_text: str) -> str:
+def _valid_character_code(character_code: str | None) -> str | None:
+    profile = get_character_profile(character_code)
+    if profile is None:
+        return None
+    code = profile.get("character_code")
+    return code.strip() if isinstance(code, str) and code.strip() else None
+
+
+def _persona_context(provider: str, character_code: str | None) -> dict[str, Any]:
+    context: dict[str, Any] = {"provider": provider}
+    valid_code = _valid_character_code(character_code)
+    if valid_code:
+        context["characterCode"] = valid_code
+    else:
+        context["personaFallback"] = True
+    return context
+
+
+def _mock_reply(user_text: str, character_code: str | None = None) -> str:
     text = user_text.strip()
+    valid_code = _valid_character_code(character_code)
+
+    if valid_code == "bocchi_gotoh":
+        return f"아, 그... '{text or '음'}' 말이죠. 저라도 괜찮다면 같이 조금씩 해볼게요..."
+    if valid_code == "blooky":
+        return f"{text or '음'}... 괜찮아요... 제가 조용히 곁에 있을게요..."
+    if valid_code == "zundamon":
+        return f"{text or '좋은 생각'}인 것이다! 너무 어렵게 생각하지 말고 같이 해보는 것이다!"
+
     if not text:
-        return "무슨 말을 해야 할지 잠깐 고민했어요. 편하게 한마디만 더 들려주세요."
+        return "무슨 말을 해야 할지 잠깐 고민했어요. 짧게 한마디만 더 들려주세요."
 
     if "집중" in text:
-        return "집중이 잘 안 되는 날도 있어요. 잠깐 쉬었다가 작은 일부터 다시 시작해봐요."
+        return "집중하려는 시도만으로도 이미 좋아요. 작은 일부터 다시 시작해볼까요?"
     if "피곤" in text or "졸" in text:
-        return "몸이 피곤하다고 신호를 보내는 것 같아요. 물 한 모금 마시고 잠깐 눈을 쉬게 해볼까요?"
+        return "몸이 피곤하다는 신호를 보내는 것 같아요. 물 한 모금 마시고 잠깐 쉬어도 괜찮아요."
     if "일정" in text:
-        return "좋아요. 지금은 일정 확인이 필요해 보여요. 가장 가까운 일부터 하나씩 정리해봐요."
+        return "좋아요. 지금은 일정 확인이 필요해 보여요. 가장 가까운 일부터 하나씩 정리해볼게요."
 
-    return f"좋아요. '{text}'에 대해 너무 어렵게 생각하지 말고, 지금 할 수 있는 작은 단계부터 같이 시작해봐요."
+    return f"좋아요. '{text}'에 대해 너무 어렵게 생각하지 말고, 지금 할 수 있는 작은 한 걸음부터 같이 시작해봐요."
 
 
 def _gemini_chat_completions_url() -> str:
     return f"{GEMINI_BASE_URL.rstrip('/')}/chat/completions"
 
 
-def _failure_result(reason: str, status: int | None = None, code: str | None = None) -> GenerateResult:
+def _failure_result(
+    reason: str,
+    status: int | None = None,
+    code: str | None = None,
+    character_code: str | None = None,
+) -> GenerateResult:
     context: dict[str, Any] = {
         "provider": "gemini",
         "reason": reason,
     }
+    valid_code = _valid_character_code(character_code)
+    if valid_code:
+        context["characterCode"] = valid_code
+    elif isinstance(character_code, str) and character_code.strip():
+        context["characterCode"] = character_code.strip()
+        context["personaFallback"] = True
     if status is not None:
         context["status"] = status
     if code:
@@ -110,30 +158,30 @@ def _gemini_error_detail(detail: str) -> tuple[str | None, str]:
     return normalized_code, normalized_message
 
 
-def _http_failure_result(status: int, detail: str) -> GenerateResult:
+def _http_failure_result(status: int, detail: str, character_code: str | None = None) -> GenerateResult:
     code, message = _gemini_error_detail(detail)
     normalized = f"{code or ''} {message}".lower()
 
     if status in {400, 401, 403} and ("key" in normalized or "auth" in normalized or "permission" in normalized):
-        return _failure_result("invalid_api_key", status=status, code=code or "invalid_api_key")
+        return _failure_result("invalid_api_key", status=status, code=code or "invalid_api_key", character_code=character_code)
 
     if status == 429 and "quota" in normalized:
-        return _failure_result("quota_exceeded", status=status, code=code or "quota_exceeded")
+        return _failure_result("quota_exceeded", status=status, code=code or "quota_exceeded", character_code=character_code)
 
     if status == 429:
-        return _failure_result("rate_limited", status=status, code=code or "rate_limited")
+        return _failure_result("rate_limited", status=status, code=code or "rate_limited", character_code=character_code)
 
-    return _failure_result("http_error", status=status, code=code)
+    return _failure_result("http_error", status=status, code=code, character_code=character_code)
 
 
-def _generate_gemini_reply(user_text: str) -> GenerateResult:
+def _generate_gemini_reply(user_text: str, character_code: str | None = None) -> GenerateResult:
     if not GEMINI_API_KEY:
         print("[AiBridge] AIBRIDGE_GEMINI_API_KEY is not set. Sending ai_connection_failed.")
-        return _failure_result("missing_api_key", code="missing_api_key")
+        return _failure_result("missing_api_key", code="missing_api_key", character_code=character_code)
 
     body = {
         "model": GEMINI_MODEL,
-        "messages": build_gemini_chat_messages(user_text),
+        "messages": build_gemini_chat_messages(user_text, character_code=character_code),
     }
     request = Request(
         _gemini_chat_completions_url(),
@@ -152,12 +200,12 @@ def _generate_gemini_reply(user_text: str) -> GenerateResult:
         text = _extract_gemini_text(response_data)
         if not text:
             print("[AiBridge] Gemini response did not include usable text.")
-            return _failure_result("empty_response")
+            return _failure_result("empty_response", character_code=character_code)
         return GenerateResult(
             ok=True,
             event_type="ai_chat_response",
             message=_trim_reply(text),
-            context={"provider": "gemini"},
+            context=_persona_context("gemini", character_code),
         )
     except HTTPError as error:
         try:
@@ -165,36 +213,38 @@ def _generate_gemini_reply(user_text: str) -> GenerateResult:
         except OSError:
             detail = str(error)
         print(f"[AiBridge] Gemini HTTP error. status={error.code}")
-        return _http_failure_result(error.code, detail[:300])
+        return _http_failure_result(error.code, detail[:300], character_code=character_code)
     except (TimeoutError, socket.timeout):
         print("[AiBridge] Gemini request timed out.")
-        return _failure_result("timeout")
+        return _failure_result("timeout", character_code=character_code)
     except URLError as error:
         print(f"[AiBridge] Gemini network error. {error}")
-        return _failure_result("network_error")
+        return _failure_result("network_error", character_code=character_code)
     except JSONDecodeError:
         print("[AiBridge] Gemini response JSON parsing failed.")
-        return _failure_result("parse_error")
+        return _failure_result("parse_error", character_code=character_code)
     except (KeyError, TypeError, ValueError) as error:
         print(f"[AiBridge] Gemini response handling failed. {error}")
-        return _failure_result("unknown_error")
+        return _failure_result("unknown_error", character_code=character_code)
 
 
-def generate_reply(user_text: str) -> GenerateResult:
+def generate_reply(user_text: str, character_code: str | None = None) -> GenerateResult:
     if PROVIDER == "mock":
         return GenerateResult(
             ok=True,
             event_type="ai_chat_response",
-            message=_trim_reply(_mock_reply(user_text)),
+            message=_trim_reply(_mock_reply(user_text, character_code=character_code)),
+            context=_persona_context("mock", character_code),
         )
 
     if PROVIDER == "gemini":
-        _ = build_chat_prompt(user_text)
-        return _generate_gemini_reply(user_text)
+        _ = build_chat_prompt(user_text, character_code=character_code)
+        return _generate_gemini_reply(user_text, character_code=character_code)
 
-    _ = build_chat_prompt(user_text)
+    _ = build_chat_prompt(user_text, character_code=character_code)
     return GenerateResult(
         ok=True,
         event_type="ai_chat_response",
-        message=_trim_reply(_mock_reply(user_text)),
+        message=_trim_reply(_mock_reply(user_text, character_code=character_code)),
+        context=_persona_context("mock", character_code),
     )
