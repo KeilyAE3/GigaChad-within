@@ -256,7 +256,7 @@ function buildDesktopMateEnvironment(extra = {}) {
 }
 
 function resolveAiBridgeProvider() {
-  return process.env.AIBRIDGE_PROVIDER === "server" ? "server" : "mock";
+  return app.isPackaged ? "server" : "mock";
 }
 
 function buildAiBridgeEnvironment(paths) {
