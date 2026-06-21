@@ -10,23 +10,46 @@
     "start": "electron .",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "package": "npm run build && electron-builder --dir",
+    "dist:win": "npm run build && electron-builder --win",
     "test": "vitest run"
   },
   "dependencies": {
-    "electron": "^30.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^5.0.0",
     "@eslint/js": "^9.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "electron": "^30.0.0",
+    "electron-builder": "^26.15.3",
     "eslint": "^9.0.0",
     "eslint-plugin-react-hooks": "^5.0.0",
     "eslint-plugin-react-refresh": "^0.4.0",
     "typescript": "^5.8.0",
     "typescript-eslint": "^8.0.0",
     "vitest": "^3.0.0"
+  },
+  "build": {
+    "appId": "com.gigachadwithin.desktopmate",
+    "productName": "DesktopMate",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "src/assets/**/*",
+      "src/characters/**/*",
+      "src/data/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "dir"
+      ]
+    }
   }
 }

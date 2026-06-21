@@ -103,6 +103,7 @@ export type RoutineSettings = {
 
 export type UserSettings = {
   characterSize: number;
+  angerSizeReactionEnabled: boolean;
   tone: Tone;
   focusMode: boolean;
   routines: RoutineSettings;
@@ -119,8 +120,18 @@ export type ScheduleItem = {
 
 export type RoutineReminder = {
   id: string;
-  type: ReminderType;
+  type?: ReminderType;
   title: string;
   message: string;
   createdAt: number;
+};
+
+export type RoutineItem = {
+  id: string;
+  title: string;
+  intervalMinutes: number;
+  enabled: boolean;
+  nextTriggerAt: string;
+  createdAt: string;
+  updatedAt: string;
 };
