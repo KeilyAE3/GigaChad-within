@@ -97,7 +97,7 @@ def _handle_request_line(line: str) -> None:
         return
 
     request_id, message, character_code = request
-    print(f"[AiBridge] Request received: {request_id}")
+    print(f"[AiBridge] Request received requestId={request_id} request_file={REQUEST_FILE} bridge_file={BRIDGE_FILE}")
     send_reply_for_text(message, request_id=request_id, character_code=character_code)
 
 
