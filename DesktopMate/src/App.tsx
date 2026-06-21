@@ -70,6 +70,9 @@ const EXTERNAL_WS_URL = "ws://127.0.0.1:12393/client-ws";
 const ENABLE_BROWSER_TTS = false;
 const aiChatDraftStorageKey = "desktopmate:ai-chat:draft";
 const aiChatPendingRequestStorageKey = "desktopmate:ai-chat:pending-request-id";
+const aiChatPendingRequestCreatedAtStorageKey = "desktopmate:ai-chat:pending-request-created-at";
+const AI_CHAT_RESPONSE_TIMEOUT_MS = 15_000;
+const aiChatTimeoutMessage = "AI 응답 시간이 초과되었습니다. AiBridge 실행 상태를 확인해 주세요.";
 const activeCharacterCodeStorageKey = "desktopmate:active-character-code";
 const defaultAiCharacterCode = "bocchi_gotoh";
 const routineStorageKey = "desktopmate:routines";
@@ -629,8 +632,48 @@ function writeStorageString(key: string, value: string) {
   }
 }
 
+function readStorageNumber(key: string) {
+  const value = readStorageString(key);
+  if (!value) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function clearStoredAiPendingRequest() {
+  writeStorageString(aiChatPendingRequestStorageKey, "");
+  writeStorageString(aiChatPendingRequestCreatedAtStorageKey, "");
+}
+
+function readStoredAiPendingRequest() {
+  const requestId = readStorageString(aiChatPendingRequestStorageKey);
+  if (!requestId) return null;
+
+  const createdAtMs = readStorageNumber(aiChatPendingRequestCreatedAtStorageKey);
+  if (!createdAtMs) {
+    clearStoredAiPendingRequest();
+    return null;
+  }
+
+  const elapsedMs = Date.now() - createdAtMs;
+  if (elapsedMs >= AI_CHAT_RESPONSE_TIMEOUT_MS) {
+    clearStoredAiPendingRequest();
+    return null;
+  }
+
+  return {
+    requestId,
+    createdAtMs,
+    remainingMs: Math.max(0, AI_CHAT_RESPONSE_TIMEOUT_MS - elapsedMs),
+  };
+}
+
 function getRequestIdFromPayload(payload: MateEventPayload) {
   return typeof payload.context?.requestId === "string" ? payload.context.requestId : null;
+}
+
+function getAiConnectionFailureMessage(payload: MateEventPayload) {
+  const reason = typeof payload.context?.reason === "string" ? payload.context.reason : "";
+  return reason ? `AI 응답 생성에 실패했습니다. (${reason})` : "AI 응답 생성에 실패했습니다.";
 }
 
 function readActiveCharacterCode() {
@@ -659,18 +702,18 @@ function useActiveCharacterCode() {
 
 function useAiChatController(characterCode: string) {
   const characterCodeRef = useRef(characterCode || defaultAiCharacterCode);
+  const [initialPending] = useState(() => readStoredAiPendingRequest());
   const [aiInput, setAiInputState] = useState(() => readStorageString(aiChatDraftStorageKey));
-  const [pendingRequestId, setPendingRequestIdState] = useState<string | null>(() => {
-    const saved = readStorageString(aiChatPendingRequestStorageKey);
-    return saved || null;
-  });
+  const [pendingRequestId, setPendingRequestIdState] = useState<string | null>(initialPending?.requestId ?? null);
   const [aiStatus, setAiStatus] = useState<AiChatPanelStatus>(() =>
-    readStorageString(aiChatPendingRequestStorageKey) ? "waiting" : "idle",
+    initialPending ? "waiting" : "idle",
   );
   const [aiStatusText, setAiStatusText] = useState(() =>
-    readStorageString(aiChatPendingRequestStorageKey) ? "응답을 기다리는 중..." : "",
+    initialPending ? "응답을 기다리는 중..." : "",
   );
   const pendingRequestIdRef = useRef<string | null>(pendingRequestId);
+  const pendingRequestCreatedAtRef = useRef<number | null>(initialPending?.createdAtMs ?? null);
+  const responseTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     characterCodeRef.current = characterCode || defaultAiCharacterCode;
@@ -681,15 +724,51 @@ function useAiChatController(characterCode: string) {
     writeStorageString(aiChatDraftStorageKey, value);
   }, []);
 
-  const setPendingRequestId = useCallback((requestId: string | null) => {
+  const clearResponseTimeout = useCallback(() => {
+    if (responseTimeoutRef.current !== null) {
+      window.clearTimeout(responseTimeoutRef.current);
+      responseTimeoutRef.current = null;
+    }
+  }, []);
+
+  const setPendingRequest = useCallback((requestId: string | null, createdAtMs?: number) => {
     pendingRequestIdRef.current = requestId;
     setPendingRequestIdState(requestId);
-    writeStorageString(aiChatPendingRequestStorageKey, requestId ?? "");
+    if (requestId) {
+      const nextCreatedAtMs = createdAtMs ?? Date.now();
+      pendingRequestCreatedAtRef.current = nextCreatedAtMs;
+      writeStorageString(aiChatPendingRequestCreatedAtStorageKey, String(nextCreatedAtMs));
+      writeStorageString(aiChatPendingRequestStorageKey, requestId);
+    } else {
+      pendingRequestCreatedAtRef.current = null;
+      clearStoredAiPendingRequest();
+    }
   }, []);
+
+  const scheduleResponseTimeout = useCallback(
+    (requestId: string, delayMs = AI_CHAT_RESPONSE_TIMEOUT_MS) => {
+      clearResponseTimeout();
+      responseTimeoutRef.current = window.setTimeout(() => {
+        if (pendingRequestIdRef.current !== requestId) return;
+        console.warn("[AI Chat] response timeout", { requestId });
+        setPendingRequest(null);
+        setAiStatus("error");
+        setAiStatusText(aiChatTimeoutMessage);
+      }, Math.max(0, delayMs));
+    },
+    [clearResponseTimeout, setPendingRequest],
+  );
 
   useEffect(() => {
     pendingRequestIdRef.current = pendingRequestId;
   }, [pendingRequestId]);
+
+  useEffect(() => {
+    if (initialPending?.requestId) {
+      scheduleResponseTimeout(initialPending.requestId, initialPending.remainingMs);
+    }
+    return clearResponseTimeout;
+  }, [clearResponseTimeout, initialPending, scheduleResponseTimeout]);
 
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -701,9 +780,25 @@ function useAiChatController(characterCode: string) {
         pendingRequestIdRef.current = nextPending;
         setPendingRequestIdState(nextPending);
         if (nextPending) {
+          const createdAtMs = readStorageNumber(aiChatPendingRequestCreatedAtStorageKey);
+          if (!createdAtMs) {
+            clearStoredAiPendingRequest();
+            clearResponseTimeout();
+            return;
+          }
+          const elapsedMs = Date.now() - createdAtMs;
+          if (elapsedMs >= AI_CHAT_RESPONSE_TIMEOUT_MS) {
+            clearStoredAiPendingRequest();
+            clearResponseTimeout();
+            return;
+          }
+          pendingRequestCreatedAtRef.current = createdAtMs;
+          scheduleResponseTimeout(nextPending, AI_CHAT_RESPONSE_TIMEOUT_MS - elapsedMs);
           setAiStatus("waiting");
           setAiStatusText("응답을 기다리는 중...");
         } else if (aiStatus !== "error") {
+          clearResponseTimeout();
+          pendingRequestCreatedAtRef.current = null;
           setAiStatus("idle");
           setAiStatusText("");
         }
@@ -711,17 +806,31 @@ function useAiChatController(characterCode: string) {
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
-  }, [aiStatus]);
+  }, [aiStatus, clearResponseTimeout, scheduleResponseTimeout]);
 
   const handleMateEvent = useCallback(
     (payload: MateEventPayload) => {
+      const isAiResponseEvent = payload.eventType === "ai_chat_response" || payload.eventType === "ai_connection_failed";
       const requestId = getRequestIdFromPayload(payload);
+      if (isAiResponseEvent && !requestId) {
+        console.warn("[AI Chat] response event ignored because requestId is missing.", {
+          eventType: payload.eventType,
+          source: payload.source,
+        });
+        return;
+      }
       if (!requestId || requestId !== pendingRequestIdRef.current) return;
-      setPendingRequestId(null);
-      setAiStatus("idle");
-      setAiStatusText("응답을 받았어요.");
+      clearResponseTimeout();
+      setPendingRequest(null);
+      if (payload.eventType === "ai_connection_failed") {
+        setAiStatus("error");
+        setAiStatusText(getAiConnectionFailureMessage(payload));
+      } else {
+        setAiStatus("idle");
+        setAiStatusText("응답을 받았어요.");
+      }
     },
-    [setPendingRequestId],
+    [clearResponseTimeout, setPendingRequest],
   );
 
   useEffect(() => {
@@ -756,11 +865,13 @@ function useAiChatController(characterCode: string) {
 
       if (!result?.ok) {
         setAiStatus("error");
-        setAiStatusText(result?.error ?? "요청을 저장하지 못했어요.");
+        setAiStatusText("AI 요청을 저장하지 못했습니다.");
         return;
       }
 
-      setPendingRequestId(requestId);
+      const createdAtMs = Date.now();
+      setPendingRequest(requestId, createdAtMs);
+      scheduleResponseTimeout(requestId);
       setAiInput("");
       setAiStatus("waiting");
       setAiStatusText("응답을 기다리는 중...");
@@ -768,7 +879,7 @@ function useAiChatController(characterCode: string) {
       setAiStatus("error");
       setAiStatusText(error instanceof Error ? error.message : "요청 전송에 실패했어요.");
     }
-  }, [aiInput, aiStatus, setAiInput, setPendingRequestId]);
+  }, [aiInput, aiStatus, scheduleResponseTimeout, setAiInput, setPendingRequest]);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>) => {

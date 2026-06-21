@@ -196,6 +196,7 @@ function appendAiChatRequest(payload) {
     const requestPath = resolveAiRequestPath();
     fs.mkdirSync(path.dirname(requestPath), { recursive: true });
     fs.appendFileSync(requestPath, `${JSON.stringify(request)}\n`, "utf8");
+    console.info("[AI Chat] request appended", { requestId, requestFile: requestPath });
     return { ok: true, requestId };
   } catch (error) {
     console.warn("[AiChatRequest] Failed to append AI request.", error);
@@ -969,6 +970,20 @@ class FileEventAdapter {
 }
 
 function sendMateEvent(payload) {
+  if (payload?.eventType === "ai_chat_response" || payload?.eventType === "ai_connection_failed") {
+    const requestId = payload?.context?.requestId;
+    if (typeof requestId === "string" && requestId.trim()) {
+      console.info("[AI Chat] response received", {
+        requestId,
+        source: payload.source,
+      });
+    } else {
+      console.warn("[AI Chat] response event is missing requestId", {
+        eventType: payload.eventType,
+        source: payload.source,
+      });
+    }
+  }
   if (!mateWindow || mateWindow.isDestroyed()) return;
   mateWindow.webContents.send("mate:event", payload);
 }
