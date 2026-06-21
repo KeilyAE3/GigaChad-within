@@ -5,10 +5,14 @@ export type MateEvent =
   | { type: "idle" }
   | { type: "walk" }
   | { type: "sit" }
+  | { type: "kira" }
+  | { type: "sleepy_no_face" }
+  | { type: "wake_up" }
   | { type: "reach-wall"; wall: Extract<SurfaceType, "wall-left" | "wall-right"> }
   | { type: "crawl-wall"; wall: Extract<SurfaceType, "wall-left" | "wall-right"> }
   | { type: "cling-wall" }
   | { type: "fall" }
+  | { type: "landing" }
   | { type: "drag" }
   | { type: "talk" }
   | { type: "focus"; enabled: boolean };
@@ -17,10 +21,14 @@ export const mateAnimationStates: MateState[] = [
   "idle",
   "walk",
   "sit",
+  "kira",
+  "sleepy_no_face",
+  "wake_up",
   "crawl-wall-left",
   "crawl-wall-right",
   "cling-wall",
   "fall",
+  "landing",
   "drag",
   "talk",
   "focus",
@@ -51,6 +59,10 @@ export function transitionMateState(snapshot: MateSnapshot, event: MateEvent): M
 
   if (event.type === "fall") {
     return { ...snapshot, state: "fall", surfaceType: "floor" };
+  }
+
+  if (event.type === "landing") {
+    return { ...snapshot, state: "landing", surfaceType: "floor" };
   }
 
   if (event.type === "drag") {

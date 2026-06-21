@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties, type PointerEventHandler } from "react";
 import {
-  characterAnimationManifest,
+  getCharacterAnimationManifest,
   getAnimationDefinition,
   getAnimationKeys,
   isAnimationAvailable,
+  resolveEventAnimationKey,
+  resolveCharacterFramePath,
 } from "../engine/mateAnimationRegistry";
 import { stateToAnimationKey } from "../engine/stateMachine";
 import type { MateDirection, MateState, SurfaceType } from "../types";
@@ -11,6 +13,7 @@ import type { MateDirection, MateState, SurfaceType } from "../types";
 type AnimationKey = string;
 
 type DesktopMateProps = {
+  characterCode: string;
   state: MateState;
   direction: MateDirection;
   surfaceType: SurfaceType;
@@ -25,10 +28,8 @@ type DesktopMateProps = {
 
 const pngModules = import.meta.glob(
   [
-    "../assets/character/*.png",
-    "../assets/character/idle/*.png",
-    "../assets/character/drag/*.png",
-    "../assets/character/events/*.png",
+    "../assets/character/bocchi_gotoh/**/*.png",
+    "../assets/character/blooky/**/*.png",
   ],
   {
     eager: true,
@@ -39,8 +40,6 @@ const pngModules = import.meta.glob(
 const frameSources = Object.fromEntries(
   Object.entries(pngModules).map(([path, source]) => [path.replace("../assets/character/", ""), source]),
 ) as Record<string, string>;
-
-const animationKeys = new Set(getAnimationKeys());
 
 const fallbackFrame = `data:image/svg+xml;utf8,${encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
@@ -77,6 +76,24 @@ const eventAnimationAliases: Record<string, AnimationKey> = {
   turtle_neck: "angry_turtle_neck",
   posture_bad: "angry_turtle_neck",
   neck_forward: "angry_turtle_neck",
+  head_down: "head_down",
+  head_down_detected: "head_down",
+  focus_low_motion: "focus",
+  water_drink: "happy",
+  drink_completed: "happy",
+  water_drinking: "happy",
+  drink_water: "happy",
+  happy: "happy",
+  game_detected: "dance",
+  dancegame_detected: "dance",
+  screen_context_detected: "look_around",
+  app_detected: "look_around",
+  character_touch_head: "shy",
+  head_touch: "shy",
+  character_touch_body: "surprised",
+  body_touch: "surprised",
+  character_touch_legs: "pout",
+  leg_touch: "pout",
   character_touch: "kira",
 };
 
@@ -84,25 +101,28 @@ type MateStyleProperties = CSSProperties & {
   translate?: string;
 };
 
-function getAnimationKey(state: MateState, visualEvent?: string | null): AnimationKey {
+function getAnimationKey(characterCode: string, state: MateState, visualEvent?: string | null): AnimationKey {
+  const animationKeys = new Set(getAnimationKeys(characterCode));
   if (state === "drag" || state === "fall" || state === "focus") {
     const animationKey = stateToAnimationKey(state);
-    return animationKeys.has(animationKey) && isAnimationAvailable(animationKey) ? animationKey : "idle";
+    return animationKeys.has(animationKey) && isAnimationAvailable(characterCode, animationKey) ? animationKey : "idle";
   }
 
   if (visualEvent) {
-    const eventAnimationKey = eventAnimationAliases[visualEvent];
-    if (eventAnimationKey && animationKeys.has(eventAnimationKey) && isAnimationAvailable(eventAnimationKey)) {
+    const eventAnimationKey = resolveEventAnimationKey(characterCode, eventAnimationAliases[visualEvent] ?? visualEvent);
+    if (eventAnimationKey && animationKeys.has(eventAnimationKey) && isAnimationAvailable(characterCode, eventAnimationKey)) {
       return eventAnimationKey;
     }
   }
 
   const animationKey = stateToAnimationKey(state);
-  return animationKeys.has(animationKey) && isAnimationAvailable(animationKey) ? animationKey : "idle";
+  if (animationKeys.has(animationKey) && isAnimationAvailable(characterCode, animationKey)) return animationKey;
+  if (animationKeys.has("wait") && isAnimationAvailable(characterCode, "wait")) return "wait";
+  return "idle";
 }
 
-function getPresentationState(state: MateState, animationKey: AnimationKey): MateState {
-  if (!isAnimationAvailable(stateToAnimationKey(state)) && animationKey === "idle") return "idle";
+function getPresentationState(characterCode: string, state: MateState, animationKey: AnimationKey): MateState {
+  if (!isAnimationAvailable(characterCode, stateToAnimationKey(state)) && animationKey === "idle") return "idle";
   return state;
 }
 
@@ -119,11 +139,18 @@ function shouldFlipFrame(direction: MateDirection, state: MateState, surfaceType
   return direction === -1;
 }
 
-function getFrameSource(frameName: string) {
-  return frameSources[frameName] ?? frameSources["idle/idle.png"] ?? frameSources["idle_1.png"] ?? fallbackFrame;
+function getFrameSource(characterCode: string, frameName: string) {
+  const manifest = getCharacterAnimationManifest(characterCode);
+  const idleAnimation = manifest.animations.idle;
+  const idleFrame =
+    Array.isArray(idleAnimation) ? idleAnimation[0] : idleAnimation && "frames" in idleAnimation ? idleAnimation.frames?.[0] : undefined;
+  const idleFrameName = typeof idleFrame === "string" ? idleFrame : typeof idleFrame?.src === "string" ? idleFrame.src : undefined;
+  const resolvedIdleFrameName = idleFrameName ? resolveCharacterFramePath(characterCode, idleFrameName) : undefined;
+  return frameSources[frameName] ?? (resolvedIdleFrameName ? frameSources[resolvedIdleFrameName] : undefined) ?? fallbackFrame;
 }
 
 export function DesktopMate({
+  characterCode,
   state,
   direction,
   surfaceType,
@@ -135,8 +162,8 @@ export function DesktopMate({
   onPointerCancel,
   onPointerUp,
 }: DesktopMateProps) {
-  const animationKey = getAnimationKey(state, visualEvent);
-  const animationDefinition = useMemo(() => getAnimationDefinition(animationKey), [animationKey]);
+  const animationKey = getAnimationKey(characterCode, state, visualEvent);
+  const animationDefinition = useMemo(() => getAnimationDefinition(characterCode, animationKey), [animationKey, characterCode]);
   const frames = animationDefinition.frames;
   const [frameIndex, setFrameIndex] = useState(0);
 
@@ -160,15 +187,15 @@ export function DesktopMate({
   }, [animationDefinition.loop, frameIndex, frames]);
 
   const currentFrame = frames[Math.min(frameIndex, frames.length - 1)] ?? frames[0];
-  const frameName = currentFrame?.src ?? "idle/idle.png";
-  const imageUrl = getFrameSource(frameName);
+  const frameName = currentFrame?.src ?? resolveCharacterFramePath(characterCode, "idle/idle.png");
+  const imageUrl = getFrameSource(characterCode, frameName);
   const visualOffset = currentFrame?.visualOffset;
-  const presentationState = getPresentationState(state, animationKey);
+  const presentationState = getPresentationState(characterCode, state, animationKey);
   const presentationSurfaceType = presentationState === state ? surfaceType : "floor";
 
   return (
     <button
-      aria-label={`${characterAnimationManifest.name} mascot`}
+      aria-label={`${getCharacterAnimationManifest(characterCode).name} mascot`}
       className={[
         "mate",
         "image-mate",

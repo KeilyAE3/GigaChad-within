@@ -45,6 +45,10 @@ const EVENT_FALLBACKS: Record<string, MateEventDefaults> = {
     targetState: "talk",
     message: "물 마시기 완료! 잘했어요.",
   },
+  water_drink: {
+    targetState: "talk",
+    message: "물 마시기 완료! 잘했어요.",
+  },
   character_touch_head: {
     targetState: "talk",
   },

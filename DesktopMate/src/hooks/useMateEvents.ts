@@ -6,16 +6,26 @@ type UseMateEventsOptions = {
   say: (message: string, source: "event" | "touch") => void;
   setMateState: (state: MateState, durationMs?: number) => void;
   setVisualEvent?: (eventType: string, durationMs?: number) => void;
+  handlePresenceEvent?: (eventType: string) => boolean;
 };
 
-export function useMateEvents({ say, setMateState, setVisualEvent }: UseMateEventsOptions) {
+function getVisualEventType(result: MateEventResult) {
+  const { payload } = result;
+  if (payload.eventType === "character_touch" && payload.zone) {
+    return `character_touch_${payload.zone}`;
+  }
+  return payload.eventType;
+}
+
+export function useMateEvents({ say, setMateState, setVisualEvent, handlePresenceEvent }: UseMateEventsOptions) {
   useEffect(() => {
     return subscribeMateEvents((result: MateEventResult) => {
       if (!result.accepted || result.reason === "reset") return;
 
-      setVisualEvent?.(result.payload.eventType, result.resolvedDurationMs);
+      setVisualEvent?.(getVisualEventType(result), result.resolvedDurationMs);
 
-      if (result.resolvedState) {
+      const presenceHandled = handlePresenceEvent?.(result.payload.eventType) ?? false;
+      if (result.resolvedState && !presenceHandled) {
         setMateState(result.resolvedState, result.resolvedDurationMs);
       }
 
@@ -23,5 +33,5 @@ export function useMateEvents({ say, setMateState, setVisualEvent }: UseMateEven
         say(result.resolvedMessage, result.payload.eventType === "character_touch" ? "touch" : "event");
       }
     });
-  }, [say, setMateState, setVisualEvent]);
+  }, [handlePresenceEvent, say, setMateState, setVisualEvent]);
 }

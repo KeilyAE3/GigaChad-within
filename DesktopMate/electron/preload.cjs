@@ -28,11 +28,20 @@ contextBridge.exposeInMainWorld("desktopMate", {
   holdReaction(payload) {
     ipcRenderer.send("mate:hold-reaction", payload);
   },
+  setPresenceMode(payload) {
+    ipcRenderer.send("mate:set-presence", payload);
+  },
   launchWebcamModule() {
     return ipcRenderer.invoke("webcam:launch");
   },
   stopWebcamModule() {
     return ipcRenderer.invoke("webcam:stop");
+  },
+  showWebcamPreview() {
+    return ipcRenderer.invoke("webcam:preview-show");
+  },
+  hideWebcamPreview() {
+    return ipcRenderer.invoke("webcam:preview-hide");
   },
   loadDialogueDatabase(options) {
     return ipcRenderer.invoke("dialogue-db:load", options);
@@ -54,5 +63,20 @@ contextBridge.exposeInMainWorld("desktopMate", {
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on("mate:event", listener);
     return () => ipcRenderer.removeListener("mate:event", listener);
+  },
+});
+
+contextBridge.exposeInMainWorld("desktopMateConfig", {
+  getConfig() {
+    return ipcRenderer.invoke("desktopmate:get-config");
+  },
+  listCharacters() {
+    return ipcRenderer.invoke("desktopmate:list-characters");
+  },
+  selectCharacter(characterCode) {
+    return ipcRenderer.invoke("desktopmate:set-selected-character", characterCode);
+  },
+  restartApp() {
+    return ipcRenderer.invoke("desktopmate:restart-app");
   },
 });

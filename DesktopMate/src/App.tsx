@@ -35,7 +35,6 @@ import {
   settingsStorageKey,
   shouldNotifySchedule,
   secondsUntilSchedule,
-  toneLabels,
 } from "./reminders";
 import type {
   MateEventPayload,
@@ -45,7 +44,6 @@ import type {
   RoutineItem,
   RoutineReminder,
   ScheduleItem,
-  Tone,
   UserSettings,
 } from "./types";
 
@@ -53,6 +51,13 @@ const TOUCH_MOVE_THRESHOLD_PX = 6;
 const CHARACTER_SIZE_MIN = 72;
 const CHARACTER_SIZE_MAX = 360;
 const CHARACTER_SIZE_STEP = 4;
+const ANGER_SCALE_START = 60;
+const ANGER_SCALE_MAX_SCORE = 100;
+const ANGER_SCALE_MAX_MULTIPLIER = 1.5;
+const ANGER_SCALE_EMA_ALPHA = 0.2;
+const ANGER_SCALE_DEAD_ZONE = 0.01;
+const ANGER_SCALE_MIN_HOLD_MS = 2000;
+const ANGER_SCALE_UPDATE_INTERVAL_MS = 250;
 const MATE_WINDOW_MIN_SIZE = { width: 260, height: 240 };
 const MATE_WINDOW_PADDING = { x: 48, y: 190 };
 const MATE_WINDOW_EDGE = { right: 24, bottom: 14 };
@@ -484,6 +489,10 @@ function loadSettings(): UserSettings {
   return {
     ...nextSettings,
     characterSize: clampCharacterSize(nextSettings.characterSize),
+    angerSizeReactionEnabled:
+      typeof nextSettings.angerSizeReactionEnabled === "boolean"
+        ? nextSettings.angerSizeReactionEnabled
+        : defaultSettings.angerSizeReactionEnabled,
   };
 }
 
@@ -521,6 +530,70 @@ function clampRatio(value: number) {
 function clampCharacterSize(value: number) {
   if (!Number.isFinite(value)) return defaultSettings.characterSize;
   return Math.min(CHARACTER_SIZE_MAX, Math.max(CHARACTER_SIZE_MIN, Math.round(value)));
+}
+
+function clampAngerScore(value: number) {
+  if (!Number.isFinite(value)) return ANGER_SCALE_START;
+  return Math.min(ANGER_SCALE_MAX_SCORE, Math.max(0, value));
+}
+
+function getScoreValue(scores: CharacterScores, scoreCode: string, fallback: number) {
+  const value = scores[scoreCode];
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function calculateAngerScale(smoothedAnger: number): number {
+  const normalized = Math.max(
+    0,
+    Math.min(1, (smoothedAnger - ANGER_SCALE_START) / (ANGER_SCALE_MAX_SCORE - ANGER_SCALE_START)),
+  );
+
+  return 1 + normalized * (ANGER_SCALE_MAX_MULTIPLIER - 1);
+}
+
+function useAngerSizeScale(angerScore: number, enabled: boolean) {
+  const normalizedAnger = clampAngerScore(angerScore);
+  const initialScale = enabled ? calculateAngerScale(normalizedAnger) : 1;
+  const [appliedScale, setAppliedScale] = useState(initialScale);
+  const angerRef = useRef(normalizedAnger);
+  const smoothedAngerRef = useRef(normalizedAnger);
+  const appliedScaleRef = useRef(initialScale);
+  const lastScaleChangedAtRef = useRef(0);
+
+  useEffect(() => {
+    angerRef.current = normalizedAnger;
+  }, [normalizedAnger]);
+
+  useEffect(() => {
+    if (!enabled) {
+      smoothedAngerRef.current = angerRef.current;
+      appliedScaleRef.current = 1;
+      lastScaleChangedAtRef.current = 0;
+      setAppliedScale(1);
+      return undefined;
+    }
+
+    const timer = window.setInterval(() => {
+      const nextSmoothedAnger =
+        smoothedAngerRef.current * (1 - ANGER_SCALE_EMA_ALPHA) + angerRef.current * ANGER_SCALE_EMA_ALPHA;
+      smoothedAngerRef.current = nextSmoothedAnger;
+
+      const nextScale = calculateAngerScale(nextSmoothedAnger);
+      const currentScale = appliedScaleRef.current;
+      if (Math.abs(nextScale - currentScale) < ANGER_SCALE_DEAD_ZONE) return;
+
+      const now = Date.now();
+      if (lastScaleChangedAtRef.current > 0 && now - lastScaleChangedAtRef.current < ANGER_SCALE_MIN_HOLD_MS) return;
+
+      appliedScaleRef.current = nextScale;
+      lastScaleChangedAtRef.current = now;
+      setAppliedScale(nextScale);
+    }, ANGER_SCALE_UPDATE_INTERVAL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [enabled]);
+
+  return appliedScale;
 }
 
 function getTouchZone(clickRatioY: number): MateTouchZone {
@@ -817,6 +890,9 @@ function MateWindow() {
   const [selectedCharacterCode, setSelectedCharacterCode] = useState(defaultCharacterCode);
   const [characterScores, setCharacterScores] = useState<CharacterScores>({});
   const [trackedStates, setTrackedStates] = useState<CharacterTrackedStates>({});
+  const angerScore = getScoreValue(characterScores, "anger", 50);
+  const angerSizeScale = useAngerSizeScale(angerScore, settings.angerSizeReactionEnabled);
+  const renderedMateSize = settings.characterSize * angerSizeScale;
   useAiChatController(activeCharacterCode);
   const [activeSpeech, setActiveSpeech] = useState<ActiveSpeech | null>({
     message: "오늘도 같이 있어요.",
@@ -1289,8 +1365,8 @@ function MateWindow() {
   }, [toast]);
 
   useEffect(() => {
-    window.desktopMate?.updateLayout?.(getStableMateLayout(settings.characterSize));
-  }, [settings.characterSize]);
+    window.desktopMate?.updateLayout?.(getStableMateLayout(renderedMateSize));
+  }, [renderedMateSize]);
 
   function handleMateClick() {
     if (suppressClickRef.current || snapshot.state === "drag") {
@@ -1399,7 +1475,7 @@ function MateWindow() {
   return (
     <main
       className="mate-overlay"
-      style={{ "--mate-size": `${settings.characterSize}px` } as MateWindowCssProperties}
+      style={{ "--mate-size": `${renderedMateSize}px` } as MateWindowCssProperties}
     >
       {activeSpeech && !settings.focusMode && <SpeechBubble message={activeSpeech.message} />}
       {toast && <div className="quiet-toast overlay-toast">{toast}</div>}
@@ -1411,7 +1487,7 @@ function MateWindow() {
         onPointerMove={handlePointerMove}
         onPointerCancel={handlePointerCancel}
         onPointerUp={handlePointerUp}
-        size={settings.characterSize}
+        size={renderedMateSize}
         state={snapshot.state}
         surfaceType={snapshot.surfaceType}
         visualEvent={visualEvent}
@@ -1862,34 +1938,41 @@ function SettingsWindow() {
                 </div>
               </section>
 
-              <section className="panel-section settings-panel">
-                <div className="section-heading">
-                  <h2>크기와 말투</h2>
-                  <span>{settings.characterSize}px</span>
-                </div>
-                <div className="basic-controls">
-                  <label>
-                    캐릭터 크기
+	              <section className="panel-section settings-panel">
+	                <div className="section-heading">
+	                  <h2>표시 설정</h2>
+	                  <span>{settings.characterSize}px</span>
+	                </div>
+	                <div className="basic-controls">
+	                  <label>
+	                    캐릭터 크기
                     <input
                       max={CHARACTER_SIZE_MAX}
                       min={CHARACTER_SIZE_MIN}
                       onChange={(event) => updateSettings({ characterSize: clampCharacterSize(Number(event.target.value)) })}
                       step={CHARACTER_SIZE_STEP}
                       type="range"
-                      value={settings.characterSize}
-                    />
-                  </label>
-                  <label>
-                    말투
-                    <select onChange={(event) => updateSettings({ tone: event.target.value as Tone })} value={settings.tone}>
-                      {Object.entries(toneLabels).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <small>기본 대사와 알림 문구의 표현 방식을 조절합니다.</small>
-                  </label>
+	                      value={settings.characterSize}
+	                    />
+	                  </label>
+	                  <div className="setting-toggle-row">
+	                    <span>
+	                      <strong>화남에 따른 크기 반응</strong>
+	                      <small>화남 수치가 높아지면 현재 설정한 크기를 기준으로 캐릭터가 조금 커집니다.</small>
+                    </span>
+                    <button
+                      aria-pressed={settings.angerSizeReactionEnabled}
+                      className={`switch-button ${settings.angerSizeReactionEnabled ? "is-on" : ""}`}
+                      onClick={() =>
+                        updateSettings({
+                          angerSizeReactionEnabled: !settings.angerSizeReactionEnabled,
+                        })
+                      }
+                      type="button"
+                    >
+                      {settings.angerSizeReactionEnabled ? "ON" : "OFF"}
+                    </button>
+                  </div>
                 </div>
               </section>
             </>
@@ -2187,13 +2270,13 @@ function SettingsWindow() {
                 </p>
               </section>
               <section className="panel-section danger-zone">
-                <div className="section-heading">
-                  <h2>위험 영역</h2>
-                  <span>주의</span>
-                </div>
-                <p className="settings-description">
-                  설정 초기화는 캐릭터 크기, 말투, 집중 모드 값을 기본값으로 되돌립니다. 루틴, 일정, 선택 캐릭터는 유지됩니다.
-                </p>
+	                <div className="section-heading">
+	                  <h2>위험 영역</h2>
+	                  <span>주의</span>
+	                </div>
+	                <p className="settings-description">
+	                  설정 초기화는 캐릭터 크기, 집중 모드 값을 기본값으로 되돌립니다. 루틴, 일정, 선택 캐릭터는 유지됩니다.
+	                </p>
                 <button className="reset-button danger-button" onClick={() => setSettings(defaultSettings)} type="button">
                   설정 초기화
                 </button>

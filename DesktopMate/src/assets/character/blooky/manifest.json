@@ -1,0 +1,84 @@
+{
+  "name": "Blooky",
+  "defaultScale": 1,
+  "anchor": { "x": 64, "y": 128 },
+  "frameSize": { "width": 128, "height": 128 },
+  "animations": {
+    "idle": ["blooky/idle/idle_1.png"],
+    "walk": [
+      "blooky/walk/walk_1.png",
+      "blooky/walk/walk_2.png",
+      "blooky/walk/walk_3.png",
+      "blooky/walk/walk_4.png"
+    ],
+    "sit": [
+      "blooky/sit/sit_1.png",
+      "blooky/sit/sit_2.png",
+      "blooky/sit/sit_3.png",
+      "blooky/sit/sit_4.png",
+      "blooky/sit/sit_5.png",
+      "blooky/sit/sit_6.png",
+      "blooky/sit/sit_7.png",
+      "blooky/sit/sit_8.png"
+    ],
+    "wait": [
+      "blooky/wait/wait_1.png",
+      "blooky/wait/wait_2.png",
+      "blooky/wait/wait_3.png",
+      "blooky/wait/wait_4.png"
+    ],
+    "drag": ["blooky/drag/grab_1.png"],
+    "fall": ["blooky/fall/fall_1.png"],
+    "landing": {
+      "loop": false,
+      "next": "idle",
+      "frames": ["blooky/landing/landing_1.png", "blooky/landing/landing_2.png"]
+    },
+    "talk": ["blooky/wait/wait_1.png"],
+    "focus": ["blooky/wait/wait_1.png"],
+    "surprised": ["blooky/surprised/surprised_1.png"],
+    "greeting_wave": ["blooky/surprised/surprised_1.png"],
+    "jump_hand_up": ["blooky/surprised/surprised_1.png"],
+    "sleepy_no_face": ["blooky/sit/sit_1.png"],
+    "wake_up": {
+      "loop": false,
+      "next": "idle",
+      "frames": ["blooky/sit/sit_8.png", "blooky/sit/sit_4.png", "blooky/idle/idle_1.png"]
+    },
+    "angry_turtle_neck": ["blooky/surprised/surprised_1.png"],
+    "kira": ["blooky/surprised/surprised_1.png"]
+  },
+  "eventAliases": {
+    "greeting_wave": "surprised",
+    "jump_hand_up": "surprised",
+    "sleepy_no_face": "sit",
+    "long_user_absence": "sit",
+    "angry_turtle_neck": "surprised",
+    "head_down": "sit",
+    "surprised_face_close": "surprised",
+    "user_returned": "surprised",
+    "grab_click": "drag",
+    "character_touch_head": "surprised",
+    "character_touch_body": "surprised",
+    "character_touch_legs": "surprised",
+    "character_touch": "surprised"
+  },
+  "fps": {
+    "idle": 1,
+    "walk": 5,
+    "sit": 6,
+    "wait": 4,
+    "drag": 1,
+    "fall": 1,
+    "landing": 5,
+    "talk": 4,
+    "focus": 1,
+    "surprised": 1,
+    "greeting_wave": 1,
+    "jump_hand_up": 1,
+    "sleepy_no_face": 4,
+    "wake_up": 3,
+    "angry_turtle_neck": 1,
+    "kira": 1
+  }
+}

@@ -80,6 +80,8 @@ button {
   background: transparent;
   transform-origin: 50% 100%;
   transition:
+    width 600ms ease-out,
+    height 600ms ease-out,
     filter 160ms ease,
     opacity 160ms ease,
     translate 180ms ease-out;
@@ -940,6 +942,19 @@ button {
   gap: 6px;
   color: #b8d8d8;
   font-size: 0.92rem;
+}
+
+.setting-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.setting-toggle-row span {
+  display: grid;
+  gap: 4px;
 }
 
 .reset-button {

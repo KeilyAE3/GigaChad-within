@@ -2,10 +2,14 @@ export type MateState =
   | "idle"
   | "walk"
   | "sit"
+  | "kira"
+  | "sleepy_no_face"
+  | "wake_up"
   | "crawl-wall-left"
   | "crawl-wall-right"
   | "cling-wall"
   | "fall"
+  | "landing"
   | "drag"
   | "talk"
   | "focus";
@@ -99,6 +103,7 @@ export type RoutineSettings = {
 
 export type UserSettings = {
   characterSize: number;
+  angerSizeReactionEnabled: boolean;
   tone: Tone;
   focusMode: boolean;
   routines: RoutineSettings;
