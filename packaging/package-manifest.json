@@ -11,6 +11,7 @@
     "wheelhouse": "wheelhouse"
   },
   "entrypoints": {
+    "desktopMate": "DesktopMate/release/win-unpacked/DesktopMate.exe",
     "aiBridge": "AiBridge/src/main.py",
     "webcamPose": "webcam_inbeom/posemodel.py",
     "voiceInput": "webcam_inbeom/test.py"

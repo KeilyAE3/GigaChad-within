@@ -1,6 +1,9 @@
 param(
   [string]$OutputDir = "release-packages",
-  [string]$PackageName = "GigaChad-within-package"
+  [string]$PackageName = "GigaChad-within-package",
+  [string]$TargetPythonVersion = "3.11",
+  [string]$TargetPythonAbi = "cp311",
+  [string]$TargetPythonPlatform = "win_amd64"
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,6 +13,12 @@ $stagingRoot = Join-Path $repoRoot ".package-staging"
 $packageRoot = Join-Path $stagingRoot $PackageName
 $outputRoot = Join-Path $repoRoot $OutputDir
 $zipPath = Join-Path $outputRoot "$PackageName.zip"
+$desktopMateReleaseSource = Join-Path $repoRoot "DesktopMate\release\win-unpacked"
+$desktopMateExe = Join-Path $desktopMateReleaseSource "DesktopMate.exe"
+
+if (-not (Test-Path $desktopMateExe)) {
+  throw "DesktopMate packaged executable was not found. Run the following command first:`n`ncd DesktopMate`nnpm run package"
+}
 
 if (Test-Path $stagingRoot) {
   Remove-Item $stagingRoot -Recurse -Force
@@ -48,6 +57,15 @@ foreach ($directoryName in $excludedDirectories) {
     Remove-Item -Recurse -Force
 }
 
+$desktopMateReleaseTarget = Join-Path $packageRoot "DesktopMate\release\win-unpacked"
+New-Item -ItemType Directory -Force -Path $desktopMateReleaseTarget | Out-Null
+Copy-Item (Join-Path $desktopMateReleaseSource "*") $desktopMateReleaseTarget -Recurse -Force
+
+$desktopMatePackagedExe = Join-Path $desktopMateReleaseTarget "DesktopMate.exe"
+if (-not (Test-Path $desktopMatePackagedExe)) {
+  throw "DesktopMate packaged executable was not copied into the package staging directory."
+}
+
 $excludedFiles = @("*.log", "*.tmp", "*.jsonl", ".env", ".env.local")
 foreach ($filePattern in $excludedFiles) {
   Get-ChildItem $packageRoot -Recurse -File -Force -Filter $filePattern |
@@ -74,10 +92,29 @@ if ($pythonCommand) {
   $pythonArgs = @()
 }
 
-& $pythonExe @pythonArgs -m pip download `
-  --dest $wheelhousePath `
-  --only-binary=:all: `
-  -r (Join-Path $packageRoot "python-runtime-requirements.txt")
+$pipDownloadArgs = @(
+  "-m",
+  "pip",
+  "download",
+  "--dest",
+  $wheelhousePath,
+  "--only-binary=:all:",
+  "--platform",
+  $TargetPythonPlatform,
+  "--python-version",
+  $TargetPythonVersion,
+  "--implementation",
+  "cp",
+  "--abi",
+  $TargetPythonAbi,
+  "-r",
+  (Join-Path $packageRoot "python-runtime-requirements.txt")
+)
+
+& $pythonExe @pythonArgs @pipDownloadArgs
+if ($LASTEXITCODE -ne 0) {
+  throw "Failed to download Python runtime wheels for CPython $TargetPythonVersion ($TargetPythonAbi, $TargetPythonPlatform)."
+}
 
 if (Test-Path $zipPath) {
   Remove-Item $zipPath -Force

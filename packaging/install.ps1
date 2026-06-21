@@ -1,5 +1,6 @@
 param(
-  [string]$PackageRoot = $PSScriptRoot
+  [string]$PackageRoot = $PSScriptRoot,
+  [string]$PythonVersion = "3.11"
 )
 
 $ErrorActionPreference = "Stop"
@@ -19,7 +20,7 @@ if (-not (Test-Path $wheelhousePath)) {
 $pythonCommand = Get-Command py -ErrorAction SilentlyContinue
 if ($pythonCommand) {
   $pythonExe = "py"
-  $pythonArgs = @("-3")
+  $pythonArgs = @("-$PythonVersion")
 } else {
   $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
   if (-not $pythonCommand) {
@@ -27,6 +28,11 @@ if ($pythonCommand) {
   }
   $pythonExe = "python"
   $pythonArgs = @()
+}
+
+& $pythonExe @pythonArgs --version | Out-Null
+if ($LASTEXITCODE -ne 0) {
+  throw "Python $PythonVersion was not found. Install Python $PythonVersion first, then run this installer again."
 }
 
 if (-not (Test-Path $venvPath)) {
