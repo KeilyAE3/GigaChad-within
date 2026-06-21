@@ -1,4 +1,5 @@
-import { FormEvent, KeyboardEvent, PointerEvent, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+﻿import { FormEvent, KeyboardEvent, PointerEvent, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { defaultCharacterCode } from "./characters/characterCatalog";
 import { DesktopMate } from "./components/DesktopMate";
 import { SpeechBubble } from "./components/SpeechBubble";
 import {
@@ -104,6 +105,17 @@ type WebcamLaunchResult = {
   searchedPaths?: string[];
 };
 
+type WebcamPreviewCommandResult =
+  | {
+      ok: true;
+      command: "SHOW" | "HIDE";
+      message?: string;
+    }
+  | {
+      ok: false;
+      error: string;
+    };
+
 type DialogueDatabaseLoadResult =
   | {
       ok: true;
@@ -143,6 +155,29 @@ type AiChatRequestResult =
     };
 
 type AiChatPanelStatus = "idle" | "sending" | "waiting" | "error";
+type SettingsPage = "character" | "routines" | "input" | "ai" | "app";
+type RoutineScheduleTab = "routines" | "schedules";
+
+type AvailableCharacter = {
+  characterCode: string;
+  displayName: string;
+  enabled: boolean;
+  previewFrame?: string;
+  unavailableReason?: string;
+};
+
+type DesktopMateConfig = {
+  configVersion: number;
+  configPath: string;
+  selectedCharacterCode: string;
+  savedSelectedCharacterCode: string;
+  envOverrideActive: boolean;
+  availableCharacters: AvailableCharacter[];
+};
+
+type SelectCharacterResult =
+  | { ok: true; selectedCharacterCode: string; restartMode: "automatic" | "manual"; config: DesktopMateConfig }
+  | { ok: false; error: string; characterCode?: string; config?: DesktopMateConfig };
 
 type DialogueDatabasePayload = {
   scoreTypes?: unknown;
@@ -185,15 +220,43 @@ declare global {
       setFocusMode?: (enabled: boolean) => void;
       setInteraction?: (payload: { state: Extract<MateState, "talk">; durationMs: number }) => void;
       holdReaction?: (payload: { durationMs: number }) => void;
+      setPresenceMode?: (payload: { mode: "normal" | "user_absent" | "return_wait" | "waking_up" }) => void;
       launchWebcamModule?: () => Promise<WebcamLaunchResult>;
       stopWebcamModule?: () => Promise<WebcamLaunchResult>;
+      showWebcamPreview?: () => Promise<WebcamPreviewCommandResult>;
+      hideWebcamPreview?: () => Promise<WebcamPreviewCommandResult>;
       loadDialogueDatabase?: (options?: { characterCode?: string }) => Promise<DialogueDatabaseLoadResult>;
       sendAiChatRequest?: (payload: AiChatRequestInput) => Promise<AiChatRequestResult>;
       onWebcamStatus?: (callback: (payload: WebcamLaunchResult) => void) => () => void;
       onSnapshot?: (callback: (snapshot: MateSnapshot) => void) => () => void;
       onMateEvent?: (callback: (payload: MateEventPayload) => void) => () => void;
     };
+    desktopMateConfig?: {
+      getConfig: () => Promise<DesktopMateConfig>;
+      listCharacters: () => Promise<AvailableCharacter[]>;
+      selectCharacter: (characterCode: string) => Promise<SelectCharacterResult>;
+      restartApp: () => Promise<{ ok: boolean; restartMode?: "automatic" | "manual"; reason?: string }>;
+    };
   }
+}
+
+const characterPreviewModules = import.meta.glob(
+  [
+    "./assets/character/bocchi_gotoh/**/*.png",
+    "./assets/character/blooky/**/*.png",
+  ],
+  {
+    eager: true,
+    import: "default",
+  },
+) as Record<string, string>;
+
+const characterPreviewSources = Object.fromEntries(
+  Object.entries(characterPreviewModules).map(([path, source]) => [path.replace("./assets/character/", ""), source]),
+) as Record<string, string>;
+
+function getCharacterPreviewSource(frameName: string | undefined) {
+  return (frameName ? characterPreviewSources[frameName] : undefined) ?? characterPreviewSources["bocchi_gotoh/idle/idle.png"] ?? "";
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -467,8 +530,8 @@ function getTouchZone(clickRatioY: number): MateTouchZone {
 }
 
 function getTouchMessage(zone: MateTouchZone) {
-  if (zone === "head") return "헤헤...";
-  if (zone === "body") return "불렀어?";
+  if (zone === "head") return "으헤...";
+  if (zone === "body") return "깜짝이야!";
   return "앗, 간지러워!";
 }
 
@@ -749,8 +812,9 @@ function MateWindow() {
   const [routineItems, setRoutineItems] = useStoredRoutines();
   const activeCharacterCode = useActiveCharacterCode();
   const mateController = useMateController(settings.focusMode);
-  const { cancelDrag, drag, holdReaction, setState, snapshot, talk } = mateController;
+  const { cancelDrag, drag, handlePresenceEvent, holdReaction, setState, snapshot, talk } = mateController;
   const [visualEvent, setVisualEvent] = useState<string | null>(null);
+  const [selectedCharacterCode, setSelectedCharacterCode] = useState(defaultCharacterCode);
   const [characterScores, setCharacterScores] = useState<CharacterScores>({});
   const [trackedStates, setTrackedStates] = useState<CharacterTrackedStates>({});
   useAiChatController(activeCharacterCode);
@@ -849,6 +913,8 @@ function MateWindow() {
 
   const emitAndApplyScoreUpdates = useCallback(
     (payload: MateEventPayload) => {
+      if (settings.focusMode) return undefined;
+
       const payloadWithCurrentScores = {
         ...payload,
         scores: characterScoresRef.current,
@@ -860,7 +926,7 @@ function MateWindow() {
       }
       return result;
     },
-    [applyScoreUpdatesForPayload, updateTrackedStatesForPayload],
+    [applyScoreUpdatesForPayload, settings.focusMode, updateTrackedStatesForPayload],
   );
 
   useEffect(() => {
@@ -962,6 +1028,8 @@ function MateWindow() {
   );
 
   const showVisualEvent = useCallback((eventType: string, durationMs = 2200) => {
+    if (settings.focusMode) return;
+
     if (visualEventTimerRef.current !== null) {
       window.clearTimeout(visualEventTimerRef.current);
     }
@@ -972,7 +1040,22 @@ function MateWindow() {
       setVisualEvent(null);
       visualEventTimerRef.current = null;
     }, visualDurationMs);
-  }, [holdReaction]);
+  }, [holdReaction, settings.focusMode]);
+
+  const clearEventPresentation = useCallback(() => {
+    if (speechTimerRef.current !== null) {
+      window.clearTimeout(speechTimerRef.current);
+      speechTimerRef.current = null;
+    }
+    if (visualEventTimerRef.current !== null) {
+      window.clearTimeout(visualEventTimerRef.current);
+      visualEventTimerRef.current = null;
+    }
+    activeSpeechRef.current = null;
+    setActiveSpeech(null);
+    setVisualEvent(null);
+    setToast("");
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -986,6 +1069,11 @@ function MateWindow() {
   }, []);
 
   useEffect(() => {
+    if (!settings.focusMode) return;
+    clearEventPresentation();
+  }, [clearEventPresentation, settings.focusMode]);
+
+  useEffect(() => {
     if (!activeSpeech || activeSpeech.source !== "idle" || speechTimerRef.current !== null) return;
     const timer = window.setTimeout(() => {
       if (activeSpeechRef.current?.source === "idle") {
@@ -997,6 +1085,7 @@ function MateWindow() {
   }, [activeSpeech]);
 
   useMateEvents({
+    handlePresenceEvent,
     say,
     setMateState: setState,
     setVisualEvent: showVisualEvent,
@@ -1004,10 +1093,19 @@ function MateWindow() {
 
   useEffect(() => {
     let disposed = false;
+    window.desktopMateConfig?.getConfig?.()
+      .then((config) => {
+        if (!disposed) setSelectedCharacterCode(config.selectedCharacterCode);
+      })
+      .catch((error) => {
+        console.warn("[DesktopMateConfig] Failed to load renderer config.", error);
+      });
+
     window.desktopMate?.loadDialogueDatabase?.()
       .then((result) => {
         if (disposed) return;
         if (result.ok && setDialogueDatabaseData(result.data, result.source, { characterCode: result.characterCode })) {
+          setSelectedCharacterCode(result.characterCode);
           const scoreTypes = getScoreTypesFromDialogueData(result.data);
           const scoreUpdateConditions = getScoreUpdateConditionsFromDialogueData(result.data);
           const stateTypes = getStateTypesFromDialogueData(result.data);
@@ -1306,6 +1404,7 @@ function MateWindow() {
       {activeSpeech && !settings.focusMode && <SpeechBubble message={activeSpeech.message} />}
       {toast && <div className="quiet-toast overlay-toast">{toast}</div>}
       <DesktopMate
+        characterCode={selectedCharacterCode}
         direction={snapshot.direction}
         onClick={handleMateClick}
         onPointerDown={handlePointerDown}
@@ -1330,6 +1429,7 @@ function SettingsWindow() {
   const [formTitle, setFormTitle] = useState("");
   const [formTime, setFormTime] = useState("10:30");
   const [formLead, setFormLead] = useState(60);
+  const [isScheduleFormOpen, setIsScheduleFormOpen] = useState(false);
   const [routineEditingId, setRoutineEditingId] = useState<string | null>(null);
   const [routineTitle, setRoutineTitle] = useState("");
   const [routineInterval, setRoutineInterval] = useState(50);
@@ -1339,6 +1439,16 @@ function SettingsWindow() {
   const [isStoppingWebcam, setIsStoppingWebcam] = useState(false);
   const [webcamLaunchStatus, setWebcamLaunchStatus] = useState<WebcamLaunchResult | null>(null);
   const aiChat = useAiChatController(activeCharacterCode);
+  const [webcamPreviewVisible, setWebcamPreviewVisible] = useState(false);
+  const [isSendingWebcamPreviewCommand, setIsSendingWebcamPreviewCommand] = useState(false);
+  const [webcamPreviewStatusMessage, setWebcamPreviewStatusMessage] = useState("");
+  const [webcamPreviewStatusOk, setWebcamPreviewStatusOk] = useState<boolean | null>(null);
+  const [desktopMateConfig, setDesktopMateConfig] = useState<DesktopMateConfig | null>(null);
+  const [characterDraftCode, setCharacterDraftCode] = useState(defaultCharacterCode);
+  const [characterStatusMessage, setCharacterStatusMessage] = useState("");
+  const [isApplyingCharacter, setIsApplyingCharacter] = useState(false);
+  const [settingsPage, setSettingsPage] = useState<SettingsPage>("character");
+  const [routineScheduleTab, setRoutineScheduleTab] = useState<RoutineScheduleTab>("routines");
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -1350,8 +1460,35 @@ function SettingsWindow() {
       setWebcamLaunchStatus(status);
       setIsLaunchingWebcam(status.status === "launching");
       setIsStoppingWebcam(status.status === "stopping");
+      if (status.status !== "running" && status.status !== "launching") {
+        setWebcamPreviewVisible(false);
+        setWebcamPreviewStatusOk(null);
+      }
     });
   }, []);
+
+  useEffect(() => {
+    let disposed = false;
+    window.desktopMateConfig?.getConfig?.()
+      .then((config) => {
+        if (disposed) return;
+        setDesktopMateConfig(config);
+        setCharacterDraftCode(config.selectedCharacterCode);
+      })
+      .catch(() => {
+        if (!disposed) setCharacterStatusMessage("캐릭터 설정을 불러오지 못했습니다.");
+      });
+
+    return () => {
+      disposed = true;
+    };
+  }, []);
+
+  const selectedCharacterDisplayName =
+    desktopMateConfig?.availableCharacters.find((character) => character.characterCode === desktopMateConfig.selectedCharacterCode)?.displayName ??
+    desktopMateConfig?.selectedCharacterCode ??
+    defaultCharacterCode;
+  const isWebcamRunning = webcamLaunchStatus?.status === "running";
 
   function updateSettings(next: Partial<UserSettings>) {
     setSettings((current) => ({ ...current, ...next }));
@@ -1449,6 +1586,54 @@ function SettingsWindow() {
     setRoutineDeleteConfirmId(null);
   }
 
+  async function applySelectedCharacter() {
+    if (!desktopMateConfig || characterDraftCode === desktopMateConfig.selectedCharacterCode) {
+      setCharacterStatusMessage("이미 선택한 캐릭터입니다.");
+      return;
+    }
+
+    const selectedCharacter = desktopMateConfig.availableCharacters.find((character) => character.characterCode === characterDraftCode);
+    if (!selectedCharacter || !selectedCharacter.enabled) {
+      setCharacterStatusMessage("선택할 수 없는 캐릭터입니다.");
+      return;
+    }
+
+    const restartNotice = desktopMateConfig.envOverrideActive
+      ? "환경변수가 설정되어 있으면 저장값보다 환경변수 캐릭터가 우선 적용됩니다."
+      : "변경 사항은 DesktopMate를 다시 시작한 뒤 적용됩니다.";
+    const confirmed = window.confirm(`캐릭터를 ${selectedCharacter.displayName}로 변경합니다.\n${restartNotice}`);
+    if (!confirmed) return;
+
+    setIsApplyingCharacter(true);
+    setCharacterStatusMessage("캐릭터 설정을 저장하는 중입니다...");
+
+    try {
+      const result = await window.desktopMateConfig?.selectCharacter?.(characterDraftCode);
+      if (!result?.ok) {
+        setCharacterStatusMessage("캐릭터 설정을 저장하지 못했습니다.");
+        return;
+      }
+
+      setDesktopMateConfig(result.config);
+      if (result.restartMode === "manual") {
+        setCharacterStatusMessage(
+          `캐릭터 설정이 저장되었습니다. 개발 모드에서는 DesktopMate를 종료하고 npm run dev를 다시 실행해야 적용됩니다. 다음 실행 시 적용: ${selectedCharacter.displayName}`,
+        );
+        return;
+      }
+
+      setCharacterStatusMessage("캐릭터 설정을 저장했습니다. DesktopMate를 다시 시작합니다...");
+      const restartResult = await window.desktopMateConfig?.restartApp?.();
+      if (!restartResult?.ok) {
+        setCharacterStatusMessage("캐릭터 설정은 저장되었지만 자동 다시 시작을 실행하지 못했습니다.");
+      }
+    } catch (error) {
+      setCharacterStatusMessage(error instanceof Error ? `캐릭터 변경 실패: ${error.message}` : "캐릭터 변경 실패");
+    } finally {
+      setIsApplyingCharacter(false);
+    }
+  }
+
   function handleScheduleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!formTitle.trim() || !formTime) return;
@@ -1464,6 +1649,7 @@ function SettingsWindow() {
       },
     ]);
     setFormTitle("");
+    setIsScheduleFormOpen(false);
   }
 
   function deleteScheduleItem(id: string) {
@@ -1472,6 +1658,9 @@ function SettingsWindow() {
 
   async function handleLaunchWebcamModule() {
     setIsLaunchingWebcam(true);
+    setWebcamPreviewVisible(false);
+    setWebcamPreviewStatusMessage("");
+    setWebcamPreviewStatusOk(null);
     setWebcamLaunchStatus({
       ok: true,
       status: "launching",
@@ -1500,6 +1689,9 @@ function SettingsWindow() {
 
   async function handleStopWebcamModule() {
     setIsStoppingWebcam(true);
+    setWebcamPreviewVisible(false);
+    setWebcamPreviewStatusMessage("");
+    setWebcamPreviewStatusOk(null);
     setWebcamLaunchStatus({
       ok: true,
       status: "stopping",
@@ -1526,257 +1718,488 @@ function SettingsWindow() {
     }
   }
 
+  async function sendWebcamPreviewCommand(visible: boolean) {
+    if (!isWebcamRunning) {
+      setWebcamPreviewStatusMessage("웹캠 모듈이 실행 중이 아닙니다.");
+      setWebcamPreviewStatusOk(false);
+      return;
+    }
+
+    setIsSendingWebcamPreviewCommand(true);
+    try {
+      const result = visible
+        ? await window.desktopMate?.showWebcamPreview?.()
+        : await window.desktopMate?.hideWebcamPreview?.();
+
+      if (!result?.ok) {
+        setWebcamPreviewStatusMessage(result?.error ?? "카메라 화면 명령을 전송하지 못했습니다.");
+        setWebcamPreviewStatusOk(false);
+        return;
+      }
+
+      setWebcamPreviewVisible(visible);
+      setWebcamPreviewStatusMessage(result.message ?? (visible ? "카메라 화면을 표시했습니다." : "카메라 화면을 숨겼습니다."));
+      setWebcamPreviewStatusOk(true);
+    } catch (error) {
+      setWebcamPreviewStatusMessage(error instanceof Error ? error.message : "카메라 화면 명령을 전송하지 못했습니다.");
+      setWebcamPreviewStatusOk(false);
+    } finally {
+      setIsSendingWebcamPreviewCommand(false);
+    }
+  }
+
   return (
     <main className="settings-shell">
       <header className="topbar settings-drag-region">
         <div>
           <h1>Desktop Mate</h1>
-          <p>건강 루틴과 일정 알림을 조용히 챙기는 데스크탑 마스코트</p>
+          <p>현재 캐릭터와 루틴, 입력 장치, AI 대화를 목적별로 관리합니다.</p>
+        </div>
+        <div className="settings-status-row">
+          <button className="status-badge" onClick={() => setSettingsPage("character")} type="button">
+            캐릭터: {selectedCharacterDisplayName}
+          </button>
+          <button className={`status-badge ${settings.focusMode ? "is-on" : ""}`} onClick={() => setSettingsPage("routines")} type="button">
+            집중: {settings.focusMode ? "ON" : "OFF"}
+          </button>
+          <button className={`status-badge ${isWebcamRunning ? "is-on" : ""}`} onClick={() => setSettingsPage("input")} type="button">
+            웹캠: {isWebcamRunning ? "실행 중" : "중지됨"}
+          </button>
+          <button className={`status-badge is-${aiChat.aiStatus}`} onClick={() => setSettingsPage("ai")} type="button">
+            AI: {aiChat.aiStatus === "idle" ? "대기" : aiChat.aiStatusText || aiChat.aiStatus}
+          </button>
         </div>
       </header>
 
-      <section className="settings-grid">
-        <section className="panel-section settings-panel">
-          <div className="section-heading">
-            <h2>기본 설정</h2>
-            <span>{now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span>
-          </div>
-          <div className="basic-controls">
-            <label>
-              캐릭터 크기
-              <input
-                max={CHARACTER_SIZE_MAX}
-                min={CHARACTER_SIZE_MIN}
-                onChange={(event) => updateSettings({ characterSize: clampCharacterSize(Number(event.target.value)) })}
-                step={CHARACTER_SIZE_STEP}
-                type="range"
-                value={settings.characterSize}
-              />
-            </label>
-            <label>
-              말투
-              <select onChange={(event) => updateSettings({ tone: event.target.value as Tone })} value={settings.tone}>
-                {Object.entries(toneLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <button className={`focus-toggle ${settings.focusMode ? "is-on" : ""}`} onClick={toggleFocusMode} type="button">
-            {settings.focusMode ? "집중 모드 켜짐" : "집중 모드 켜기"}
-          </button>
-        </section>
+      <section className="settings-layout">
+        <nav className="settings-sidebar" aria-label="설정 메뉴">
+          {[
+            ["character", "캐릭터"],
+            ["routines", "루틴·일정"],
+            ["input", "입력·감지"],
+            ["ai", "AI 대화"],
+            ["app", "앱 설정"],
+          ].map(([page, label]) => (
+            <button
+              className={settingsPage === page ? "is-active" : ""}
+              key={page}
+              onClick={() => setSettingsPage(page as SettingsPage)}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
 
-        <section className="panel-section settings-panel routine-panel">
-          <div className="section-heading">
-            <h2>루틴 알림</h2>
-            <span>{routineItems.length}개</span>
-          </div>
-          <div className="routine-list">
-            {routineItems.length === 0 && (
-              <div className="routine-empty">
-                <strong>등록된 루틴이 없습니다.</strong>
-                <span>반복해서 알림받을 활동을 추가해 보세요.</span>
-              </div>
-            )}
-            {routineItems.map((item) => (
-              <div className={`routine-card ${item.enabled ? "" : "is-disabled"}`} key={item.id}>
-                <span className="routine-card-main">
-                  <strong>{item.title}</strong>
-                  <small>
-                    {formatRoutineInterval(item.intervalMinutes)} · {formatRoutineNextTrigger(item, now)}
-                  </small>
-                </span>
-                <div className="routine-card-actions">
+        <section className="settings-content">
+          {settingsPage === "character" && (
+            <>
+              <section className="panel-section character-overview">
+                <div className="section-heading">
+                  <h2>현재 캐릭터</h2>
+                  <span>{desktopMateConfig?.selectedCharacterCode ?? activeCharacterCode}</span>
+                </div>
+                <div className="current-character-card">
+                  <img
+                    alt=""
+                    src={getCharacterPreviewSource(
+                      desktopMateConfig?.availableCharacters.find(
+                        (character) => character.characterCode === desktopMateConfig.selectedCharacterCode,
+                      )?.previewFrame,
+                    )}
+                  />
+                  <span>
+                    <strong>{selectedCharacterDisplayName}</strong>
+                    <small>캐릭터 변경은 설정 저장 후 재시작이 필요합니다.</small>
+                  </span>
+                </div>
+              </section>
+
+              <section className="panel-section character-panel">
+                <div className="section-heading">
+                  <h2>캐릭터 선택</h2>
+                  <span>{characterDraftCode}</span>
+                </div>
+                {desktopMateConfig?.envOverrideActive && (
+                  <p className="character-status is-warning">
+                    DESKTOPMATE_CHARACTER_CODE 환경변수가 설정되어 저장값보다 우선 적용됩니다.
+                  </p>
+                )}
+                <div className="character-list">
+                  {(desktopMateConfig?.availableCharacters ?? []).map((character) => {
+                    const isSelected = character.characterCode === characterDraftCode;
+                    return (
+                      <button
+                        className={`character-option ${isSelected ? "is-selected" : ""}`}
+                        disabled={!character.enabled || isApplyingCharacter}
+                        key={character.characterCode}
+                        onClick={() => setCharacterDraftCode(character.characterCode)}
+                        type="button"
+                      >
+                        <img alt="" src={getCharacterPreviewSource(character.previewFrame)} />
+                        <span>
+                          <strong>{character.displayName}</strong>
+                          <small>{character.enabled ? character.characterCode : `사용 불가: ${character.unavailableReason ?? "disabled"}`}</small>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="character-actions">
+                  <span className="character-status">{characterStatusMessage || "캐릭터 변경은 재시작 후 적용됩니다."}</span>
                   <button
-                    aria-pressed={item.enabled}
-                    className={`routine-toggle-button ${item.enabled ? "is-on" : ""}`}
-                    onClick={() => toggleRoutineEnabled(item)}
-                    type="button"
-                  >
-                    {item.enabled ? "ON" : "OFF"}
-                  </button>
-                  <button className="routine-secondary-button" onClick={() => startEditRoutine(item)} type="button">
-                    수정
-                  </button>
-                  <button
-                    className="routine-delete-button"
-                    onClick={() =>
-                      routineDeleteConfirmId === item.id
-                        ? deleteRoutineItem(item.id)
-                        : setRoutineDeleteConfirmId(item.id)
+                    disabled={
+                      isApplyingCharacter ||
+                      !desktopMateConfig ||
+                      characterDraftCode === desktopMateConfig.selectedCharacterCode ||
+                      !desktopMateConfig.availableCharacters.some((character) => character.characterCode === characterDraftCode && character.enabled)
                     }
+                    onClick={() => void applySelectedCharacter()}
                     type="button"
                   >
-                    {routineDeleteConfirmId === item.id ? "정말 삭제" : "삭제"}
+                    선택 적용
                   </button>
                 </div>
-              </div>
-            ))}
-          </div>
+              </section>
 
-          {routineEditingId ? (
-            <form
-              className="routine-form"
-              onKeyDown={(event) => {
-                if (event.key === "Escape") resetRoutineForm();
-              }}
-              onSubmit={handleRoutineSubmit}
-            >
-              <label>
-                루틴 이름
-                <input
-                  maxLength={routineTitleMaxLength}
-                  onChange={(event) => setRoutineTitle(event.target.value)}
-                  placeholder="예: 물 마시기"
-                  value={routineTitle}
-                />
-              </label>
-              <label>
-                반복 간격
-                <span className="routine-interval-input">
-                  <input
-                    max={routineIntervalMaxMinutes}
-                    min={routineIntervalMinMinutes}
-                    onChange={(event) => setRoutineInterval(Number(event.target.value))}
-                    type="number"
-                    value={routineInterval}
-                  />
-                  <span>분마다</span>
-                </span>
-              </label>
-              {routineError && <p className="routine-error">{routineError}</p>}
-              <div className="routine-form-actions">
-                <button type="submit">{routineEditingId === "new" ? "루틴 추가" : "수정 저장"}</button>
-                <button className="routine-secondary-button" onClick={resetRoutineForm} type="button">
-                  취소
-                </button>
-              </div>
-            </form>
-          ) : (
-            <button className="routine-add-button" onClick={startNewRoutine} type="button">
-              + 루틴 추가
-            </button>
+              <section className="panel-section settings-panel">
+                <div className="section-heading">
+                  <h2>크기와 말투</h2>
+                  <span>{settings.characterSize}px</span>
+                </div>
+                <div className="basic-controls">
+                  <label>
+                    캐릭터 크기
+                    <input
+                      max={CHARACTER_SIZE_MAX}
+                      min={CHARACTER_SIZE_MIN}
+                      onChange={(event) => updateSettings({ characterSize: clampCharacterSize(Number(event.target.value)) })}
+                      step={CHARACTER_SIZE_STEP}
+                      type="range"
+                      value={settings.characterSize}
+                    />
+                  </label>
+                  <label>
+                    말투
+                    <select onChange={(event) => updateSettings({ tone: event.target.value as Tone })} value={settings.tone}>
+                      {Object.entries(toneLabels).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    <small>기본 대사와 알림 문구의 표현 방식을 조절합니다.</small>
+                  </label>
+                </div>
+              </section>
+            </>
           )}
-        </section>
 
-        <section className="panel-section schedule-panel">
-          <h2>일정관리 설정</h2>
-          <div className="schedule-list">
-            {scheduleItems.length === 0 && <p className="empty-text">등록된 일정이 없습니다.</p>}
-            {scheduleItems.map((item) => (
-              <div className="schedule-item" key={item.id}>
-                <input
-                  checked={item.completed}
-                  onChange={() =>
-                    setScheduleItems((items) =>
-                      items.map((next) =>
-                        next.id === item.id ? { ...next, completed: !next.completed } : next,
-                      ),
-                    )
-                  }
-                  type="checkbox"
-                />
-                <span>
-                  <strong>{item.title}</strong>
-                  <small>{item.time} · {item.reminderBeforeSec}초 전 알림</small>
+          {settingsPage === "routines" && (
+            <>
+              <section className="panel-section focus-panel">
+                <div className="section-heading">
+                  <h2>집중 모드</h2>
+                  <span>{settings.focusMode ? "ON" : "OFF"}</span>
+                </div>
+                <p className="settings-description">외부 이벤트 반응과 대사를 줄여 작업 흐름을 방해하지 않게 합니다.</p>
+                <button className={`focus-toggle ${settings.focusMode ? "is-on" : ""}`} onClick={toggleFocusMode} type="button">
+                  {settings.focusMode ? "집중 모드 끄기" : "집중 모드 켜기"}
+                </button>
+              </section>
+
+              <section className="panel-section routine-schedule-panel">
+                <div className="segmented-control" role="tablist" aria-label="루틴과 일정">
+                  <button
+                    aria-selected={routineScheduleTab === "routines"}
+                    className={routineScheduleTab === "routines" ? "is-active" : ""}
+                    onClick={() => setRoutineScheduleTab("routines")}
+                    role="tab"
+                    type="button"
+                  >
+                    루틴
+                  </button>
+                  <button
+                    aria-selected={routineScheduleTab === "schedules"}
+                    className={routineScheduleTab === "schedules" ? "is-active" : ""}
+                    onClick={() => setRoutineScheduleTab("schedules")}
+                    role="tab"
+                    type="button"
+                  >
+                    일정
+                  </button>
+                </div>
+
+                {routineScheduleTab === "routines" && (
+                  <div className="tab-panel">
+                    <div className="section-heading">
+                      <h2>루틴</h2>
+                      <button className="routine-add-button" onClick={startNewRoutine} type="button">
+                        + 루틴 추가
+                      </button>
+                    </div>
+                    <div className="routine-list">
+                      {routineItems.length === 0 && (
+                        <div className="routine-empty">
+                          <strong>등록된 루틴이 없습니다.</strong>
+                          <span>반복해서 알림받을 활동을 추가해 보세요.</span>
+                        </div>
+                      )}
+                      {routineItems.map((item) => (
+                        <div className={`routine-card ${item.enabled ? "" : "is-disabled"}`} key={item.id}>
+                          <span className="routine-card-main">
+                            <strong>{item.title}</strong>
+                            <small>
+                              {formatRoutineInterval(item.intervalMinutes)} · {formatRoutineNextTrigger(item, now)}
+                            </small>
+                          </span>
+                          <div className="routine-card-actions">
+                            <button
+                              aria-pressed={item.enabled}
+                              className={`switch-button ${item.enabled ? "is-on" : ""}`}
+                              onClick={() => toggleRoutineEnabled(item)}
+                              type="button"
+                            >
+                              {item.enabled ? "ON" : "OFF"}
+                            </button>
+                            <button className="secondary-button" onClick={() => startEditRoutine(item)} type="button">
+                              수정
+                            </button>
+                            <button
+                              className="danger-button"
+                              onClick={() =>
+                                routineDeleteConfirmId === item.id
+                                  ? deleteRoutineItem(item.id)
+                                  : setRoutineDeleteConfirmId(item.id)
+                              }
+                              type="button"
+                            >
+                              {routineDeleteConfirmId === item.id ? "정말 삭제" : "삭제"}
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {routineEditingId && (
+                      <form
+                        className="routine-form"
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") resetRoutineForm();
+                        }}
+                        onSubmit={handleRoutineSubmit}
+                      >
+                        <label>
+                          루틴 이름
+                          <input
+                            maxLength={routineTitleMaxLength}
+                            onChange={(event) => setRoutineTitle(event.target.value)}
+                            placeholder="예: 물 마시기"
+                            value={routineTitle}
+                          />
+                        </label>
+                        <label>
+                          반복 간격
+                          <span className="routine-interval-input">
+                            <input
+                              max={routineIntervalMaxMinutes}
+                              min={routineIntervalMinMinutes}
+                              onChange={(event) => setRoutineInterval(Number(event.target.value))}
+                              type="number"
+                              value={routineInterval}
+                            />
+                            <span>분마다</span>
+                          </span>
+                          <small>1분에서 7일까지 설정할 수 있습니다.</small>
+                        </label>
+                        {routineError && <p className="routine-error">{routineError}</p>}
+                        <div className="routine-form-actions">
+                          <button type="submit">{routineEditingId === "new" ? "루틴 추가" : "수정 저장"}</button>
+                          <button className="secondary-button" onClick={resetRoutineForm} type="button">
+                            취소
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
+
+                {routineScheduleTab === "schedules" && (
+                  <div className="tab-panel">
+                    <div className="section-heading">
+                      <h2>일정</h2>
+                      <button className="routine-add-button" onClick={() => setIsScheduleFormOpen((value) => !value)} type="button">
+                        {isScheduleFormOpen ? "추가 닫기" : "+ 일정 추가"}
+                      </button>
+                    </div>
+                    <div className="schedule-list">
+                      {scheduleItems.length === 0 && <p className="empty-text">등록된 일정이 없습니다.</p>}
+                      {scheduleItems.map((item) => (
+                        <div className="schedule-item" key={item.id}>
+                          <input
+                            checked={item.completed}
+                            onChange={() =>
+                              setScheduleItems((items) =>
+                                items.map((next) =>
+                                  next.id === item.id ? { ...next, completed: !next.completed } : next,
+                                ),
+                              )
+                            }
+                            type="checkbox"
+                          />
+                          <span>
+                            <strong>{item.title}</strong>
+                            <small>{item.time} · {item.reminderBeforeSec}초 전 알림</small>
+                          </span>
+                          <button
+                            aria-label={`${item.title} 삭제`}
+                            className="schedule-delete-button danger-button"
+                            onClick={() => deleteScheduleItem(item.id)}
+                            type="button"
+                          >
+                            삭제
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {isScheduleFormOpen && (
+                      <form className="schedule-form" onSubmit={handleScheduleSubmit}>
+                        <input
+                          aria-label="일정 제목"
+                          onChange={(event) => setFormTitle(event.target.value)}
+                          placeholder="일정 제목"
+                          value={formTitle}
+                        />
+                        <div className="form-grid">
+                          <input
+                            aria-label="일정 시간"
+                            onChange={(event) => setFormTime(event.target.value)}
+                            type="time"
+                            value={formTime}
+                          />
+                          <input
+                            aria-label="알림 전 초"
+                            min={5}
+                            onChange={(event) => setFormLead(Number(event.target.value))}
+                            type="number"
+                            value={formLead}
+                          />
+                        </div>
+                        <button type="submit">일정 추가</button>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+
+          {settingsPage === "input" && (
+            <section className="panel-section integration-panel">
+              <div className="section-heading">
+                <h2>자세 감지</h2>
+                <span>{isWebcamRunning ? "실행 중" : "중지됨"}</span>
+              </div>
+              <p className="settings-description">웹캠 모듈은 자세 이벤트를 감지해 Desktop Mate에 전달합니다.</p>
+              <button
+                className={`webcam-launch-button ${webcamLaunchStatus?.status === "running" ? "is-danger" : ""}`}
+                disabled={isLaunchingWebcam || isStoppingWebcam}
+                onClick={webcamLaunchStatus?.status === "running" ? handleStopWebcamModule : handleLaunchWebcamModule}
+                type="button"
+              >
+                {isStoppingWebcam
+                  ? "웹캠 모듈 중지 중..."
+                  : webcamLaunchStatus?.status === "running"
+                    ? "웹캠 모듈 중지"
+                    : isLaunchingWebcam
+                      ? "웹캠 모듈 실행 중..."
+                      : "웹캠 모듈 실행"}
+              </button>
+              {webcamLaunchStatus && (
+                <p className={`integration-status ${webcamLaunchStatus.ok ? "is-ok" : "is-error"}`}>
+                  {webcamLaunchStatus.message}
+                </p>
+              )}
+
+              {isWebcamRunning && (
+                <div className="preview-control">
+                  <div>
+                    <strong>카메라 미리보기</strong>
+                    <small>화면을 숨겨도 자세 인식은 계속됩니다.</small>
+                  </div>
+                  <button
+                    className={`switch-button ${webcamPreviewVisible ? "is-on" : ""}`}
+                    disabled={isSendingWebcamPreviewCommand}
+                    onClick={() => void sendWebcamPreviewCommand(!webcamPreviewVisible)}
+                    type="button"
+                  >
+                    {webcamPreviewVisible ? "ON" : "OFF"}
+                  </button>
+                </div>
+              )}
+              {webcamPreviewStatusMessage && (
+                <p className={`integration-status ${webcamPreviewStatusOk ? "is-ok" : "is-error"}`}>{webcamPreviewStatusMessage}</p>
+              )}
+            </section>
+          )}
+
+          {settingsPage === "ai" && (
+            <section className="panel-section settings-ai-chat-section">
+              <div className="section-heading">
+                <h2>AI 대화</h2>
+                <span>{selectedCharacterDisplayName}</span>
+              </div>
+              <p className="settings-ai-chat-description">현재 실행 중인 캐릭터에게 메시지를 보냅니다.</p>
+              <textarea
+                className="settings-ai-chat-textarea"
+                disabled={aiChat.aiStatus === "sending" || aiChat.aiStatus === "waiting"}
+                maxLength={1000}
+                onChange={(event) => aiChat.setAiInput(event.target.value)}
+                onKeyDown={aiChat.handleKeyDown}
+                placeholder="메시지를 입력하세요..."
+                value={aiChat.aiInput}
+              />
+              <div className="settings-ai-chat-actions">
+                <span className={`settings-ai-chat-status is-${aiChat.aiStatus}`}>
+                  {aiChat.aiStatusText || `Enter로 전송 · Shift+Enter로 줄바꿈 · ${aiChat.aiInput.trim().length}/1000`}
                 </span>
                 <button
-                  aria-label={`${item.title} 삭제`}
-                  className="schedule-delete-button"
-                  onClick={() => deleteScheduleItem(item.id)}
+                  disabled={!aiChat.aiInput.trim() || aiChat.aiStatus === "sending" || aiChat.aiStatus === "waiting"}
+                  onClick={() => void aiChat.submit()}
                   type="button"
                 >
-                  ×
+                  {aiChat.aiStatus === "sending" ? "전송 중..." : aiChat.aiStatus === "waiting" ? "대기 중..." : "전송"}
                 </button>
               </div>
-            ))}
-          </div>
+            </section>
+          )}
 
-          <form className="schedule-form" onSubmit={handleScheduleSubmit}>
-            <input
-              aria-label="일정 제목"
-              onChange={(event) => setFormTitle(event.target.value)}
-              placeholder="일정 제목"
-              value={formTitle}
-            />
-            <div className="form-grid">
-              <input
-                aria-label="일정 시간"
-                onChange={(event) => setFormTime(event.target.value)}
-                type="time"
-                value={formTime}
-              />
-              <input
-                aria-label="알림 전 초"
-                min={5}
-                onChange={(event) => setFormLead(Number(event.target.value))}
-                type="number"
-                value={formLead}
-              />
-            </div>
-            <button type="submit">일정 추가</button>
-          </form>
-        </section>
-
-        <section className="panel-section integration-panel">
-          <h2>웹캠 연동</h2>
-          <div className="integration-actions">
-            <button
-              className="webcam-launch-button"
-              disabled={isLaunchingWebcam || isStoppingWebcam}
-              onClick={webcamLaunchStatus?.status === "running" ? handleStopWebcamModule : handleLaunchWebcamModule}
-              type="button"
-            >
-              {isStoppingWebcam
-                ? "웹캠 모듈 종료 중..."
-                : webcamLaunchStatus?.status === "running"
-                  ? "웹캠 모듈 중지"
-                  : isLaunchingWebcam
-                    ? "웹캠 모듈 실행 중..."
-                    : "웹캠 모듈 실행"}
-            </button>
-            {webcamLaunchStatus && (
-              <p className={`integration-status ${webcamLaunchStatus.ok ? "is-ok" : "is-error"}`}>
-                {webcamLaunchStatus.message}
-              </p>
-            )}
-          </div>
-        </section>
-
-        <section className="panel-section settings-ai-chat-section">
-          <h2>AI 대화</h2>
-          <p className="settings-ai-chat-description">현재 실행 중인 캐릭터에게 메시지를 보냅니다.</p>
-          <textarea
-            className="settings-ai-chat-textarea"
-            disabled={aiChat.aiStatus === "sending" || aiChat.aiStatus === "waiting"}
-            maxLength={1000}
-            onChange={(event) => aiChat.setAiInput(event.target.value)}
-            onKeyDown={aiChat.handleKeyDown}
-            placeholder="메시지를 입력하세요..."
-            value={aiChat.aiInput}
-          />
-          <div className="settings-ai-chat-actions">
-            <span className={`settings-ai-chat-status is-${aiChat.aiStatus}`}>
-              {aiChat.aiStatusText || `${aiChat.aiInput.trim().length}/1000`}
-            </span>
-            <button
-              disabled={!aiChat.aiInput.trim() || aiChat.aiStatus === "sending" || aiChat.aiStatus === "waiting"}
-              onClick={() => void aiChat.submit()}
-              type="button"
-            >
-              {aiChat.aiStatus === "sending" ? "전송 중..." : aiChat.aiStatus === "waiting" ? "대기 중..." : "전송"}
-            </button>
-          </div>
-        </section>
-
-        <section className="panel-section management-panel">
-          <h2>설정 관리</h2>
-          <button className="reset-button" onClick={() => setSettings(defaultSettings)} type="button">
-            설정 초기화
-          </button>
+          {settingsPage === "app" && (
+            <>
+              <section className="panel-section management-panel">
+                <div className="section-heading">
+                  <h2>설정 정보</h2>
+                  <span>localStorage</span>
+                </div>
+                <p className="settings-description">
+                  루틴과 일정은 Desktop Mate 내부 저장소에 유지됩니다. 캐릭터 선택은 Electron 사용자 설정 파일에 저장됩니다.
+                </p>
+              </section>
+              <section className="panel-section danger-zone">
+                <div className="section-heading">
+                  <h2>위험 영역</h2>
+                  <span>주의</span>
+                </div>
+                <p className="settings-description">
+                  설정 초기화는 캐릭터 크기, 말투, 집중 모드 값을 기본값으로 되돌립니다. 루틴, 일정, 선택 캐릭터는 유지됩니다.
+                </p>
+                <button className="reset-button danger-button" onClick={() => setSettings(defaultSettings)} type="button">
+                  설정 초기화
+                </button>
+              </section>
+            </>
+          )}
         </section>
       </section>
     </main>
