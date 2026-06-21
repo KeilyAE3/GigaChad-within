@@ -147,10 +147,29 @@ function resolveWebcamCommandPath() {
   return path.join(resolveEventBridgeDir(), "mate-cam-command.txt");
 }
 
+const defaultDialogueCharacterCode = "bocchi_gotoh";
+const dialogueCharacterAliases = {
+  bocchi_the_rock: "bocchi_gotoh",
+  zundamon_demo: "zundamon",
+};
+const supportedAiCharacterCodes = new Set(["bocchi_gotoh", "blooky", "zundamon"]);
+
+function normalizeDialogueCharacterCode(characterCode) {
+  const normalized = typeof characterCode === "string" ? characterCode.trim() : "";
+  if (!normalized) return defaultDialogueCharacterCode;
+  return dialogueCharacterAliases[normalized] ?? normalized;
+}
+
+function normalizeAiRequestCharacterCode(characterCode) {
+  const normalized = normalizeDialogueCharacterCode(characterCode);
+  return supportedAiCharacterCodes.has(normalized) ? normalized : defaultDialogueCharacterCode;
+}
+
 function appendAiChatRequest(payload) {
   const rawMessage = typeof payload?.message === "string" ? payload.message.trim() : "";
   const requestId = typeof payload?.requestId === "string" ? payload.requestId.trim() : "";
   const createdAt = typeof payload?.createdAt === "string" ? payload.createdAt : new Date().toISOString();
+  const characterCode = normalizeAiRequestCharacterCode(payload?.characterCode);
 
   if (!rawMessage) {
     return { ok: false, error: "empty_message" };
@@ -168,6 +187,7 @@ function appendAiChatRequest(payload) {
     requestType: "ai_chat_request",
     requestId,
     source: "desktopmate_chat",
+    characterCode,
     message: rawMessage,
     createdAt,
   };
@@ -187,12 +207,6 @@ function resolveWorkspacePath(...segments) {
   const appRoot = app.getAppPath();
   return path.join(path.dirname(appRoot), ...segments);
 }
-
-const defaultDialogueCharacterCode = "bocchi_gotoh";
-const dialogueCharacterAliases = {
-  bocchi_the_rock: "bocchi_gotoh",
-  zundamon_demo: "zundamon",
-};
 
 function getDesktopMateConfigPath() {
   return path.join(app.getPath("userData"), CONFIG_FILENAME);
@@ -233,12 +247,6 @@ function writeDesktopMateConfigFile(config) {
   fs.writeFileSync(tempPath, `${JSON.stringify(nextConfig, null, 2)}\n`, "utf8");
   fs.renameSync(tempPath, configPath);
   return nextConfig;
-}
-
-function normalizeDialogueCharacterCode(characterCode) {
-  const normalized = typeof characterCode === "string" ? characterCode.trim() : "";
-  if (!normalized) return defaultDialogueCharacterCode;
-  return dialogueCharacterAliases[normalized] ?? normalized;
 }
 
 function getCatalogEntry(characterCode) {

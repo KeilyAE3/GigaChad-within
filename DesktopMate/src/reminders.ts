@@ -5,6 +5,7 @@ export const scheduleStorageKey = "desktop-mate-schedules";
 
 export const defaultSettings: UserSettings = {
   characterSize: 112,
+  angerSizeReactionEnabled: true,
   tone: "friendly",
   focusMode: false,
   routines: {
