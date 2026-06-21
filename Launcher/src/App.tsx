@@ -147,7 +147,7 @@ function ProfileField({ label, value }: { label: string; value: unknown }) {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState<TabId>("setup");
+  const [activeTab, setActiveTab] = useState<TabId>("home");
   const [createDesktopShortcut, setCreateDesktopShortcut] = useState(true);
   const [status, setStatus] = useState<LauncherStatus | null>(null);
   const [pythonStatus, setPythonStatus] = useState<PythonStatus | null>(null);
