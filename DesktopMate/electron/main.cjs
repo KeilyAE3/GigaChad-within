@@ -517,7 +517,21 @@ const webcamPoseModelCandidates = [
 ];
 
 function getWebcamCandidatePaths() {
-  return webcamPoseModelCandidates.map((segments) => resolveWorkspacePath(...segments));
+  const appRoot = app.getAppPath();
+  const roots = [
+    path.dirname(appRoot),
+    path.resolve(process.cwd(), ".."),
+    path.resolve(appRoot, "..", ".."),
+    path.resolve(__dirname, "..", ".."),
+  ];
+
+  return [
+    ...new Set(
+      roots.flatMap((root) =>
+        webcamPoseModelCandidates.map((segments) => path.resolve(root, ...segments)),
+      ),
+    ),
+  ];
 }
 
 function parseWebcamArgs() {

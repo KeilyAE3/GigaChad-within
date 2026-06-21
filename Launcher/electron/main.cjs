@@ -107,6 +107,9 @@ function findInstalledAppExe() {
   const candidates = [
     path.join(root, "GigaChad-within.exe"),
     path.join(root, "GigaChadWithin.exe"),
+    path.join(root, "DesktopMate", "DesktopMate.exe"),
+    path.join(root, "DesktopMate", "Desktop Mate.exe"),
+    path.join(root, "DesktopMate", "GigaChad-within.exe"),
     path.join(root, "DesktopMate", "release", "win-unpacked", "DesktopMate.exe"),
     path.join(root, "DesktopMate", "release", "win-unpacked", "Desktop Mate.exe"),
     path.join(root, "DesktopMate", "release", "win-unpacked", "GigaChad-within.exe"),

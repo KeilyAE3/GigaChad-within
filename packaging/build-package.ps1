@@ -39,6 +39,7 @@ $excludedDirectories = @(
   "build",
   "release",
   ".vite",
+  ".npm-cache",
   ".venv",
   "__pycache__"
 )
@@ -50,9 +51,9 @@ foreach ($directoryName in $excludedDirectories) {
 
 $desktopMateReleaseSource = Join-Path $repoRoot "DesktopMate\release\win-unpacked"
 if (Test-Path $desktopMateReleaseSource) {
-  $desktopMateReleaseTarget = Join-Path $packageRoot "DesktopMate\release\win-unpacked"
-  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $desktopMateReleaseTarget) | Out-Null
-  Copy-Item $desktopMateReleaseSource $desktopMateReleaseTarget -Recurse -Force
+  $desktopMateReleaseTarget = Join-Path $packageRoot "DesktopMate"
+  New-Item -ItemType Directory -Force -Path $desktopMateReleaseTarget | Out-Null
+  Copy-Item (Join-Path $desktopMateReleaseSource "*") $desktopMateReleaseTarget -Recurse -Force
 } else {
   Write-Warning "DesktopMate release build was not found: $desktopMateReleaseSource"
 }
