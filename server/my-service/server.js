@@ -38,6 +38,28 @@ function safePackagePath(filename) {
   };
 }
 
+function safePackageRelativePath(relativePath) {
+  if (!relativePath || /["\r\n]/.test(relativePath)) {
+    return null;
+  }
+
+  const normalized = path.normalize(relativePath).replace(/^(\.\.[/\\])+/, "");
+  const filePath = path.resolve(packageDir, normalized);
+  if (!filePath.startsWith(packageDir + path.sep)) {
+    return null;
+  }
+
+  return filePath;
+}
+
+function safeCharacterCode(characterCode) {
+  if (!characterCode || !/^[a-zA-Z0-9_-]+$/.test(characterCode)) {
+    return null;
+  }
+
+  return characterCode;
+}
+
 function contentTypeFor(filePath) {
   const ext = path.extname(filePath).toLowerCase();
   if (ext === ".html") return "text/html; charset=utf-8";
@@ -45,6 +67,7 @@ function contentTypeFor(filePath) {
   if (ext === ".json") return "application/json; charset=utf-8";
   if (ext === ".png") return "image/png";
   if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
+  if (ext === ".webp") return "image/webp";
   if (ext === ".css") return "text/css; charset=utf-8";
   if (ext === ".js") return "text/javascript; charset=utf-8";
   return "application/octet-stream";
@@ -121,6 +144,45 @@ function serveDownload(request, response, url) {
   });
 }
 
+function serveCharacterDownload(request, response, url) {
+  const characterCode = safeCharacterCode(url.searchParams.get("character_code"));
+  if (!characterCode) {
+    redirectToDownloadError(response);
+    return;
+  }
+
+  const candidates = [
+    path.resolve(packageDir, "characters", `${characterCode}.zip`),
+    path.resolve(packageDir, "character", `${characterCode}.zip`),
+  ];
+  const packageFilePath = candidates.find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+
+  if (!packageFilePath) {
+    redirectToDownloadError(response);
+    return;
+  }
+
+  sendFile(response, packageFilePath, {
+    downloadName: `${characterCode}.zip`,
+    readErrorMessage: "Failed to read character package file.",
+  });
+}
+
+function servePackageStatic(response, url) {
+  const relativePath = decodeURIComponent(url.pathname.replace(/^\/package\//, ""));
+  const filePath = safePackageRelativePath(relativePath);
+
+  if (!filePath) {
+    sendText(response, 404, "File not found.");
+    return;
+  }
+
+  sendFile(response, filePath, {
+    missingMessage: "File not found.",
+    readErrorMessage: "Failed to read package file.",
+  });
+}
+
 function serveIndex(response) {
   sendFile(response, indexPath, {
     contentType: "text/html; charset=utf-8",
@@ -139,6 +201,16 @@ const server = http.createServer((request, response) => {
 
   if (request.method === "GET" && url.pathname === "/tester/download") {
     serveDownload(request, response, url);
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/tester/download-character") {
+    serveCharacterDownload(request, response, url);
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname.startsWith("/package/")) {
+    servePackageStatic(response, url);
     return;
   }
 

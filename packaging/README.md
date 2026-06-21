@@ -21,7 +21,7 @@ powershell -ExecutionPolicy Bypass -File .\packaging\build-package.ps1
 The result is:
 
 ```text
-release-packages/GigaChad-within-package.zip
+release-packages/GigaChad-within.zip
 ```
 
 Upload that ZIP to the server and let the server return it as a plain file response.

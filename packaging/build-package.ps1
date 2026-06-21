@@ -1,6 +1,6 @@
 param(
   [string]$OutputDir = "release-packages",
-  [string]$PackageName = "GigaChad-within-package"
+  [string]$PackageName = "GigaChad-within"
 )
 
 $ErrorActionPreference = "Stop"
@@ -61,23 +61,46 @@ Copy-Item (Join-Path $PSScriptRoot "package-manifest.json") (Join-Path $packageR
 $wheelhousePath = Join-Path $packageRoot "wheelhouse"
 New-Item -ItemType Directory -Force -Path $wheelhousePath | Out-Null
 
-$pythonCommand = Get-Command py -ErrorAction SilentlyContinue
-if ($pythonCommand) {
+function Test-PythonCommand {
+  param(
+    [string]$Command,
+    [string[]]$Arguments = @()
+  )
+
+  $previousErrorActionPreference = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try {
+    & $Command @Arguments --version > $null 2> $null
+    return $LASTEXITCODE -eq 0
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
+  }
+}
+
+$pythonExe = $null
+$pythonArgs = @()
+
+if ((Get-Command py -ErrorAction SilentlyContinue) -and (Test-PythonCommand "py" @("-3.11"))) {
+  $pythonExe = "py"
+  $pythonArgs = @("-3.11")
+} elseif ((Get-Command py -ErrorAction SilentlyContinue) -and (Test-PythonCommand "py" @("-3"))) {
   $pythonExe = "py"
   $pythonArgs = @("-3")
-} else {
-  $pythonCommand = Get-Command python -ErrorAction SilentlyContinue
-  if (-not $pythonCommand) {
-    throw "Python was not found. Install Python 3 first, then run this packaging script again."
-  }
+} elseif ((Get-Command python -ErrorAction SilentlyContinue) -and (Test-PythonCommand "python")) {
   $pythonExe = "python"
   $pythonArgs = @()
+} else {
+  throw "Python 3.11 or compatible python was not found. Install Python 3.11 first, then run this packaging script again."
 }
 
 & $pythonExe @pythonArgs -m pip download `
   --dest $wheelhousePath `
   --only-binary=:all: `
   -r (Join-Path $packageRoot "python-runtime-requirements.txt")
+
+if ($LASTEXITCODE -ne 0) {
+  throw "pip download failed. Check Python and requirement compatibility."
+}
 
 if (Test-Path $zipPath) {
   Remove-Item $zipPath -Force

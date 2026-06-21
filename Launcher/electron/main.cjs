@@ -8,12 +8,16 @@ const { pathToFileURL } = require("node:url");
 let mainWindow;
 
 const productName = "GigaChad Within Launcher";
+const serverOrigin = "http://2243104.dauswc.org";
 const programFilesRoot = process.env.ProgramFiles || "C:\\Program Files";
 const launcherInstallDir = path.join(programFilesRoot, "GigaChadWithin", "Launcher");
 const launcherExeName = "GigaChad Within Launcher.exe";
 const appInstallDirName = "GigaChadWithin";
-const appPackageUrl = "http://2243104.dauswc.org/tester/download?filename=GigaChad-within-package.zip";
-const serverTestUrl = "http://2243104.dauswc.org/";
+const launcherPackageUrl = `${serverOrigin}/tester/download?filename=GigaChad_Launcher.zip`;
+const appPackageUrl = `${serverOrigin}/tester/download?filename=GigaChad-within.zip`;
+const characterCatalogUrl = `${serverOrigin}/package/characters/character_profile.json`;
+const characterAssetsUrl = `${serverOrigin}/package/characters`;
+const serverTestUrl = `${serverOrigin}/`;
 const downloadTargets = {
   sampleImage: {
     url: "http://100.109.235.82:8080/sample.png",
@@ -26,7 +30,7 @@ const downloadTargets = {
     preview: false,
   },
   apiZip: {
-    url: "http://2243104.dauswc.org/tester/download?filename=GigaChad-within.zip",
+    url: `${serverOrigin}/tester/download?filename=GigaChad-within.zip`,
     filename: "GigaChad-within-api.zip",
     preview: false,
   },
@@ -70,25 +74,32 @@ function appDataInstallDir() {
   return path.join(app.getPath("appData"), appInstallDirName);
 }
 
-function getLauncherSourceDir() {
-  if (app.isPackaged) return path.dirname(process.execPath);
-
-  const packagedDevDir = path.resolve(__dirname, "..", "release", "win-unpacked");
-  if (fsSync.existsSync(path.join(packagedDevDir, launcherExeName))) {
-    return packagedDevDir;
-  }
-
-  return path.resolve(__dirname, "..");
+function getRepoRoot() {
+  return path.resolve(__dirname, "..", "..");
 }
 
 function getDevWorkspaceRoot() {
   const appDir = appDataInstallDir();
   if (fsSync.existsSync(path.join(appDir, "DesktopMate"))) return appDir;
 
-  const repoRoot = path.resolve(__dirname, "..", "..");
+  const repoRoot = getRepoRoot();
   if (fsSync.existsSync(path.join(repoRoot, "DesktopMate"))) return repoRoot;
 
   return process.cwd();
+}
+
+function getAppContentRoot() {
+  const appDir = appDataInstallDir();
+  if (fsSync.existsSync(path.join(appDir, "DesktopMate")) && fsSync.existsSync(path.join(appDir, "database_by_json"))) {
+    return appDir;
+  }
+
+  const repoRoot = getRepoRoot();
+  if (fsSync.existsSync(path.join(repoRoot, "DesktopMate")) && fsSync.existsSync(path.join(repoRoot, "database_by_json"))) {
+    return repoRoot;
+  }
+
+  return null;
 }
 
 function findInstalledAppExe() {
@@ -106,14 +117,12 @@ function findInstalledAppExe() {
 
 function launcherInstallStatus() {
   const installedExe = path.join(launcherInstallDir, launcherExeName);
-  const sourceDir = getLauncherSourceDir();
   const currentExe = app.isPackaged ? process.execPath : undefined;
 
   return {
     installed: fsSync.existsSync(installedExe),
     installDir: launcherInstallDir,
     installedExe,
-    sourceDir,
     runningFromInstallDir: Boolean(currentExe && path.resolve(currentExe).startsWith(path.resolve(launcherInstallDir))),
   };
 }
@@ -171,41 +180,77 @@ function escapePowerShellSingleQuoted(value) {
   return String(value).replace(/'/g, "''");
 }
 
+async function removeTempPath(targetPath) {
+  if (!targetPath) return;
+  await fs.rm(targetPath, { recursive: true, force: true }).catch(() => {});
+}
+
 async function createLauncherInstallScript() {
   const scriptPath = path.join(app.getPath("temp"), `gigachad-launcher-install-${Date.now()}.ps1`);
   const script = `
 param(
-  [Parameter(Mandatory=$true)][string]$SourceDir,
+  [Parameter(Mandatory=$true)][string]$PackageUrl,
   [Parameter(Mandatory=$true)][string]$InstallDir,
   [Parameter(Mandatory=$true)][string]$ExeName,
   [string]$CreateDesktopShortcut = "0"
 )
 
 $ErrorActionPreference = "Stop"
-$programRoot = Split-Path -Parent $InstallDir
-New-Item -ItemType Directory -Force -Path $programRoot | Out-Null
-New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-Copy-Item -LiteralPath (Join-Path $SourceDir "*") -Destination $InstallDir -Recurse -Force
+$tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("gigachad-launcher-" + [Guid]::NewGuid().ToString("N"))
+$zipPath = Join-Path $tempRoot "GigaChad_Launcher.zip"
+$extractPath = Join-Path $tempRoot "extract"
 
-$exePath = Join-Path $InstallDir $ExeName
-if (!(Test-Path -LiteralPath $exePath)) {
-  throw "Launcher executable was not found after copy: $exePath"
-}
+try {
+  $programRoot = Split-Path -Parent $InstallDir
+  New-Item -ItemType Directory -Force -Path $tempRoot, $extractPath, $programRoot, $InstallDir | Out-Null
 
-$shell = New-Object -ComObject WScript.Shell
-$startMenuDir = Join-Path ([Environment]::GetFolderPath("CommonStartMenu")) "Programs"
-$shortcutPath = Join-Path $startMenuDir "GigaChad Within Launcher.lnk"
-$shortcut = $shell.CreateShortcut($shortcutPath)
-$shortcut.TargetPath = $exePath
-$shortcut.WorkingDirectory = $InstallDir
-$shortcut.Save()
+  Invoke-WebRequest -Uri $PackageUrl -OutFile $zipPath -UseBasicParsing
+  Expand-Archive -LiteralPath $zipPath -DestinationPath $extractPath -Force
+  Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
 
-if ($CreateDesktopShortcut -eq "1") {
-  $desktopPath = Join-Path ([Environment]::GetFolderPath("Desktop")) "GigaChad Within Launcher.lnk"
-  $desktopShortcut = $shell.CreateShortcut($desktopPath)
-  $desktopShortcut.TargetPath = $exePath
-  $desktopShortcut.WorkingDirectory = $InstallDir
-  $desktopShortcut.Save()
+  $sourceDir = $extractPath
+  $directExe = Join-Path $sourceDir $ExeName
+  if (!(Test-Path -LiteralPath $directExe)) {
+    $children = Get-ChildItem -LiteralPath $extractPath -Directory -Force
+    if ($children.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $children[0].FullName $ExeName))) {
+      $sourceDir = $children[0].FullName
+    }
+  }
+
+  $items = Get-ChildItem -LiteralPath $sourceDir -Force
+  if (!$items) {
+    throw "Launcher package is empty after extract: $PackageUrl"
+  }
+
+  Get-ChildItem -LiteralPath $InstallDir -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+  foreach ($item in $items) {
+    Copy-Item -LiteralPath $item.FullName -Destination $InstallDir -Recurse -Force
+  }
+
+  $exePath = Join-Path $InstallDir $ExeName
+  if (!(Test-Path -LiteralPath $exePath)) {
+    throw "Launcher executable was not found after install: $exePath"
+  }
+
+  $shell = New-Object -ComObject WScript.Shell
+  $startMenuDir = Join-Path ([Environment]::GetFolderPath("CommonStartMenu")) "Programs"
+  $shortcutPath = Join-Path $startMenuDir "GigaChad Within Launcher.lnk"
+  $shortcut = $shell.CreateShortcut($shortcutPath)
+  $shortcut.TargetPath = $exePath
+  $shortcut.WorkingDirectory = $InstallDir
+  $shortcut.Save()
+
+  if ($CreateDesktopShortcut -eq "1") {
+    $desktopPath = Join-Path ([Environment]::GetFolderPath("Desktop")) "GigaChad Within Launcher.lnk"
+    $desktopShortcut = $shell.CreateShortcut($desktopPath)
+    $desktopShortcut.TargetPath = $exePath
+    $desktopShortcut.WorkingDirectory = $InstallDir
+    $desktopShortcut.Save()
+  }
+} finally {
+  if (Test-Path -LiteralPath $tempRoot) {
+    Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
+  }
 }
 `;
   await fs.writeFile(scriptPath, script, "utf8");
@@ -213,24 +258,13 @@ if ($CreateDesktopShortcut -eq "1") {
 }
 
 async function installLauncherToProgramFiles(createDesktopShortcut) {
-  const status = launcherInstallStatus();
-  const sourceDir = status.sourceDir;
-
-  if (!fsSync.existsSync(sourceDir)) {
-    return {
-      ok: false,
-      message: "복사할 런처 패키지 폴더를 찾지 못했습니다.",
-      status,
-    };
-  }
-
   const scriptPath = await createLauncherInstallScript();
   const command = [
     "Start-Process",
     "-FilePath",
     `'${escapePowerShellSingleQuoted(powershellPath())}'`,
     "-ArgumentList",
-    `'-NoProfile -ExecutionPolicy Bypass -File \"${scriptPath}\" -SourceDir \"${sourceDir}\" -InstallDir \"${launcherInstallDir}\" -ExeName \"${launcherExeName}\" -CreateDesktopShortcut \"${createDesktopShortcut ? "1" : "0"}\"'`,
+    `'-NoProfile -ExecutionPolicy Bypass -File "${scriptPath}" -PackageUrl "${launcherPackageUrl}" -InstallDir "${launcherInstallDir}" -ExeName "${launcherExeName}" -CreateDesktopShortcut "${createDesktopShortcut ? "1" : "0"}"'`,
     "-Verb RunAs",
     "-Wait",
   ].join(" ");
@@ -239,6 +273,8 @@ async function installLauncherToProgramFiles(createDesktopShortcut) {
     windowsHide: false,
   });
   const nextStatus = launcherInstallStatus();
+
+  await fs.rm(scriptPath, { force: true }).catch(() => {});
 
   if (!result.ok || !nextStatus.installed) {
     return {
@@ -251,7 +287,7 @@ async function installLauncherToProgramFiles(createDesktopShortcut) {
 
   return {
     ok: true,
-    message: "런처를 Program Files에 복사하고 시작 메뉴 바로가기를 만들었습니다.",
+    message: "서버에서 런처 ZIP을 내려받아 Program Files에 설치했습니다.",
     status: nextStatus,
   };
 }
@@ -297,60 +333,67 @@ async function runPackageInstallScript(packageRoot) {
   return runProcess(
     powershellPath(),
     ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", installScript],
-    { cwd: packageRoot, timeout: 120000 },
+    { cwd: packageRoot },
   );
 }
 
 async function downloadAndInstallAppPackage() {
-  const response = await fetchWithTimeout(appPackageUrl, 180000);
-  if (!response.ok) {
+  let tempRoot;
+
+  try {
+    const response = await fetchWithTimeout(appPackageUrl, 180000);
+    if (!response.ok) {
+      return {
+        ok: false,
+        message: `패키지 다운로드에 실패했습니다. 상태 코드: ${response.status}`,
+        status: response.status,
+      };
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    tempRoot = path.join(app.getPath("temp"), `gigachad-package-${Date.now()}`);
+    const zipPath = path.join(tempRoot, "GigaChad-within.zip");
+    const stagingDir = path.join(tempRoot, "staging");
+    await fs.mkdir(tempRoot, { recursive: true });
+    await fs.writeFile(zipPath, buffer);
+
+    const expandResult = await expandArchive(zipPath, stagingDir);
+    await fs.rm(zipPath, { force: true }).catch(() => {});
+    if (!expandResult.ok) {
+      return {
+        ok: false,
+        message: "ZIP 압축 해제에 실패했습니다.",
+        detail: expandResult.stderr || expandResult.stdout,
+      };
+    }
+
+    const packageRoot = await detectPackageRoot(stagingDir);
+    const installDir = appDataInstallDir();
+    await fs.rm(installDir, { recursive: true, force: true });
+    await fs.mkdir(path.dirname(installDir), { recursive: true });
+    await fs.cp(packageRoot, installDir, { recursive: true });
+
+    const installResult = await runPackageInstallScript(installDir);
+    if (!installResult.ok) {
+      return {
+        ok: false,
+        message: "패키지는 복사했지만 install.ps1 실행에 실패했습니다.",
+        detail: installResult.stderr || installResult.stdout,
+        appStatus: appInstallStatus(),
+      };
+    }
+
     return {
-      ok: false,
-      message: `패키지 다운로드에 실패했습니다. 상태 코드: ${response.status}`,
-      status: response.status,
-    };
-  }
-
-  const buffer = Buffer.from(await response.arrayBuffer());
-  const tempRoot = path.join(app.getPath("temp"), `gigachad-package-${Date.now()}`);
-  const zipPath = path.join(tempRoot, "GigaChad-within-package.zip");
-  const stagingDir = path.join(tempRoot, "staging");
-  await fs.mkdir(tempRoot, { recursive: true });
-  await fs.writeFile(zipPath, buffer);
-
-  const expandResult = await expandArchive(zipPath, stagingDir);
-  if (!expandResult.ok) {
-    return {
-      ok: false,
-      message: "ZIP 압축 해제에 실패했습니다.",
-      detail: expandResult.stderr || expandResult.stdout,
-    };
-  }
-
-  const packageRoot = await detectPackageRoot(stagingDir);
-  const installDir = appDataInstallDir();
-  await fs.rm(installDir, { recursive: true, force: true });
-  await fs.mkdir(path.dirname(installDir), { recursive: true });
-  await fs.cp(packageRoot, installDir, { recursive: true });
-
-  const installResult = await runPackageInstallScript(installDir);
-  if (!installResult.ok) {
-    return {
-      ok: false,
-      message: "패키지는 복사됐지만 install.ps1 실행에 실패했습니다.",
-      detail: installResult.stderr || installResult.stdout,
+      ok: true,
+      message: installResult.skipped
+        ? "패키지를 AppData에 설치했습니다. install.ps1은 없어 건너뛰었습니다."
+        : "패키지를 AppData에 설치하고 install.ps1을 실행했습니다.",
+      bytes: buffer.length,
       appStatus: appInstallStatus(),
     };
+  } finally {
+    await removeTempPath(tempRoot);
   }
-
-  return {
-    ok: true,
-    message: installResult.skipped
-      ? "패키지를 AppData에 설치했습니다. install.ps1은 없어 건너뛰었습니다."
-      : "패키지를 AppData에 설치하고 install.ps1을 실행했습니다.",
-    bytes: buffer.length,
-    appStatus: appInstallStatus(),
-  };
 }
 
 function launchDetached(command, args, cwd) {
@@ -465,7 +508,7 @@ async function checkPython() {
     command: "python --version",
     version: (python.stdout || python.stderr).trim(),
     message: python.ok
-      ? "Python은 발견됐지만 3.11 여부는 확인되지 않았습니다."
+      ? "Python은 발견됐지만 3.11 여부는 확인하지 못했습니다."
       : "Python을 찾지 못했습니다. Python 3.11 설치를 권장합니다.",
   };
 }
@@ -475,13 +518,298 @@ async function startPythonInstaller() {
     launchPowerShellWindow("winget install -e --id Python.Python.3.11", process.cwd());
     return {
       ok: true,
-      message: "Python 3.11 설치 명령을 새 PowerShell 창에서 실행했습니다.",
+      message: "Python 3.11 설치 명령을 PowerShell 창에서 실행했습니다.",
     };
   } catch (error) {
     return {
       ok: false,
       message: `Python 설치 명령 실행에 실패했습니다. ${error?.message ?? "알 수 없는 오류"}`,
     };
+  }
+}
+
+function profileListFromPayload(payload) {
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.characters)) return payload.characters;
+  if (Array.isArray(payload?.character_profiles)) return payload.character_profiles;
+  if (Array.isArray(payload?.profiles)) return payload.profiles;
+  if (payload?.character_code) return [payload];
+  return [];
+}
+
+function profileName(profile) {
+  return profile.character_name || profile.display_name || profile.name || profile.character_code;
+}
+
+function resolveCharacterAssetUrl(code, assetPath) {
+  if (!assetPath) return `${characterAssetsUrl}/${code}/thumbnail.png`;
+  if (/^https?:\/\//i.test(assetPath)) return assetPath;
+  if (assetPath.startsWith("/")) return `${serverOrigin}${assetPath}`;
+  return `${characterAssetsUrl}/${code}/${assetPath.replace(/^\.?\//, "")}`;
+}
+
+function isCharacterInstalled(code) {
+  const root = getAppContentRoot();
+  if (!root) return false;
+
+  const databaseDir = path.join(root, "database_by_json", code);
+  const assetDir = path.join(root, "DesktopMate", "src", "assets", "character", code);
+  return fsSync.existsSync(databaseDir) || fsSync.existsSync(assetDir);
+}
+
+async function listAvailableCharacters() {
+  try {
+    const response = await fetchWithTimeout(characterCatalogUrl, 15000);
+    if (!response.ok) {
+      return {
+        ok: false,
+        message: `캐릭터 목록을 가져오지 못했습니다. 상태 코드: ${response.status}`,
+        profiles: [],
+      };
+    }
+
+    const payload = await response.json();
+    const profiles = profileListFromPayload(payload)
+      .filter((profile) => profile && profile.character_code)
+      .map((profile) => {
+        const code = String(profile.character_code);
+        const thumbnailPath = profile.thumbnail || profile.thumbnail_path || profile.thumbnail_file || profile.thumbnailUrl;
+        return {
+          ...profile,
+          character_code: code,
+          character_name: profileName(profile),
+          thumbnailUrl: resolveCharacterAssetUrl(code, thumbnailPath || "thumbnail.png"),
+          thumbnailFallbackUrl: resolveCharacterAssetUrl(code, "thumbnail.jpg"),
+          installed: isCharacterInstalled(code),
+        };
+      });
+
+    return {
+      ok: true,
+      message: "캐릭터 목록을 가져왔습니다.",
+      profiles,
+      catalogUrl: characterCatalogUrl,
+      installRoot: getAppContentRoot(),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: `캐릭터 목록 요청에 실패했습니다. ${error?.message ?? "알 수 없는 오류"}`,
+      profiles: [],
+      catalogUrl: characterCatalogUrl,
+      installRoot: getAppContentRoot(),
+    };
+  }
+}
+
+function sanitizeCharacterCode(code) {
+  const normalized = String(code || "").trim();
+  if (!/^[a-zA-Z0-9_-]+$/.test(normalized)) {
+    throw new Error("Invalid character code.");
+  }
+  return normalized;
+}
+
+function characterPackageUrl(code) {
+  return `${serverOrigin}/tester/download-character?character_code=${encodeURIComponent(code)}`;
+}
+
+async function detectCharacterPackageRoot(stagingDir, code) {
+  const directCodeDir = path.join(stagingDir, code);
+  if (fsSync.existsSync(directCodeDir)) return directCodeDir;
+
+  if (fsSync.existsSync(path.join(stagingDir, "manifest.json")) || fsSync.existsSync(path.join(stagingDir, "character_profile.json"))) {
+    return stagingDir;
+  }
+
+  const entries = await fs.readdir(stagingDir, { withFileTypes: true });
+  const directories = entries.filter((entry) => entry.isDirectory());
+  if (directories.length === 1) return path.join(stagingDir, directories[0].name);
+
+  return stagingDir;
+}
+
+function profileFromPayload(payload, code) {
+  return profileListFromPayload(payload).find((profile) => profile?.character_code === code) || null;
+}
+
+async function readJsonFile(filePath, fallback) {
+  try {
+    const text = await fs.readFile(filePath, "utf8");
+    return JSON.parse(text);
+  } catch {
+    return fallback;
+  }
+}
+
+function mergeProfilePayload(targetPayload, profile) {
+  if (!profile) return targetPayload;
+
+  let output = targetPayload;
+  let profiles;
+  let key = null;
+
+  if (Array.isArray(targetPayload)) {
+    profiles = targetPayload;
+  } else if (Array.isArray(targetPayload?.characters)) {
+    profiles = targetPayload.characters;
+    key = "characters";
+  } else if (Array.isArray(targetPayload?.character_profiles)) {
+    profiles = targetPayload.character_profiles;
+    key = "character_profiles";
+  } else if (Array.isArray(targetPayload?.profiles)) {
+    profiles = targetPayload.profiles;
+    key = "profiles";
+  } else {
+    output = [];
+    profiles = output;
+  }
+
+  const index = profiles.findIndex((item) => item?.character_code === profile.character_code);
+  if (index >= 0) {
+    profiles[index] = profile;
+  } else {
+    profiles.push(profile);
+  }
+
+  if (key) output[key] = profiles;
+  return output;
+}
+
+async function mergeCharacterProfile(packageRoot, installRoot, code) {
+  const sourceProfilePath = path.join(packageRoot, "character_profile.json");
+  if (!fsSync.existsSync(sourceProfilePath)) return false;
+
+  const sourcePayload = await readJsonFile(sourceProfilePath, null);
+  const sourceProfile = profileFromPayload(sourcePayload, code) || sourcePayload;
+  if (!sourceProfile?.character_code) return false;
+
+  const profileDir = path.join(installRoot, "database_by_json", "character_profile");
+  const targetProfilePath = path.join(profileDir, "character_profile.json");
+  await fs.mkdir(profileDir, { recursive: true });
+
+  const targetPayload = await readJsonFile(targetProfilePath, []);
+  const mergedPayload = mergeProfilePayload(targetPayload, sourceProfile);
+  await fs.writeFile(targetProfilePath, `${JSON.stringify(mergedPayload, null, 2)}\n`, "utf8");
+  return true;
+}
+
+async function installCharacterFiles(packageRoot, installRoot, code) {
+  const databaseSource = fsSync.existsSync(path.join(packageRoot, "database_by_json", code))
+    ? path.join(packageRoot, "database_by_json", code)
+    : packageRoot;
+  const assetSource = fsSync.existsSync(path.join(packageRoot, "DesktopMate", "src", "assets", "character", code))
+    ? path.join(packageRoot, "DesktopMate", "src", "assets", "character", code)
+    : packageRoot;
+
+  const databaseTarget = path.join(installRoot, "database_by_json", code);
+  const assetTarget = path.join(installRoot, "DesktopMate", "src", "assets", "character", code);
+  await fs.mkdir(databaseTarget, { recursive: true });
+  await fs.mkdir(assetTarget, { recursive: true });
+
+  let jsonCount = 0;
+  const excludedJson = new Set(["manifest.json", "character_profile.json", "package-manifest.json"]);
+  const databaseEntries = await fs.readdir(databaseSource, { withFileTypes: true });
+  for (const entry of databaseEntries) {
+    if (!entry.isFile()) continue;
+    if (path.extname(entry.name).toLowerCase() !== ".json") continue;
+    if (excludedJson.has(entry.name)) continue;
+
+    await fs.copyFile(path.join(databaseSource, entry.name), path.join(databaseTarget, entry.name));
+    jsonCount += 1;
+  }
+
+  const manifestSource = path.join(assetSource, "manifest.json");
+  if (fsSync.existsSync(manifestSource)) {
+    await fs.copyFile(manifestSource, path.join(assetTarget, "manifest.json"));
+  }
+
+  for (const directoryName of ["drag", "events", "idle"]) {
+    const sourceDir = path.join(assetSource, directoryName);
+    if (fsSync.existsSync(sourceDir)) {
+      await fs.rm(path.join(assetTarget, directoryName), { recursive: true, force: true });
+      await fs.cp(sourceDir, path.join(assetTarget, directoryName), { recursive: true });
+    }
+  }
+
+  for (const thumbnailName of ["thumbnail.png", "thumbnail.jpg", "thumbnail.jpeg", "thumbnail.webp"]) {
+    const sourceThumbnail = path.join(packageRoot, thumbnailName);
+    if (fsSync.existsSync(sourceThumbnail)) {
+      await fs.copyFile(sourceThumbnail, path.join(assetTarget, thumbnailName));
+    }
+  }
+
+  const profileMerged = await mergeCharacterProfile(packageRoot, installRoot, code);
+
+  return {
+    jsonCount,
+    profileMerged,
+    databaseTarget,
+    assetTarget,
+  };
+}
+
+async function installCharacterPackage(characterCode) {
+  let tempRoot;
+
+  try {
+    const code = sanitizeCharacterCode(characterCode);
+    const installRoot = getAppContentRoot();
+    if (!installRoot) {
+      return {
+        ok: false,
+        message: "앱 설치 폴더를 찾지 못했습니다. Apps 탭에서 본 앱 패키지를 먼저 설치해 주세요.",
+      };
+    }
+
+    const url = characterPackageUrl(code);
+    const response = await fetchWithTimeout(url, 180000);
+    if (!response.ok) {
+      return {
+        ok: false,
+        message: `캐릭터 패키지 다운로드에 실패했습니다. 상태 코드: ${response.status}`,
+        status: response.status,
+        characterCode: code,
+      };
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    tempRoot = path.join(app.getPath("temp"), `gigachad-character-${code}-${Date.now()}`);
+    const zipPath = path.join(tempRoot, `${code}.zip`);
+    const stagingDir = path.join(tempRoot, "staging");
+    await fs.mkdir(tempRoot, { recursive: true });
+    await fs.writeFile(zipPath, buffer);
+
+    const expandResult = await expandArchive(zipPath, stagingDir);
+    await fs.rm(zipPath, { force: true }).catch(() => {});
+    if (!expandResult.ok) {
+      return {
+        ok: false,
+        message: "캐릭터 ZIP 압축 해제에 실패했습니다.",
+        detail: expandResult.stderr || expandResult.stdout,
+        characterCode: code,
+      };
+    }
+
+    const packageRoot = await detectCharacterPackageRoot(stagingDir, code);
+    const installResult = await installCharacterFiles(packageRoot, installRoot, code);
+
+    return {
+      ok: true,
+      message: `${code} 캐릭터 리소스를 설치했습니다.`,
+      characterCode: code,
+      bytes: buffer.length,
+      installRoot,
+      ...installResult,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: `캐릭터 설치에 실패했습니다. ${error?.message ?? "알 수 없는 오류"}`,
+      characterCode,
+    };
+  } finally {
+    await removeTempPath(tempRoot);
   }
 }
 
@@ -504,6 +832,10 @@ ipcMain.handle("launcher:check-python", () => checkPython());
 
 ipcMain.handle("launcher:start-python-installer", () => startPythonInstaller());
 
+ipcMain.handle("launcher:list-characters", () => listAvailableCharacters());
+
+ipcMain.handle("launcher:install-character", (_event, characterCode) => installCharacterPackage(characterCode));
+
 ipcMain.handle("launcher:quit", () => {
   app.quit();
 });
@@ -521,7 +853,7 @@ ipcMain.handle("launcher:test-server", async () => {
         url: serverTestUrl,
         status: response.status,
         statusText: response.statusText,
-        error: `응답은 받았지만 index.html로 판단되지 않았습니다. 상태 코드: ${response.status}`,
+        error: `응답은 받았지만 index.html로 판단되지 않습니다. 상태 코드: ${response.status}`,
         body,
       };
     }

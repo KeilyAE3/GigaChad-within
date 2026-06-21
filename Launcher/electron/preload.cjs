@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld("launcher", {
   runDevelopmentApp: () => ipcRenderer.invoke("launcher:run-development-app"),
   checkPython: () => ipcRenderer.invoke("launcher:check-python"),
   startPythonInstaller: () => ipcRenderer.invoke("launcher:start-python-installer"),
+  listCharacters: () => ipcRenderer.invoke("launcher:list-characters"),
+  installCharacter: (characterCode) => ipcRenderer.invoke("launcher:install-character", characterCode),
   testServer: () => ipcRenderer.invoke("launcher:test-server"),
   downloadTestFile: (targetKey) => ipcRenderer.invoke("launcher:download-test-file", targetKey),
   quit: () => ipcRenderer.invoke("launcher:quit"),

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-type TabId = "setup" | "home" | "apps" | "server" | "settings";
+type TabId = "setup" | "home" | "apps" | "extension" | "server" | "settings";
 
 type DownloadState = Record<DownloadTargetKey, DownloadTestResult | null>;
 type LoadingState = {
@@ -10,6 +10,8 @@ type LoadingState = {
   devRun: boolean;
   pythonCheck: boolean;
   pythonInstall: boolean;
+  characterList: boolean;
+  characterInstall: boolean;
   html: boolean;
   sampleImage: boolean;
   simpleZip: boolean;
@@ -21,7 +23,7 @@ const tabs: Array<{ id: TabId; label: string; title: string; body: string }> = [
     id: "setup",
     label: "런처 최초 설정",
     title: "런처 최초 설정",
-    body: "런처를 Program Files에 복사하고 시작 메뉴에서 실행할 수 있게 준비합니다.",
+    body: "서버의 런처 ZIP을 Program Files에 설치하고 시작 메뉴에서 실행할 수 있게 준비합니다.",
   },
   {
     id: "home",
@@ -33,7 +35,13 @@ const tabs: Array<{ id: TabId; label: string; title: string; body: string }> = [
     id: "apps",
     label: "Apps",
     title: "앱 설치 및 업데이트",
-    body: "서버에서 본 앱 패키지를 내려받아 AppData에 설치합니다.",
+    body: "서버에서 본 앱 패키지를 내려받아 현재 Windows 계정의 AppData에 설치합니다.",
+  },
+  {
+    id: "extension",
+    label: "Extension",
+    title: "캐릭터 확장",
+    body: "서버에 올라간 캐릭터 리소스를 내려받아 앱의 database_by_json과 DesktopMate assets에 추가합니다.",
   },
   {
     id: "server",
@@ -62,6 +70,8 @@ const initialLoadingState: LoadingState = {
   devRun: false,
   pythonCheck: false,
   pythonInstall: false,
+  characterList: false,
+  characterInstall: false,
   html: false,
   sampleImage: false,
   simpleZip: false,
@@ -75,7 +85,13 @@ function formatBytes(bytes?: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function ResultNotice({ result }: { result: ActionResult | null }) {
+function stringValue(value: unknown) {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return "";
+}
+
+function ResultNotice({ result }: { result: ActionResult | CharacterInstallResult | null }) {
   if (!result) return null;
 
   return (
@@ -109,11 +125,23 @@ function DownloadResultView({ result }: { result: DownloadTestResult | null }) {
   );
 }
 
-function StatusRow({ label, value }: { label: string; value?: string | boolean }) {
+function StatusRow({ label, value }: { label: string; value?: string | boolean | null }) {
   return (
     <div className="status-row">
       <span>{label}</span>
       <strong>{typeof value === "boolean" ? (value ? "확인됨" : "없음") : value || "-"}</strong>
+    </div>
+  );
+}
+
+function ProfileField({ label, value }: { label: string; value: unknown }) {
+  const text = stringValue(value);
+  if (!text) return null;
+
+  return (
+    <div className="profile-field">
+      <span>{label}</span>
+      <p>{text}</p>
     </div>
   );
 }
@@ -128,11 +156,28 @@ function App() {
   const [launchResult, setLaunchResult] = useState<ActionResult | null>(null);
   const [devRunResult, setDevRunResult] = useState<ActionResult | null>(null);
   const [pythonInstallResult, setPythonInstallResult] = useState<ActionResult | null>(null);
+  const [characterListResult, setCharacterListResult] = useState<CharacterListResult | null>(null);
+  const [characterInstallResult, setCharacterInstallResult] = useState<CharacterInstallResult | null>(null);
+  const [selectedCharacterCode, setSelectedCharacterCode] = useState<string>("");
   const [htmlResult, setHtmlResult] = useState<HtmlTestResult | null>(null);
   const [downloadResults, setDownloadResults] = useState<DownloadState>(initialDownloadState);
   const [loading, setLoading] = useState<LoadingState>(initialLoadingState);
 
   const currentTab = useMemo(() => tabs.find((tab) => tab.id === activeTab) ?? tabs[0], [activeTab]);
+  const characters = characterListResult?.profiles ?? [];
+  const selectedCharacter = useMemo(
+    () => characters.find((character) => character.character_code === selectedCharacterCode) ?? characters[0],
+    [characters, selectedCharacterCode],
+  );
+
+  const withLoading = async <T extends keyof LoadingState>(key: T, task: () => Promise<void>) => {
+    setLoading((current) => ({ ...current, [key]: true }));
+    try {
+      await task();
+    } finally {
+      setLoading((current) => ({ ...current, [key]: false }));
+    }
+  };
 
   const refreshStatus = async () => {
     const nextStatus = await window.launcher?.getStatus();
@@ -144,27 +189,37 @@ function App() {
     }
   };
 
-  useEffect(() => {
-    refreshStatus();
-    void handlePythonCheck();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const withLoading = async <T extends keyof LoadingState>(key: T, task: () => Promise<void>) => {
-    setLoading((current) => ({ ...current, [key]: true }));
-    try {
-      await task();
-    } finally {
-      setLoading((current) => ({ ...current, [key]: false }));
-    }
-  };
-
   async function handlePythonCheck() {
     await withLoading("pythonCheck", async () => {
       const result = await window.launcher?.checkPython();
       if (result) setPythonStatus(result);
     });
   }
+
+  async function handleCharacterListClick() {
+    await withLoading("characterList", async () => {
+      const result = await window.launcher?.listCharacters();
+      if (result) {
+        setCharacterListResult(result);
+        if (!selectedCharacterCode && result.profiles[0]) {
+          setSelectedCharacterCode(result.profiles[0].character_code);
+        }
+      }
+    });
+  }
+
+  useEffect(() => {
+    refreshStatus();
+    void handlePythonCheck();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "extension" && !characterListResult && !loading.characterList) {
+      void handleCharacterListClick();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
 
   const handleSetupClick = async () => {
     await withLoading("setup", async () => {
@@ -209,6 +264,17 @@ function App() {
     });
   };
 
+  const handleCharacterInstallClick = async () => {
+    if (!selectedCharacter) return;
+
+    await withLoading("characterInstall", async () => {
+      setCharacterInstallResult(null);
+      const result = await window.launcher?.installCharacter(selectedCharacter.character_code);
+      setCharacterInstallResult(result ?? { ok: false, message: "런처 연결 객체를 찾지 못했습니다." });
+      await handleCharacterListClick();
+    });
+  };
+
   const handleHtmlTestClick = async () => {
     await withLoading("html", async () => {
       setHtmlResult(null);
@@ -239,6 +305,15 @@ function App() {
 
   const handleQuitClick = () => {
     window.launcher?.quit();
+  };
+
+  const handleThumbError = (event: React.SyntheticEvent<HTMLImageElement>, fallbackUrl?: string) => {
+    const image = event.currentTarget;
+    if (fallbackUrl && image.src !== fallbackUrl) {
+      image.src = fallbackUrl;
+      return;
+    }
+    image.style.visibility = "hidden";
   };
 
   const appMissing = status ? !status.app.installed : true;
@@ -287,7 +362,7 @@ function App() {
               <article className="welcome-card">
                 <p className="eyebrow">Welcome</p>
                 <h2>환영합니다!</h2>
-                <p>처음 실행한 런처를 Program Files에 복사하고 시작 메뉴에서 실행할 수 있게 설정합니다.</p>
+                <p>서버의 런처 ZIP을 Program Files에 설치하고 시작 메뉴에서 실행할 수 있게 설정합니다.</p>
               </article>
             )}
 
@@ -295,13 +370,12 @@ function App() {
               <div>
                 <p className="panel-label">런처 설치 위치</p>
                 <h2>Program Files 등록</h2>
-                <p>관리자 권한 승인이 필요할 수 있습니다. 설치가 끝나면 시작 메뉴 바로가기가 만들어집니다.</p>
+                <p>서버에서 GigaChad_Launcher.zip을 내려받아 설치합니다. 관리자 권한 승인이 필요합니다.</p>
               </div>
 
               <div className="status-grid">
                 <StatusRow label="설치 상태" value={status?.launcher.installed ?? false} />
                 <StatusRow label="설치 대상" value={status?.launcher.installDir} />
-                <StatusRow label="복사 원본" value={status?.launcher.sourceDir} />
               </div>
 
               <label className="check-row">
@@ -334,7 +408,7 @@ function App() {
                 <p className="panel-label">본 앱 상태</p>
                 <h2>{appMissing ? "아직 앱을 다운받은 상태가 아닙니다." : "설치된 앱이 감지되었습니다."}</h2>
                 <p>
-                  설치 위치는 Roaming AppData의 GigaChadWithin 폴더입니다. 배포용 실행 파일이 있으면 앱 실행 버튼이
+                  설치 위치는 현재 Windows 계정의 Roaming AppData입니다. 배포용 실행 파일이 있으면 앱 실행 버튼이
                   활성화됩니다.
                 </p>
               </div>
@@ -347,7 +421,7 @@ function App() {
 
               {appMissing && (
                 <div className="warning-box">
-                  <strong>앱 미설치</strong>
+                  <strong>미설치</strong>
                   <p>Apps 탭에서 GigaChadWithin 패키지를 먼저 설치해 주세요.</p>
                 </div>
               )}
@@ -381,7 +455,7 @@ function App() {
               <div>
                 <p className="panel-label">Python 권장 환경</p>
                 <h2>Python 3.11 설치 권장</h2>
-                <p>웹캠/자세 인식과 일부 개발 실행은 Python 3.11 및 가상환경 구성이 필요합니다.</p>
+                <p>음성, 자세 인식, 개발 실행에는 Python 3.11 및 가상환경 구성이 필요합니다.</p>
               </div>
 
               <div className="status-grid">
@@ -411,10 +485,7 @@ function App() {
               <div>
                 <p className="panel-label">GigaChadWithin 패키지</p>
                 <h2>버전 0.1 패키지 설치</h2>
-                <p>
-                  서버에서 GigaChad-within-package.zip을 받아 압축을 풀고
-                  C:\Users\사용자\AppData\Roaming\GigaChadWithin에 설치합니다.
-                </p>
+                <p>서버에서 GigaChad-within.zip을 받아 압축을 풀고 현재 Windows 계정의 Roaming AppData에 설치합니다.</p>
               </div>
 
               <div className="status-grid">
@@ -435,6 +506,105 @@ function App() {
               </div>
 
               <ResultNotice result={appInstallResult} />
+            </article>
+          </section>
+        )}
+
+        {activeTab === "extension" && (
+          <section className="server-stack">
+            <article className="test-card">
+              <div>
+                <p className="panel-label">Character Extension</p>
+                <h2>다운로드 가능한 캐릭터</h2>
+                <p>
+                  서버의 package/characters/character_profile.json 목록을 기준으로 캐릭터를 표시합니다. 캐릭터 ZIP을
+                  설치하면 database_by_json과 DesktopMate 캐릭터 assets 경로에 파일을 배치합니다.
+                </p>
+              </div>
+
+              <div className="action-row">
+                <button className="secondary-button" type="button" onClick={handleCharacterListClick} disabled={loading.characterList}>
+                  {loading.characterList ? "목록 불러오는 중..." : "캐릭터 목록 새로고침"}
+                </button>
+                {characterListResult?.catalogUrl && <span>{characterListResult.catalogUrl}</span>}
+              </div>
+
+              {characterListResult && !characterListResult.ok && (
+                <div className="error-box" role="alert">
+                  <strong>캐릭터 목록 요청 실패</strong>
+                  <p>{characterListResult.message}</p>
+                </div>
+              )}
+
+              <div className="extension-layout">
+                <div className="character-grid" aria-label="Character list">
+                  {characters.length === 0 && (
+                    <div className="empty-box">
+                      <strong>목록 없음</strong>
+                      <p>서버 캐릭터 목록을 아직 불러오지 않았습니다.</p>
+                    </div>
+                  )}
+
+                  {characters.map((character) => (
+                    <button
+                      className={
+                        character.character_code === selectedCharacter?.character_code
+                          ? "character-card active"
+                          : "character-card"
+                      }
+                      key={character.character_code}
+                      type="button"
+                      onClick={() => setSelectedCharacterCode(character.character_code)}
+                    >
+                      <img
+                        src={character.thumbnailUrl}
+                        alt={`${character.character_name ?? character.character_code} thumbnail`}
+                        onError={(event) => handleThumbError(event, character.thumbnailFallbackUrl)}
+                      />
+                      <strong>{character.character_name ?? character.character_code}</strong>
+                      <span>{character.character_code}</span>
+                      {character.installed && <em>설치됨</em>}
+                    </button>
+                  ))}
+                </div>
+
+                <aside className="character-detail">
+                  {selectedCharacter ? (
+                    <>
+                      <div>
+                        <p className="panel-label">Selected</p>
+                        <h2>{selectedCharacter.character_name ?? selectedCharacter.character_code}</h2>
+                      </div>
+
+                      <div className="status-grid">
+                        <StatusRow label="캐릭터 코드" value={selectedCharacter.character_code} />
+                        <StatusRow label="설치 상태" value={selectedCharacter.installed ?? false} />
+                        <StatusRow label="설치 루트" value={characterListResult?.installRoot ?? status?.app.appDir} />
+                      </div>
+
+                      <ProfileField label="원본 이름" value={selectedCharacter.original_name} />
+                      <ProfileField label="역할" value={selectedCharacter.role} />
+                      <ProfileField label="컨셉" value={selectedCharacter.concept} />
+
+                      <button
+                        className="primary-button"
+                        type="button"
+                        onClick={handleCharacterInstallClick}
+                        disabled={loading.characterInstall}
+                      >
+                        {loading.characterInstall ? "다운로드 중..." : "선택한 캐릭터 다운로드"}
+                      </button>
+
+                      <ResultNotice result={characterInstallResult} />
+                    </>
+                  ) : (
+                    <div className="empty-box">
+                      <strong>캐릭터를 선택하세요</strong>
+                      <p>왼쪽 목록의 썸네일을 누르면 캐릭터 정보가 표시됩니다.</p>
+                    </div>
+                  )}
+                </aside>
+              </div>
             </article>
           </section>
         )}

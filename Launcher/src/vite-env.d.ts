@@ -24,11 +24,40 @@ type DownloadTestResult = {
   error?: string;
 };
 
+type CharacterProfile = {
+  character_code: string;
+  character_name?: string;
+  original_name?: string;
+  role?: string;
+  concept?: string;
+  profile_json?: unknown;
+  thumbnailUrl?: string;
+  thumbnailFallbackUrl?: string;
+  installed?: boolean;
+  [key: string]: unknown;
+};
+
+type CharacterListResult = {
+  ok: boolean;
+  message?: string;
+  profiles: CharacterProfile[];
+  catalogUrl?: string;
+  installRoot?: string | null;
+};
+
+type CharacterInstallResult = ActionResult & {
+  characterCode?: string;
+  installRoot?: string;
+  databaseTarget?: string;
+  assetTarget?: string;
+  jsonCount?: number;
+  profileMerged?: boolean;
+};
+
 type LauncherInstallStatus = {
   installed: boolean;
   installDir: string;
   installedExe: string;
-  sourceDir: string;
   runningFromInstallDir: boolean;
 };
 
@@ -71,6 +100,8 @@ interface Window {
     runDevelopmentApp: () => Promise<ActionResult>;
     checkPython: () => Promise<PythonStatus>;
     startPythonInstaller: () => Promise<ActionResult>;
+    listCharacters: () => Promise<CharacterListResult>;
+    installCharacter: (characterCode: string) => Promise<CharacterInstallResult>;
     testServer: () => Promise<HtmlTestResult>;
     downloadTestFile: (targetKey: DownloadTargetKey) => Promise<DownloadTestResult>;
     quit: () => Promise<void>;
